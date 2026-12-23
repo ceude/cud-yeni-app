@@ -1,0 +1,3 @@
+/Applications/Xcode_26.3.0.app exit 0
+com.apple.CoreSimulator.SimRuntime.iOS-18-5 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro
+** TEST BUILD SUCCEEDED **
