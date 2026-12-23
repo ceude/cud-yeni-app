@@ -90,7 +90,7 @@ final class FilmWardrobe {
 }
 
 /// Shows a step film and moves it on with every frame. Units are millimetres / 100.
-final class FilmStage: NSObject, SCNSceneRendererDelegate {
+final class FilmStage: NSObject, SCNSceneRendererDelegate, Handled {
     /// A film with its light and dress, prepared off the main thread.
     struct Print { let film: Film, wardrobe: FilmWardrobe, centre: SIMD3<Float>, reach: Float
         init(_ f: Film, _ d: Design) {
@@ -124,6 +124,8 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
     private var clock = 0.0, goal: Double?, flow = 0.0, playing = false, rate = 1.0, told = false
     private var last: TimeInterval = 0, quiet: TimeInterval = 0, drawn = -1.0
     private var yaw: Float = 0, pitch: Float = 0, zoom: Float = 1, yawSpeed: Float = 0, pitchSpeed: Float = 0, holding = false, free: Float = 0
+    /// Where two fingers have moved the view, right and up, and where two taps send it.
+    private var aside = SIMD2<Float>(0, 0), near: (zoom: Float, aside: SIMD2<Float>)?, size = CGSize(width: 1, height: 1), aspect: Float = 1
     private var top: Float = 0, bottom: Float = 0, topGoal: Float = 0, bottomGoal: Float = 0
 
     override init() {
@@ -155,7 +157,7 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
     func show(_ r: Print, at t: Double = 0) {
         lock.lock()
         reel = r; clock = t; goal = nil; flow = 0; playing = false; told = false; drawn = -1
-        yaw = 0; pitch = 0; zoom = 1; yawSpeed = 0; pitchSpeed = 0; free = 0
+        yaw = 0; pitch = 0; zoom = 1; aside = SIMD2(0, 0); near = nil; yawSpeed = 0; pitchSpeed = 0; free = 0
         top = topGoal; bottom = bottomGoal
         // built by whoever draws: two threads changing the same scene can undo each other's work
         undressed = true
@@ -173,8 +175,47 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
     func grab() { lock.lock(); holding = true; yawSpeed = 0; pitchSpeed = 0; lock.unlock(); wake() }
     func drag(_ dx: Float, _ dy: Float) { lock.lock(); yaw -= dx * 0.0085; pitch += dy * 0.006; lock.unlock(); wake() }
     func release(_ vx: Float, _ vy: Float) { lock.lock(); holding = false; free = 0; yawSpeed = -vx * 0.0085; pitchSpeed = vy * 0.003; lock.unlock(); wake() }
-    func pinch(_ s: Float) { lock.lock(); zoom = min(3, max(0.6, zoom * s)); free = 0; lock.unlock(); wake() }
-    func reset() { lock.lock(); free = 9; yawSpeed = 0; pitchSpeed = 0; lock.unlock(); wake() }
+    func takeHold(at spot: CGPoint) { lock.lock(); holding = true; near = nil; yawSpeed = 0; pitchSpeed = 0; free = 0; lock.unlock(); wake() }
+    func pinch(_ s: Float, _ a: CGPoint, _ b: CGPoint, in area: CGSize) {
+        lock.lock()
+        size = area; near = nil
+        (zoom, aside) = moved(s, a, b)
+        free = 0
+        lock.unlock(); wake()
+    }
+    func letGo(still: Bool) {
+        lock.lock()
+        holding = still; free = 0
+        if zoom < 1.06 { near = (1, SIMD2(0, 0)) }
+        lock.unlock(); wake()
+    }
+    func twice(at spot: CGPoint) {
+        guard let area = view?.bounds.size, area.height > 1 else { return }
+        lock.lock()
+        let far = zoom > 1.2 || abs(yaw) + abs(pitch) > 0.01
+        if !far { size = area; near = moved(2.4, spot, CGPoint(x: area.width / 2, y: area.height * CGFloat(1 + top - bottom) / 2)); free = 0 }
+        lock.unlock()
+        if far { reset() } else { wake() }
+    }
+    /// What two fingers do to zoom and place, so that the work under them stays under them.
+    private func moved(_ s: Float, _ a: CGPoint, _ b: CGPoint) -> (zoom: Float, aside: SIMD2<Float>) {
+        guard let f = reel?.film.frame(clock) else { return (zoom, aside) }
+        let one: Float = 2 * tan(12 * Float.pi / 180) / Float(max(1, size.height)), high = Float(size.height)
+        // the work sits in the middle of the free part
+        let mid = SIMD2<Float>(Float(size.width) / 2, high * (1 + top - bottom) / 2)
+        func slope(_ p: CGPoint) -> SIMD2<Float> { SIMD2((Float(p.x) - mid.x) * one, (mid.y - Float(p.y)) * one) }
+        let z: Float = min(4, max(0.6, zoom * s)), whole: Float = reach(f)
+        let p: SIMD2<Float> = aside + slope(a) * (whole / zoom) - slope(b) * (whole / z)
+        let edge = SIMD2<Float>(Float(f.half.x), Float(f.half.y)) * Self.k
+        return (z, SIMD2(min(edge.x, max(-edge.x, p.x)), min(edge.y, max(-edge.y, p.y))))
+    }
+    /// The distance that shows all of the work.
+    private func reach(_ f: Film.Frame) -> Float {
+        let half: Float = tan(12 * Float.pi / 180), left: Float = max(0.2, 1 - top - bottom)
+        let tall: Float = Float(f.half.y) / half / left, wide: Float = Float(f.half.x) / half / max(aspect, 0.2)
+        return (max(tall, wide) + Float(f.deep)) * Self.k
+    }
+    func reset() { lock.lock(); near = nil; free = 9; yawSpeed = 0; pitchSpeed = 0; lock.unlock(); wake() }
 
     private func wake() {
         lock.lock(); quiet = 0; lock.unlock()
@@ -222,36 +263,41 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
         let f = Float(dt)
         if !holding {
             if abs(yawSpeed) > 0.01 || abs(pitchSpeed) > 0.01 { yaw += yawSpeed * f; pitch += pitchSpeed * f; yawSpeed *= exp(-f * 2.6); pitchSpeed *= exp(-f * 5); moving = true }
+            if let n = near {
+                let e: Float = 1 - exp(-f * 8), gap: SIMD2<Float> = n.aside - aside
+                zoom += (n.zoom - zoom) * e; aside += gap * e; moving = true
+                if abs(n.zoom - zoom) + abs(gap.x) + abs(gap.y) < 0.002 { zoom = n.zoom; aside = n.aside; near = nil }
+            }
             free += f
             // while the film plays, the view finds its way back by itself
             let pull: Float = free >= 9 ? 5 : (playing ? 2.2 * min(1, max(0, (free - 0.7) / 1.2)) : 0)
-            if pull > 0, abs(yaw) + abs(pitch) + abs(zoom - 1) > 0.002 {
+            if pull > 0, near == nil, abs(yaw) + abs(pitch) + abs(zoom - 1) + abs(aside.x) + abs(aside.y) > 0.002 {
                 let e: Float = 1 - exp(-f * pull), home: Float = (yaw / (2 * Float.pi)).rounded() * 2 * Float.pi
-                yaw -= (yaw - home) * e; pitch -= pitch * e; zoom += (1 - zoom) * e; moving = true
+                yaw -= (yaw - home) * e; pitch -= pitch * e; zoom += (1 - zoom) * e; aside -= aside * e; moving = true
                 if abs(yaw - home) < 0.001 { yaw = 0 }
             }
         }
         let glide: Float = 1 - exp(-f * 9)
         if abs(topGoal - top) + abs(bottomGoal - bottom) > 0.0008 { top += (topGoal - top) * glide; bottom += (bottomGoal - bottom) * glide; moving = true }
         if clock != drawn { draw(clock); drawn = clock }
-        aim(film.frame(clock), aspect)
+        self.aspect = aspect
+        aim(film.frame(clock))
         return moving
     }
 
-    private func aim(_ f: Film.Frame, _ aspect: Float) {
+    private func aim(_ f: Film.Frame) {
         let low: Float = 4 * Float.pi / 180, high: Float = 88 * Float.pi / 180
         let y: Float = Float(f.yaw) * Float.pi / 180 + yaw
         let p0: Float = Float(f.pitch) * Float.pi / 180
         if !holding { pitch = min(high, max(low, p0 + pitch)) - p0 }
         let p: Float = min(high, max(low, p0 + pitch))
-        let half: Float = tan(12 * Float.pi / 180), left: Float = max(0.2, 1 - top - bottom)
-        let tall: Float = Float(f.half.y) / half / left, wide: Float = Float(f.half.x) / half / max(aspect, 0.2)
-        let far: Float = (max(tall, wide) + Float(f.deep)) * Self.k / zoom
+        let half: Float = tan(12 * Float.pi / 180), far: Float = reach(f) / zoom
         let to = SIMD3<Float>(sin(y) * cos(p), sin(p), cos(y) * cos(p))
         let up = SIMD3<Float>(-sin(y) * sin(p), cos(p), -cos(y) * sin(p))
         // moved down by what the controls cover, so the work sits in the middle of the free part
         let shift: Float = (bottom - top) * half * far
-        let place: SIMD3<Float> = FilmMesh.f(f.target) * Self.k + to * far - up * shift
+        let right = SIMD3<Float>(cos(y), 0, -sin(y))
+        let place: SIMD3<Float> = FilmMesh.f(f.target) * Self.k + to * far + up * (aside.y - shift) + right * aside.x
         camera.simdPosition = place
         camera.simdOrientation = simd_quatf(angle: y, axis: SIMD3<Float>(0, 1, 0)) * simd_quatf(angle: -p, axis: SIMD3<Float>(1, 0, 0))
     }

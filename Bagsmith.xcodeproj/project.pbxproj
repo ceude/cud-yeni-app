@@ -36,6 +36,7 @@
 		9DDB6CDE6BC281BCE9359F9E /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */; };
 		A2A2BA2C9630988B7EAD8AC4 /* FilmKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F6BE96750E1CAADD3A0DC6F /* FilmKit.swift */; };
 		A68D1F3D13ECB870BF9211DB /* FilmEdges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B3212DC3A1AD2F561A2C2FB /* FilmEdges.swift */; };
+		A77C2CB62C22A307FC96C239 /* Hands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B863183F08FD5465BFC719 /* Hands.swift */; };
 		AA948F2BBA855D664CCE75D3 /* Tape.swift in Sources */ = {isa = PBXBuildFile; fileRef = A43775CA8F1403556713D990 /* Tape.swift */; };
 		AE80EC5BAA6E02584CB26738 /* PrintScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B43E2836546C186363B6ED7 /* PrintScreen.swift */; };
 		B58AB4498C4E816363E123E8 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A25E96C96A9ECDC5260E25B /* Model.swift */; };
@@ -69,6 +70,7 @@
 
 /* Begin PBXFileReference section */
 		02FF9E76EC7A80238B0B2264 /* PatternScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PatternScreen.swift"; sourceTree = "<group>"; };
+		06B863183F08FD5465BFC719 /* Hands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Hands.swift"; sourceTree = "<group>"; };
 		0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
 		1377EB8EECA75AEBAF9BF17E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BagsmithDisplay-Regular.ttf"; sourceTree = "<group>"; };
@@ -147,6 +149,7 @@
 				F3625B84F629B5D4137D2B9B /* Fabric.swift */,
 				6EC988B5E56751657A6AF40F /* FilmPlayer.swift */,
 				39EB15F4FCAE9A46BCFA5750 /* FilmStage.swift */,
+				06B863183F08FD5465BFC719 /* Hands.swift */,
 				6C2677450A43F6DFCD335305 /* Home.swift */,
 				D4D456F25ADDE11FCE244118 /* InkPen.swift */,
 				D4698F696FBE5D572D5EE918 /* Library.swift */,
@@ -350,6 +353,7 @@
 				BFFFE9BB8E6E4BF37459FF67 /* Fabric.swift in Sources */,
 				7DFEF967B5DE593EDB857472 /* FilmPlayer.swift in Sources */,
 				33E70B933131F827A36B3C04 /* FilmStage.swift in Sources */,
+				A77C2CB62C22A307FC96C239 /* Hands.swift in Sources */,
 				0A0847F6CDD001BACDA05B18 /* Home.swift in Sources */,
 				5B46929E78517E82AA2FBC8A /* InkPen.swift in Sources */,
 				348A89BA1239EED9C10C985A /* Library.swift in Sources */,

@@ -32,7 +32,7 @@ final class Sewer {
 }
 
 /// The photo studio: bag, light, camera, measuring tapes. Units are millimetres / 100.
-final class BagStage: NSObject, SCNSceneRendererDelegate {
+final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
     let scene = SCNScene()
     let camera = SCNNode()
     weak var view: SCNView?
@@ -213,7 +213,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         return SIMD2((x - midX) * one, (midY - y) * one)
     }
     /// Two fingers have come down; what lies between them is what they hold.
-    func takeHold(of p: SCNVector3?) {
+    func takeHold(at spot: CGPoint) {
+        let p = hit(spot)
         lock.lock()
         holding = true; yawGoal = nil; pitchGoal = nil; yawSpeed = 0; pitchSpeed = 0
         if let p { loupe.hold(own(p), among: target?.parts ?? [], mid: frameMid, scale: Self.k) }
@@ -229,8 +230,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     }
     func letGo(still: Bool) { lock.lock(); holding = still; loupe.settle(home: window); lock.unlock(); wake() }
     /// Two taps: close to that spot, and from there back to the whole bag.
-    func visit(_ p: SCNVector3?) {
-        guard let p, !window else { reset(); return }
+    func twice(at spot: CGPoint) {
+        guard let p = hit(spot), !window else { reset(); return }
         lock.lock()
         let far = loupe.zoom > 1.2
         if !far {
@@ -248,7 +249,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         return Loupe.turn(SIMD3(p.x, p.y - mid, p.z), -loupe.yaw)
     }
     /// What the finger points at. Glass does not count.
-    func hit(_ at: CGPoint) -> SCNVector3? {
+    private func hit(_ at: CGPoint) -> SCNVector3? {
         guard let v = view else { return nil }
         lock.lock(); tall = Float(v.bounds.height); lock.unlock()
         let all = v.hitTest(at, options: [.searchMode: SCNHitTestSearchMode.all.rawValue, .rootNode: bag])
@@ -836,59 +837,11 @@ struct BagView: UIViewRepresentable {
         v.rendersContinuously = true
         v.isPlaying = true
         stage.view = v
-        if touch {
-            let h = context.coordinator
-            let pan = UIPanGestureRecognizer(target: h, action: #selector(Hands.pan)); pan.maximumNumberOfTouches = 1
-            let pinch = UIPinchGestureRecognizer(target: h, action: #selector(Hands.pinch))
-            let slide = UIPanGestureRecognizer(target: h, action: #selector(Hands.slide)); slide.minimumNumberOfTouches = 2; slide.maximumNumberOfTouches = 2
-            let twice = UITapGestureRecognizer(target: h, action: #selector(Hands.twice)); twice.numberOfTapsRequired = 2
-            for g in [pan, pinch, slide, twice] { g.delegate = h; v.addGestureRecognizer(g) }
-        }
+        if touch { context.coordinator.hold(v) }
         return v
     }
     func updateUIView(_ v: SCNView, context: Context) {}
 
-    /// One finger turns the bag, two bring it nearer and move it.
-    final class Hands: NSObject, UIGestureRecognizerDelegate {
-        let stage: BagStage
-        private var pair: Set<ObjectIdentifier> = [], turning = false
-        init(_ s: BagStage) { stage = s }
-
-        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { g.view === other.view }
-
-        /// Keeps count of the two gestures that belong together; true while both fingers are down.
-        private func held(_ g: UIGestureRecognizer) -> Bool {
-            let id = ObjectIdentifier(g)
-            switch g.state {
-            case .began:
-                if pair.isEmpty { stage.takeHold(of: stage.hit(g.location(in: g.view))) }
-                pair.insert(id)
-            case .changed: break
-            default:
-                if pair.remove(id) != nil, pair.isEmpty { stage.letGo(still: turning) }
-                return false
-            }
-            return g.numberOfTouches > 1 && pair.contains(id)
-        }
-        @objc func pan(_ g: UIPanGestureRecognizer) {
-            turning = g.state == .began || g.state == .changed
-            guard pair.isEmpty else { g.setTranslation(.zero, in: g.view); return }
-            switch g.state {
-            case .began: stage.grab()
-            case .changed: let t = g.translation(in: g.view); g.setTranslation(.zero, in: g.view); stage.drag(Float(t.x), Float(t.y))
-            default: let v = g.velocity(in: g.view); stage.release(Float(v.x), Float(v.y))
-            }
-        }
-        @objc func pinch(_ g: UIPinchGestureRecognizer) {
-            if held(g), let v = g.view { let p = g.location(in: v); stage.pinch(Float(g.scale), p, p, in: v.bounds.size) }
-            g.scale = 1
-        }
-        @objc func slide(_ g: UIPanGestureRecognizer) {
-            if held(g), let v = g.view { let p = g.location(in: v), t = g.translation(in: v); stage.pinch(1, CGPoint(x: p.x - t.x, y: p.y - t.y), p, in: v.bounds.size) }
-            g.setTranslation(.zero, in: g.view)
-        }
-        @objc func twice(_ g: UITapGestureRecognizer) { stage.visit(stage.hit(g.location(in: g.view))) }
-    }
 }
 
 /// Still pictures of bags, kept on disk.

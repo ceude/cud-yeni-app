@@ -218,31 +218,16 @@ struct FilmView: UIViewRepresentable {
         v.backgroundColor = UIColor(Theme.tile)
         v.antialiasingMode = .multisampling4X
         v.preferredFramesPerSecond = 120
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "calm") { v.antialiasingMode = .none; v.preferredFramesPerSecond = 8 }
+        #endif
         v.rendersContinuously = true
         v.isPlaying = true
         stage.view = v
-        let h = context.coordinator
-        let pan = UIPanGestureRecognizer(target: h, action: #selector(Hands.pan)); pan.maximumNumberOfTouches = 1
-        let pinch = UIPinchGestureRecognizer(target: h, action: #selector(Hands.pinch))
-        let twice = UITapGestureRecognizer(target: h, action: #selector(Hands.twice)); twice.numberOfTapsRequired = 2
-        [pan, pinch, twice].forEach(v.addGestureRecognizer)
+        context.coordinator.hold(v)
         return v
     }
     func updateUIView(_ v: SCNView, context: Context) {}
-
-    final class Hands: NSObject {
-        let stage: FilmStage
-        init(_ s: FilmStage) { stage = s }
-        @objc func pan(_ g: UIPanGestureRecognizer) {
-            switch g.state {
-            case .began: stage.grab()
-            case .changed: let t = g.translation(in: g.view); g.setTranslation(.zero, in: g.view); stage.drag(Float(t.x), Float(t.y))
-            default: let v = g.velocity(in: g.view); stage.release(Float(v.x), Float(v.y))
-            }
-        }
-        @objc func pinch(_ g: UIPinchGestureRecognizer) { stage.pinch(Float(g.scale)); g.scale = 1 }
-        @objc func twice() { stage.reset() }
-    }
 }
 
 #if DEBUG

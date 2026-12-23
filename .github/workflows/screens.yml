@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          swift test --parallel > t.log 2>&1 || { grep -E "error|failed" t.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
+          swift test --parallel -Xswiftc -O > t.log 2>&1 || { grep -E "error|failed" t.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
   screens:
     strategy: { fail-fast: false, matrix: { os: ["${{ inputs.runner || 'macos-26' }}"] } }
     runs-on: ${{ matrix.os }}
