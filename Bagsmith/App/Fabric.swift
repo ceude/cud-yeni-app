@@ -27,7 +27,20 @@ enum Tints {
         Tint(base: Ink(0x2E4377), print: Ink(0xF1F1EC), third: Ink(0xEE9DB4)),
         Tint(base: Ink(0x3F7356), print: Ink(0xEFF0DC), third: Ink(0xF19CB6)),
         Tint(base: Ink(0x34363E), print: Ink(0xE9E7E0), third: Ink(0xE8A93A)),
+        // canvas and leather
+        Tint(base: Ink(0xF3EEE2), print: Ink(0x1F2C4A), third: Ink(0xB4552D)),
+        Tint(base: Ink(0xC39A6B), print: Ink(0xF5EDDF), third: Ink(0x5B3A22)),
+        Tint(base: Ink(0xA4602F), print: Ink(0xF3E3D0), third: Ink(0x2A2320)),
+        Tint(base: Ink(0x6C2631), print: Ink(0xEBD3C6), third: Ink(0xC9A25E)),
+        Tint(base: Ink(0x20483D), print: Ink(0xE6E4D3), third: Ink(0xC9A25E)),
+        Tint(base: Ink(0x1F2A44), print: Ink(0xE9E4D8), third: Ink(0xC46A3A)),
+        Tint(base: Ink(0xCFC5B5), print: Ink(0x6B5E50), third: Ink(0xFFFFFF)),
+        Tint(base: Ink(0xE4C9BA), print: Ink(0x8C4436), third: Ink(0xFFFFFF)),
+        Tint(base: Ink(0xA9B59C), print: Ink(0xF4F1E6), third: Ink(0x3E5140)),
+        Tint(base: Ink(0xD8692A), print: Ink(0xFBEBDD), third: Ink(0x3A241A)),
     ]
+    /// How they are laid out in the shop. Saved bags keep their number.
+    static let shelf = Array(10..<20) + Array(0..<10)
 }
 
 /// Draws fabrics as repeating tiles whose size in millimetres is known, so prints appear at true scale.
@@ -164,32 +177,13 @@ enum FabricArt {
 
     /// Average colour family for drawings on paper.
     static func bookColors(_ d: Design) -> BookColors {
-        BookColors(outer: d.outer.base, lining: d.lining.base, accent: Envelope.of(d.spec.pattern).paper)
+        BookColors(outer: d.outer.base, lining: d.lining.base, accent: Ink(0xB4552D))
     }
 }
 
 extension Weave { var hashOrder: Int { Weave.allCases.firstIndex(of: self) ?? 0 } }
 
-/// A swatch cut with pinking shears.
-struct Pinked: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let n = 11, a = min(r.width, r.height) / CGFloat(n), d = a * 0.55
-        func side(_ s: CGPoint, _ e: CGPoint, _ nrm: CGPoint) {
-            for i in 0..<n {
-                let t = (CGFloat(i) + 0.5) / CGFloat(n), u = (CGFloat(i) + 1) / CGFloat(n)
-                p.addLine(to: CGPoint(x: s.x + (e.x - s.x) * t + nrm.x * d, y: s.y + (e.y - s.y) * t + nrm.y * d))
-                p.addLine(to: CGPoint(x: s.x + (e.x - s.x) * u, y: s.y + (e.y - s.y) * u))
-            }
-        }
-        let tl = CGPoint(x: r.minX, y: r.minY), tr = CGPoint(x: r.maxX, y: r.minY), br = CGPoint(x: r.maxX, y: r.maxY), bl = CGPoint(x: r.minX, y: r.maxY)
-        p.move(to: tl)
-        side(tl, tr, CGPoint(x: 0, y: 1)); side(tr, br, CGPoint(x: -1, y: 0)); side(br, bl, CGPoint(x: 0, y: -1)); side(bl, tl, CGPoint(x: 1, y: 0))
-        p.closeSubpath()
-        return p
-    }
-}
-
+/// A sample of a fabric.
 struct Swatch: View {
     var fabric: FabricChoice
     var size: CGFloat = 60
@@ -198,12 +192,13 @@ struct Swatch: View {
     var scale: CGFloat = 1.5
     var body: some View {
         let t = FabricArt.tile(fabric), s = fabric.photo == nil ? t.mm.width * scale / t.image.size.width : size / t.image.size.width
-        Pinked()
+        RoundedRectangle(cornerRadius: Corner.control, style: .continuous)
             .fill(ImagePaint(image: Image(uiImage: t.image), scale: s))
+            .overlay { RoundedRectangle(cornerRadius: Corner.control, style: .continuous).strokeBorder(Theme.ink.opacity(0.08), lineWidth: 1) }
             .frame(width: size, height: size)
-            .shadow(color: Theme.ink.opacity(0.18), radius: on ? 5 : 1.5, y: on ? 3 : 1)
-            .scaleEffect(on ? 1 : 0.88)
-            .overlay(alignment: .bottom) { Capsule().fill(Theme.ink).frame(width: on ? 18 : 0, height: 3).offset(y: 9) }
+            .padding(4)
+            .overlay { RoundedRectangle(cornerRadius: Corner.control + 4, style: .continuous).strokeBorder(Theme.ink, lineWidth: on ? 1.6 : 0) }
+            .scaleEffect(on ? 1 : 0.94)
             .animation(Theme.snappy, value: on)
     }
 }

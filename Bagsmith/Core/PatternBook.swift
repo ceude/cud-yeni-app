@@ -272,12 +272,19 @@ enum PatternBook {
         for (i, st) in bag.steps.enumerated() {
             let head = v.say("step.\(st.key).t", []), body = v.say("step.\(st.key).b", v.args(st.args))
             let pic = picture(st, bag, colors, in: Box2(M, y, M + picW, y + picH)), x = M + picW + 7, tw = W - M - x
-            let hh = v.height(head, 4.4, true, tw), need = max(pic.isEmpty ? 0 : picH, 1 + hh + 1.5 + v.height(body, 3.6, false, tw)) + 7
+            let tipKey = "tip.\(st.key)", tip = v.say(tipKey, []), hasTip = tip != tipKey
+            let hh = v.height("\(i + 1). " + head, 4.4, true, tw), bh = v.height(body, 3.6, false, tw), th = hasTip ? 2.2 + v.height(tip, 3.3, false, tw - 4) : 0
+            let need = max(pic.isEmpty ? 0 : picH, 1 + hh + 1.5 + bh + th) + 7
             var dy = 0.0
             if y + need > H - 14 { pages.append(InkPage(w: W, h: H, items: s)); s = []; dy = 14 - y; y = 14 }
             s += pic.map { $0.shifted(V2(0, dy)) }
             let t = "\(i + 1). " + head
-            s.append(.label(t, V2(x, y + 1), 4.4, bold: true, width: tw)); s.append(.label(body, V2(x, y + 2.5 + v.height(t, 4.4, true, tw)), 3.6, Ink(0x33384A), width: tw))
+            s.append(.label(t, V2(x, y + 1), 4.4, bold: true, width: tw)); s.append(.label(body, V2(x, y + 2.5 + hh), 3.6, Ink(0x3A3631), width: tw))
+            if hasTip {
+                let ty = y + 2.5 + hh + bh + 2.2
+                s.append(.line(V2(x + 0.6, ty + 0.4), V2(x + 0.6, ty + th - 2.4), colors.accent, 0.7, dash: [2, 1.3]))
+                s.append(.label(tip, V2(x + 4, ty), 3.3, Ink(0x6E6860), width: tw - 4))
+            }
             y += need
         }
         pages.append(InkPage(w: W, h: H, items: s))

@@ -1506,6 +1506,429 @@
         }
       }
     },
+    "film.again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch einmal"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver otra vez"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 재생"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baştan oynat"
+          }
+        }
+      }
+    },
+    "film.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voriger Schritt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous step"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paso anterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étape précédente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前の手順"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 단계"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki adım"
+          }
+        }
+      }
+    },
+    "film.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Schritt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next step"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paso siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étape suivante"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の手順"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 단계"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki adım"
+          }
+        }
+      }
+    },
+    "film.pause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時停止"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일시 정지"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklat"
+          }
+        }
+      }
+    },
+    "film.play" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynat"
+          }
+        }
+      }
+    },
+    "film.position" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生位置"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 위치"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konum"
+          }
+        }
+      }
+    },
+    "film.slow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitlupe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slow motion"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara lenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ralenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スロー再生"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "느리게"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ağır çekim"
+          }
+        }
+      }
+    },
+    "film.step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt %1$@ von %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$@ of %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paso %1$@ de %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étape %1$@ sur %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手順 %1$@ / %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ / %2$@단계"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adım %1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "film.turn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Drehen ziehen, zum Heranholen spreizen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to turn it. Pinch to come closer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para girar, separa los dedos para acercar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez pour tourner, écartez pour vous rapprocher."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグで回転、ピンチで拡大。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드래그해 돌리고, 손가락을 벌려 확대하세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevirmek için sürükle, yaklaşmak için iki parmağını aç."
+          }
+        }
+      }
+    },
     "hi.body" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13675,6 +14098,1228 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ dk"
+          }
+        }
+      }
+    },
+    "tip.boxCorners" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stecke vor dem Nähen eine Nadel durch beide Nähte. Liegt die Seitennaht nicht genau auf der Bodennaht, wird der Boden schief."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push a pin through both seams before you sew. If the side seam isn’t exactly on the bottom seam, the base ends up crooked."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de coser, atraviesa las dos costuras con un alfiler. Si no coinciden exactamente, la base quedará torcida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant de coudre, piquez une épingle à travers les deux coutures. Si elles ne se superposent pas exactement, le fond sera de travers."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "縫う前に、両方の縫い目を通るようにまち針を刺します。脇と底の縫い目がずれると、底がゆがみます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "박기 전에 두 솔기를 함께 꿰뚫도록 시침핀을 꽂으세요. 옆 솔기와 바닥 솔기가 어긋나면 바닥이 비뚤어집니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikmeden önce iki dikişin içinden bir toplu iğne geçir. Yan dikiş alt dikişin tam üstünde değilse taban yamuk olur."
+          }
+        }
+      }
+    },
+    "tip.boxCornersBoth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stecke vor dem Nähen eine Nadel durch beide Nähte. Liegt die Seitennaht nicht genau auf der Bodennaht, wird der Boden schief."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push a pin through both seams before you sew. If the side seam isn’t exactly on the bottom seam, the base ends up crooked."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de coser, atraviesa las dos costuras con un alfiler. Si no coinciden exactamente, la base quedará torcida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant de coudre, piquez une épingle à travers les deux coutures. Si elles ne se superposent pas exactement, le fond sera de travers."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "縫う前に、両方の縫い目を通るようにまち針を刺します。脇と底の縫い目がずれると、底がゆがみます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "박기 전에 두 솔기를 함께 꿰뚫도록 시침핀을 꽂으세요. 옆 솔기와 바닥 솔기가 어긋나면 바닥이 비뚤어집니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikmeden önce iki dikişin içinden bir toplu iğne geçir. Yan dikiş alt dikişin tam üstünde değilse taban yamuk olur."
+          }
+        }
+      }
+    },
+    "tip.circleEnds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stecke zuerst die vier Passpunkte, dann jeweils die Mitte dazwischen, dann wieder die Mitte. Schneide nur den Rand des Schlauchs ein, nie den Kreis, und nicht bis in die Nahtlinie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin the four matching points first, then halfway between them, then halfway again. Snip only the edge of the tube, never the circle, and stay clear of the seam line."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prende primero los cuatro puntos de encuentro, luego el centro entre ellos y otra vez el centro. Haz cortes solo en el borde del tubo, nunca en el círculo, sin llegar a la línea de costura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épinglez d’abord les quatre repères, puis le milieu entre eux, puis encore le milieu. Crantez seulement le bord du tube, jamais le cercle, sans atteindre la ligne de couture."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず4つの合印を留め、次にその中間、さらにその中間を留めます。切り込みは筒の端だけに入れ、円には入れません。縫い線の手前で止めます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 맞춤점 네 곳을 꽂고, 그 사이 가운데를, 다시 그 가운데를 꽂으세요. 가윗밥은 통의 가장자리에만 주고 원에는 주지 마세요. 솔기선까지 자르지 않게 하세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce eşleşen dört noktayı iğnele, sonra aralarının ortasını, sonra yine ortasını. Yalnızca tüpün kenarını çıtlat, daireyi asla; dikiş çizgisine kadar inme."
+          }
+        }
+      }
+    },
+    "tip.circleLining" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verriegle beide Enden der Öffnung. Die ganze Tasche muss hindurch, und dort reißt die Naht leicht auf."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sew back and forth at both ends of the opening. The whole bag has to fit through it, and it tears easily."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remata los dos extremos de la abertura. Todo el bolso pasará por ahí y la costura se abre con facilidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites un point d’arrêt aux deux bouts de l’ouverture. Tout le sac doit y passer et la couture s’y déchire facilement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返し口の両端は返し縫いします。バッグ全体がここを通るので、ほつれやすい場所です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창구멍 양 끝을 되돌아박기 하세요. 가방 전체가 이곳을 지나가므로 쉽게 터집니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıklığın iki ucunda ileri geri dik. Bütün çanta oradan geçecek, dikiş kolayca sökülür."
+          }
+        }
+      }
+    },
+    "tip.circleSet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stecke zuerst die vier Passpunkte, dann jeweils die Mitte dazwischen, dann wieder die Mitte. Schneide nur den Rand des Schlauchs ein, nie den Kreis, und nicht bis in die Nahtlinie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin the four matching points first, then halfway between them, then halfway again. Snip only the edge of the tube, never the circle, and stay clear of the seam line."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prende primero los cuatro puntos de encuentro, luego el centro entre ellos y otra vez el centro. Haz cortes solo en el borde del tubo, nunca en el círculo, sin llegar a la línea de costura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épinglez d’abord les quatre repères, puis le milieu entre eux, puis encore le milieu. Crantez seulement le bord du tube, jamais le cercle, sans atteindre la ligne de couture."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず4つの合印を留め、次にその中間、さらにその中間を留めます。切り込みは筒の端だけに入れ、円には入れません。縫い線の手前で止めます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 맞춤점 네 곳을 꽂고, 그 사이 가운데를, 다시 그 가운데를 꽂으세요. 가윗밥은 통의 가장자리에만 주고 원에는 주지 마세요. 솔기선까지 자르지 않게 하세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce eşleşen dört noktayı iğnele, sonra aralarının ortasını, sonra yine ortasını. Yalnızca tüpün kenarını çıtlat, daireyi asla; dikiş çizgisine kadar inme."
+          }
+        }
+      }
+    },
+    "tip.cords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm die größte Sicherheitsnadel, die durch den Tunnel passt. So kannst du sie durch den Stoff fühlen und weiterschieben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take the largest safety pin that fits through the channel. You can feel it through the fabric and push it along."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa el imperdible más grande que quepa en el canal. Así lo notas a través de la tela y lo empujas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prenez la plus grande épingle à nourrice qui passe dans la coulisse. Vous la sentirez à travers le tissu pour la faire avancer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通し口に入るいちばん大きな安全ピンを使います。布の上から触ってわかるので、送りやすくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통로에 들어가는 가장 큰 옷핀을 쓰세요. 원단 위로 만져져서 밀어 넣기 쉽습니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanala sığan en büyük çengelli iğneyi kullan. Kumaşın üstünden hisseder, kolayca itersin."
+          }
+        }
+      }
+    },
+    "tip.flapJoin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneide kleine V-förmige Kerben in die Rundung, bis kurz vor die Naht. Ohne sie wird die Kante nach dem Wenden wellig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut small V-shaped notches into the curve, up to just before the seam. Without them the curve turns out lumpy."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corta pequeñas muescas en V en la curva, hasta justo antes de la costura. Sin ellas, la curva queda con bultos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entaillez l’arrondi de petits V, jusqu’au ras de la couture. Sans eux, la courbe fait des bosses une fois retournée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーブの縫い代に小さなV字の切り込みを、縫い目の手前まで入れます。入れないと、返したときにでこぼこになります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곡선 시접에 작은 V자 홈을 솔기 바로 앞까지 내세요. 그러지 않으면 뒤집었을 때 울퉁불퉁해집니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kıvrıma küçük V şeklinde çentikler aç, dikişe varmadan dur. Yoksa çevirince kenar pütürlü olur."
+          }
+        }
+      }
+    },
+    "tip.flapMake" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneide kleine V-förmige Kerben in die Rundung, bis kurz vor die Naht. Ohne sie wird die Kante nach dem Wenden wellig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut small V-shaped notches into the curve, up to just before the seam. Without them the curve turns out lumpy."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corta pequeñas muescas en V en la curva, hasta justo antes de la costura. Sin ellas, la curva queda con bultos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entaillez l’arrondi de petits V, jusqu’au ras de la couture. Sans eux, la courbe fait des bosses une fois retournée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーブの縫い代に小さなV字の切り込みを、縫い目の手前まで入れます。入れないと、返したときにでこぼこになります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곡선 시접에 작은 V자 홈을 솔기 바로 앞까지 내세요. 그러지 않으면 뒤집었을 때 울퉁불퉁해집니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kıvrıma küçük V şeklinde çentikler aç, dikişe varmadan dur. Yoksa çevirince kenar pütürlü olur."
+          }
+        }
+      }
+    },
+    "tip.gusset" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneide nur den Streifen ein, nur in der Rundung, und nur bis kurz vor die Nahtlinie. So legt er sich ohne Fältchen herum."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snip only the strip, only where it goes around the curve, and stop just short of the seam line. It then bends without puckers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz cortes solo en la tira, solo en la curva, y para justo antes de la línea de costura. Así gira sin arrugas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crantez seulement la bande, seulement dans l’arrondi, et arrêtez-vous juste avant la ligne de couture. Elle tournera sans faire de plis."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切り込みは帯側だけ、カーブの部分だけに、縫い線の手前まで入れます。しわが寄らずにきれいに曲がります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가윗밥은 띠에만, 곡선 부분에만, 솔기선 바로 앞까지만 주세요. 그래야 주름 없이 돌아갑니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca şeridi, yalnızca kıvrımda çıtlat ve dikiş çizgisine varmadan dur. Böylece kırışmadan döner."
+          }
+        }
+      }
+    },
+    "tip.gussetLining" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verriegle beide Enden der Öffnung. Die ganze Tasche muss hindurch, und dort reißt die Naht leicht auf."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sew back and forth at both ends of the opening. The whole bag has to fit through it, and it tears easily."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remata los dos extremos de la abertura. Todo el bolso pasará por ahí y la costura se abre con facilidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites un point d’arrêt aux deux bouts de l’ouverture. Tout le sac doit y passer et la couture s’y déchire facilement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返し口の両端は返し縫いします。バッグ全体がここを通るので、ほつれやすい場所です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창구멍 양 끝을 되돌아박기 하세요. 가방 전체가 이곳을 지나가므로 쉽게 터집니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıklığın iki ucunda ileri geri dik. Bütün çanta oradan geçecek, dikiş kolayca sökülür."
+          }
+        }
+      }
+    },
+    "tip.gymCords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm die größte Sicherheitsnadel, die durch den Tunnel passt. So kannst du sie durch den Stoff fühlen und weiterschieben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take the largest safety pin that fits through the channel. You can feel it through the fabric and push it along."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa el imperdible más grande que quepa en el canal. Así lo notas a través de la tela y lo empujas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prenez la plus grande épingle à nourrice qui passe dans la coulisse. Vous la sentirez à travers le tissu pour la faire avancer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通し口に入るいちばん大きな安全ピンを使います。布の上から触ってわかるので、送りやすくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통로에 들어가는 가장 큰 옷핀을 쓰세요. 원단 위로 만져져서 밀어 넣기 쉽습니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanala sığan en büyük çengelli iğneyi kullan. Kumaşın üstünden hisseder, kolayca itersin."
+          }
+        }
+      }
+    },
+    "tip.interface" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setze das Bügeleisen auf und hebe es wieder an, schiebe es nicht. Lass alles auskühlen, bevor du den Stoff bewegst, sonst entstehen Blasen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lift the iron and set it down again; don’t slide it. Let the fabric cool before you move it, or bubbles form."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apoya y levanta la plancha, no la deslices. Deja enfriar la tela antes de moverla o saldrán burbujas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posez et soulevez le fer, ne le faites pas glisser. Laissez refroidir avant de bouger le tissu, sinon des bulles se forment."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アイロンはすべらせず、置いて持ち上げるを繰り返します。冷めるまで動かさないでください。動かすと気泡ができます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다리미를 밀지 말고 눌렀다 들어 올리세요. 식기 전에 움직이면 기포가 생깁니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütüyü bas ve kaldır, kaydırma. Kumaşı oynatmadan önce soğumasını bekle, yoksa kabarcık olur."
+          }
+        }
+      }
+    },
+    "tip.joinTop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An den Seitennähten wird es dick. Nähe dort langsam und drehe das Handrad von Hand, wenn die Nadel kämpft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It gets thick at the side seams. Go slowly there, and turn the handwheel by hand if the needle struggles."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En las costuras laterales hay más grosor. Ve despacio y gira el volante a mano si a la aguja le cuesta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’épaisseur augmente aux coutures de côté. Ralentissez, et tournez le volant à la main si l’aiguille peine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "脇の縫い目は厚くなります。ゆっくり縫い、針が進みにくいときは、はずみ車を手で回します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "옆 솔기 부분은 두꺼워집니다. 천천히 박고, 바늘이 힘들어하면 손바퀴를 손으로 돌리세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yan dikişlerde kumaş kalınlaşır. Orada yavaş git; iğne zorlanırsa volanı elle çevir."
+          }
+        }
+      }
+    },
+    "tip.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gut zu wissen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good to know"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conviene saber"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bon à savoir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コツ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알아 두세요"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Püf noktası"
+          }
+        }
+      }
+    },
+    "tip.liningGap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit das Futter nicht durchhängt, nähe Seiten und Boden 2–3 mm weiter innen und beginne damit erst etwas unter der Oberkante. Verriegle beide Enden der Öffnung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So the lining doesn’t sag, take its side and bottom seams in by 2–3 mm (1/8″), starting a little below the top edge. Sew back and forth at both ends of the opening."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para que el forro no quede flojo, cose los lados y la base 2–3 mm más adentro, empezando un poco por debajo del borde superior. Remata los dos extremos de la abertura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour que la doublure ne plisse pas, cousez côtés et fond 2 à 3 mm plus à l’intérieur, en commençant un peu sous le bord supérieur. Faites un point d’arrêt aux deux bouts de l’ouverture."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内布がたるまないように、上端の少し下から、脇と底を2〜3mm内側で縫います。返し口の両端は返し縫いします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안감이 처지지 않도록 윗단 조금 아래부터 옆과 바닥을 2~3mm 더 안쪽으로 박으세요. 창구멍 양 끝은 되돌아박기 하세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astar bol durmasın diye yan ve alt dikişleri 2–3 mm daha içeriden dik; buna üst kenarın biraz altında başla. Açıklığın iki ucunda ileri geri dik."
+          }
+        }
+      }
+    },
+    "tip.sideVent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verriegle an beiden Knipsen. Genau dort zieht die Kordel bei jedem Schließen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sew back and forth at both notches. The cord pulls right there every time you close the bag."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remata en las dos muescas. El cordón tira justo ahí cada vez que cierras la bolsa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites un point d’arrêt aux deux crans. Le cordon tire à cet endroit à chaque fermeture."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "両方の合印で返し縫いをします。閉じるたびに、ひもがちょうどそこを引っぱります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "양쪽 너치에서 되돌아박기 하세요. 가방을 닫을 때마다 끈이 바로 그곳을 당깁니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İki çentikte de ileri geri dik. Keseyi her kapattığında ip tam oradan çeker."
+          }
+        }
+      }
+    },
+    "tip.strapCross" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An dicken Stellen drehst du das Handrad von Hand. Kippt der Fuß, schiebe hinten gefalteten Karton darunter, bis er gerade steht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where it gets thick, turn the handwheel by hand. If the foot tilts, slip folded cardboard under its back so it sits level."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En las zonas gruesas, gira el volante a mano. Si el prensatelas se inclina, pon cartón doblado debajo por detrás hasta que quede recto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aux endroits épais, tournez le volant à la main. Si le pied penche, glissez un carton plié sous l’arrière pour le remettre à plat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "厚いところは、はずみ車を手で回して縫います。押さえが傾くときは、後ろ側に折った厚紙をはさんで水平にします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두꺼운 곳은 손바퀴를 손으로 돌려 박으세요. 노루발이 기울면 뒤쪽에 접은 두꺼운 종이를 받쳐 수평을 맞추세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalınlaşan yerlerde volanı elle çevir. Ayak eğilirse arkasının altına katlanmış karton koy, düz dursun."
+          }
+        }
+      }
+    },
+    "tip.strapFold" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du nähst durch vier Lagen. Nimm eine starke Nadel (90 oder 100) und einen längeren Stich, und nähe langsam."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re sewing through four layers. Use a strong needle (90/14 or 100/16) and a longer stitch, and go slowly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coses cuatro capas. Usa una aguja fuerte (90 o 100) y una puntada más larga, y ve despacio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous cousez quatre épaisseurs. Prenez une aiguille solide (90 ou 100), un point plus long, et avancez lentement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布が4枚重なります。太めの針（14〜16番）と長めの針目で、ゆっくり縫います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네 겹을 박게 됩니다. 굵은 바늘(14~16호)과 긴 땀으로 천천히 박으세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dört kat kumaş dikiyorsun. Kalın bir iğne (90 ya da 100) tak, dikiş boyunu uzat ve yavaş git."
+          }
+        }
+      }
+    },
+    "tip.strapOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An dicken Stellen drehst du das Handrad von Hand. Kippt der Fuß, schiebe hinten gefalteten Karton darunter, bis er gerade steht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where it gets thick, turn the handwheel by hand. If the foot tilts, slip folded cardboard under its back so it sits level."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En las zonas gruesas, gira el volante a mano. Si el prensatelas se inclina, pon cartón doblado debajo por detrás hasta que quede recto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aux endroits épais, tournez le volant à la main. Si le pied penche, glissez un carton plié sous l’arrière pour le remettre à plat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "厚いところは、はずみ車を手で回して縫います。押さえが傾くときは、後ろ側に折った厚紙をはさんで水平にします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두꺼운 곳은 손바퀴를 손으로 돌려 박으세요. 노루발이 기울면 뒤쪽에 접은 두꺼운 종이를 받쳐 수평을 맞추세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalınlaşan yerlerde volanı elle çevir. Ayak eğilirse arkasının altına katlanmış karton koy, düz dursun."
+          }
+        }
+      }
+    },
+    "tip.tubeEnds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nähe langsam über den Reißverschluss und drehe das Handrad über den Zähnchen von Hand. Trifft die Nadel einen Zahn, bricht sie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go slowly over the zip and turn the handwheel by hand across the teeth. A needle that hits a tooth breaks."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasa despacio por la cremallera y gira el volante a mano sobre los dientes. Si la aguja da en un diente, se rompe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passez lentement sur la fermeture et tournez le volant à la main au-dessus des dents. Une aiguille qui heurte une dent casse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファスナーの上はゆっくり、務歯のところは、はずみ車を手で回して縫います。針が務歯に当たると折れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지퍼 위는 천천히, 이빨 부분은 손바퀴를 손으로 돌려 지나가세요. 바늘이 이빨에 닿으면 부러집니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermuarın üstünden yavaş geç, dişlerin üzerinde volanı elle çevir. Dişe çarpan iğne kırılır."
+          }
+        }
+      }
+    },
+    "tip.turnClose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bügle die Kanten der Öffnung nach innen, bevor du sie schließt, und die Oberkante vor dem Absteppen. So läuft die Naht gerade."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press the edges of the opening inwards before you sew it shut, and press the top edge before you topstitch. The seam then runs straight."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plancha hacia dentro los bordes de la abertura antes de cerrarla, y el borde superior antes de pespuntear. Así la costura sale recta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repassez les bords de l’ouverture vers l’intérieur avant de la fermer, et le bord supérieur avant de surpiquer. La couture sera droite."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返し口は、とじる前に縫い代を内側に折ってアイロンをかけます。上端も、ステッチの前にアイロンをかけると、まっすぐ縫えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창구멍은 막기 전에 시접을 안으로 접어 다리고, 윗단도 상침하기 전에 다리세요. 그래야 땀이 곧게 나갑니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıklığın kenarlarını kapatmadan önce içe ütüle; üst kenarı da üstten dikmeden önce ütüle. Dikiş dümdüz gider."
+          }
+        }
+      }
+    },
+    "tip.zipAround" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei geschlossenem Reißverschluss lässt sich das Täschchen später nicht wenden. Schneide vor dem Wenden die Ecken schräg ab, nah an der Naht, aber nicht hinein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the zip closed you can’t turn the pouch later. Before turning, cut the corners off diagonally, close to the seam but not through it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la cremallera cerrada no podrás dar la vuelta al estuche. Antes de girarlo, corta las esquinas en diagonal, cerca de la costura pero sin tocarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si la fermeture reste fermée, vous ne pourrez pas retourner la pochette. Avant de retourner, coupez les coins en biais, près de la couture sans l’entamer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファスナーを閉じたままだと、あとで表に返せません。返す前に、縫い目を切らないよう気をつけて角を斜めに切り落とします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지퍼를 닫아 두면 나중에 뒤집을 수 없습니다. 뒤집기 전에 모서리를 비스듬히 잘라 내세요. 솔기에 가깝게, 그러나 솔기는 자르지 않게요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermuar kapalı kalırsa keseyi sonra çeviremezsin. Çevirmeden önce köşeleri çapraz kes: dikişe yakın, ama dikişi kesmeden."
+          }
+        }
+      }
+    },
+    "tip.zipAroundBox" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei geschlossenem Reißverschluss lässt sich die Tasche später nicht wenden. Verriegle beide Enden der Öffnung, damit sie beim Wenden nicht aufreißt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the zip closed you can’t turn the pouch later. Sew back and forth at both ends of the opening so it doesn’t tear when you turn it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la cremallera cerrada no podrás darle la vuelta. Remata los dos extremos de la abertura para que no se rasgue al girarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si la fermeture reste fermée, vous ne pourrez pas retourner la trousse. Faites un point d’arrêt aux deux bouts de l’ouverture pour qu’elle ne se déchire pas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファスナーを閉じたままだと、あとで表に返せません。返すときにほつれないよう、返し口の両端は返し縫いします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지퍼를 닫아 두면 나중에 뒤집을 수 없습니다. 뒤집을 때 터지지 않도록 창구멍 양 끝을 되돌아박기 하세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermuar kapalı kalırsa çantayı sonra çeviremezsin. Açıklığın iki ucunda ileri geri dik; çevirirken sökülmesin."
+          }
+        }
+      }
+    },
+    "tip.zipSew" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nähe nie über die Zähnchen: Schon ein Faden darüber blockiert den Reißverschluss. Ist der Schieber im Weg, halte mit gesenkter Nadel an, hebe den Fuß und schiebe ihn daran vorbei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never stitch across the teeth: one thread over them blocks the zip. When the slider is in the way, stop with the needle down, lift the foot and move the slider past it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cosas nunca por encima de los dientes: un solo hilo bloquea la cremallera. Si el cursor estorba, para con la aguja clavada, levanta el prensatelas y pasa el cursor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne piquez jamais par-dessus les dents : un seul fil bloque la fermeture. Si le curseur gêne, arrêtez-vous aiguille piquée, levez le pied et faites passer le curseur."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "務歯（むし）の上は絶対に縫わないでください。糸が一本かかるだけで動かなくなります。スライダーが邪魔なときは、針を下ろしたまま止め、押さえを上げてスライダーを通します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지퍼 이빨 위로는 절대 박지 마세요. 실 한 가닥만 걸려도 지퍼가 막힙니다. 슬라이더가 걸리면 바늘을 내린 채 멈추고, 노루발을 들어 슬라이더를 지나가게 하세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermuarın dişlerinin üstünden asla dikme: tek bir iplik bile fermuarı kilitler. Fermuar başı yoluna çıkarsa iğne aşağıdayken dur, ayağı kaldır ve başı arkaya kaydır."
+          }
+        }
+      }
+    },
+    "tip.zipTube" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nähe nie über die Zähnchen: Schon ein Faden darüber blockiert den Reißverschluss. Ist der Schieber im Weg, halte mit gesenkter Nadel an, hebe den Fuß und schiebe ihn daran vorbei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never stitch across the teeth: one thread over them blocks the zip. When the slider is in the way, stop with the needle down, lift the foot and move the slider past it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cosas nunca por encima de los dientes: un solo hilo bloquea la cremallera. Si el cursor estorba, para con la aguja clavada, levanta el prensatelas y pasa el cursor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne piquez jamais par-dessus les dents : un seul fil bloque la fermeture. Si le curseur gêne, arrêtez-vous aiguille piquée, levez le pied et faites passer le curseur."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "務歯（むし）の上は絶対に縫わないでください。糸が一本かかるだけで動かなくなります。スライダーが邪魔なときは、針を下ろしたまま止め、押さえを上げてスライダーを通します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지퍼 이빨 위로는 절대 박지 마세요. 실 한 가닥만 걸려도 지퍼가 막힙니다. 슬라이더가 걸리면 바늘을 내린 채 멈추고, 노루발을 들어 슬라이더를 지나가게 하세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermuarın dişlerinin üstünden asla dikme: tek bir iplik bile fermuarı kilitler. Fermuar başı yoluna çıkarsa iğne aşağıdayken dur, ayağı kaldır ve başı arkaya kaydır."
+          }
+        }
+      }
+    },
+    "tip.zipTurn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drücke die Ecken mit etwas Stumpfem heraus, zum Beispiel mit einem Essstäbchen. Eine Schere sticht sofort durch den Stoff."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push the corners out with something blunt, such as a chopstick. Scissors go straight through the fabric."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saca las esquinas con algo romo, por ejemplo un palillo chino. Unas tijeras atravesarían la tela."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repoussez les coins avec un objet émoussé, une baguette par exemple. Des ciseaux traverseraient le tissu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "角は箸など先の丸いもので押し出します。はさみの先だと布を突き破ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모서리는 젓가락처럼 끝이 뭉툭한 것으로 밀어내세요. 가위 끝은 원단을 뚫어 버립니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Köşeleri küt bir şeyle it, örneğin bir yemek çubuğuyla. Makas ucu kumaşı hemen deler."
           }
         }
       }

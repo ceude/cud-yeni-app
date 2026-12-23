@@ -58,15 +58,15 @@ struct Root: View {
 }
 
 extension View {
-    /// The envelope grows into its studio where the system can do that.
-    @ViewBuilder func zoomed(from id: UUID, in space: Namespace.ID) -> some View {
+    /// The tile grows into its studio where the system can do that.
+    @ViewBuilder func zoomed(from id: some Hashable, in space: Namespace.ID) -> some View {
         #if compiler(>=6.0)
         if #available(iOS 18.0, *) { navigationTransition(.zoom(sourceID: id, in: space)) } else { self }
         #else
         self
         #endif
     }
-    @ViewBuilder func zoomSource(_ id: UUID, in space: Namespace.ID) -> some View {
+    @ViewBuilder func zoomSource(_ id: some Hashable, in space: Namespace.ID) -> some View {
         #if compiler(>=6.0)
         if #available(iOS 18.0, *) { matchedTransitionSource(id: id, in: space) } else { self }
         #else
@@ -84,7 +84,7 @@ extension View {
     static func route(_ path: inout [Route]) {
         switch scene {
         case "studio", "fabric", "details", "open", "inside": path = [.studio(design)]
-        case "pieces", "plan", "steps", "print", "pay": path = [.pattern(design)]
+        case "pieces", "plan", "steps", "print", "pay", "film": path = [.pattern(design)]
         default: break
         }
     }

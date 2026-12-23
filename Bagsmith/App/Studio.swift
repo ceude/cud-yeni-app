@@ -25,17 +25,15 @@ struct Studio: View {
     @State private var shot: UIImage?
 
     private var info: PatternInfo { Catalog.info(design.spec.pattern) }
-    private var look: Envelope { Envelope.of(design.spec.pattern) }
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottom) {
-                look.paper.color.ignoresSafeArea()
-                Circle().fill(look.sun.color).padding(24).offset(y: 20)
+                Theme.tile.ignoresSafeArea()
                 BagView(stage: box.stage).ignoresSafeArea(edges: .top)
                     .accessibilityElement().accessibilityLabel(design.title).accessibilityAddTraits(.isImage)
                 HStack(alignment: .bottom) {
-                    if litres > 0.05 { Text(loc("studio.holds", litres.formatted(.number.precision(.fractionLength(litres < 10 ? 1 : 0))))).font(.subheadline.weight(.semibold)).foregroundStyle(look.text.color).contentTransition(.numericText()) }
+                    if litres > 0.05 { Text(loc("studio.holds", litres.formatted(.number.precision(.fractionLength(litres < 10 ? 1 : 0))))).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft).contentTransition(.numericText()) }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 8) {
                         pill(loc(peek ? "studio.outside" : "studio.inside"), peek ? "eye.slash" : "eye") { see(!peek) }
@@ -53,12 +51,11 @@ struct Studio: View {
         .navigationTitle(design.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbarColorScheme(look.text == Ink(0xFFFFFF) ? .dark : .light, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     if library.has(design) { library.remove(design) } else { library.save(design); Haptic.done() }
-                } label: { Image(systemName: library.has(design) ? "bookmark.fill" : "bookmark").contentTransition(.symbolEffect(.replace)).foregroundStyle(look.text.color) }
+                } label: { Image(systemName: library.has(design) ? "bookmark.fill" : "bookmark").contentTransition(.symbolEffect(.replace)) }
                     .accessibilityLabel(loc("ok.save"))
             }
         }
@@ -131,8 +128,8 @@ struct Studio: View {
     // MARK: Panel
 
     private var panel: some View {
-        VStack(spacing: 14) {
-            Slider3(items: [(Tab.size, loc("studio.size")), (.fabric, loc("studio.fabric")), (.details, loc("studio.details"))], value: $tab).padding(.horizontal, 18)
+        VStack(spacing: 8) {
+            Tabs(items: [(Tab.size, loc("studio.size")), (.fabric, loc("studio.fabric")), (.details, loc("studio.details"))], value: $tab).padding(.horizontal, 18)
             ZStack(alignment: .top) {
                 switch tab {
                 case .size: sizes.transition(.opacity)
@@ -143,8 +140,8 @@ struct Studio: View {
             .frame(height: 226, alignment: .top)
             MainButton(title: loc("studio.pattern"), icon: "arrow.right") { Haptic.tap(); path.append(.pattern(design)) }.padding(.horizontal, 18)
         }
-        .padding(.top, 14).padding(.bottom, 8)
-        .background { UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous).fill(.white).ignoresSafeArea(edges: .bottom) }
+        .padding(.top, 8).padding(.bottom, 8)
+        .background { UnevenRoundedRectangle(topLeadingRadius: Corner.card, topTrailingRadius: Corner.card, style: .continuous).fill(.white).ignoresSafeArea(edges: .bottom) }
         .padding(.top, -24)
     }
 
@@ -159,7 +156,7 @@ struct Studio: View {
                         VStack(spacing: 1) {
                             Text(loc("dim." + d.kind.rawValue)).font(.caption.weight(.semibold)).foregroundStyle(on ? Theme.ink : Theme.soft)
                             Text(prefs.units.text(design.spec[d.field], comma: prefs.comma, unit: prefs.units == .inch)).font(.display(26)).monospacedDigit()
-                                .foregroundStyle(on ? Theme.ink : Color(hex: 0xA3A9B4)).contentTransition(.numericText(value: design.spec[d.field]))
+                                .foregroundStyle(on ? Theme.ink : Theme.faint).contentTransition(.numericText(value: design.spec[d.field]))
                         }
                         .lineLimit(1).minimumScaleFactor(0.55)
                         .frame(maxWidth: .infinity, minHeight: 54)
@@ -181,7 +178,7 @@ struct Studio: View {
                         let on = matches(p)
                         Button { Haptic.tick(); apply(p) } label: {
                             Text(loc("preset." + p.key)).font(.subheadline.weight(.semibold)).foregroundStyle(on ? .white : Theme.ink)
-                                .padding(.horizontal, 15).frame(height: 40).background(on ? Theme.ink : Theme.paper, in: Capsule())
+                                .padding(.horizontal, 15).frame(height: 40).background(on ? Theme.ink : Theme.tile, in: Capsule())
                         }
                         .buttonStyle(Press())
                     }
@@ -218,22 +215,22 @@ struct Studio: View {
         VStack(spacing: 16) {
             if design.spec.lined { Slider3(items: [(false, loc("cloth.outer")), (true, loc("studio.lining"))], value: $inside).padding(.horizontal, 18) }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     Menu {
                         if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { shoot() } label: { Label(loc("photo.take"), systemImage: "camera") } }
                         Button { choosing = true } label: { Label(loc("photo.choose"), systemImage: "photo.on.rectangle") }
                     } label: {
                         ZStack {
-                            if current.photo != nil { Swatch(fabric: current, size: 76, on: true) } else {
-                                Pinked().stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.4, dash: [4, 3])).frame(width: 66, height: 66)
+                            if current.photo != nil { Swatch(fabric: current, size: 72, on: true) } else {
+                                RoundedRectangle(cornerRadius: Corner.control, style: .continuous).fill(Theme.tile).frame(width: 68, height: 68)
                                 VStack(spacing: 3) { Image(systemName: "camera"); Text(loc("studio.photo")).font(.caption2.weight(.semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7) }.foregroundStyle(Theme.ink).frame(width: 50)
                             }
                         }
-                        .frame(width: 76, height: 92)
+                        .frame(width: 80, height: 88)
                     }
                     ForEach(Weave.allCases, id: \.self) { w in
                         let f = FabricChoice(w, current.tint), on = current.photo == nil && current.weave == w
-                        Button { choose(f) } label: { Swatch(fabric: f, size: 76, on: on).frame(height: 92) }
+                        Button { choose(f) } label: { Swatch(fabric: f, size: 72, on: on).frame(height: 88) }
                             .buttonStyle(Press())
                             .accessibilityLabel(loc("studio.fabric") + " \(w.hashOrder + 1)").accessibilityAddTraits(on ? .isSelected : [])
                     }
@@ -242,7 +239,7 @@ struct Studio: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    ForEach(Tints.all.indices, id: \.self) { i in
+                    ForEach(Tints.shelf, id: \.self) { i in
                         let t = Tints.all[i], on = current.photo == nil && current.tint == i
                         Button { choose(FabricChoice(current.weave, i)) } label: {
                             ZStack {
@@ -291,7 +288,7 @@ struct Studio: View {
             if info.canWebbing { Toggle(loc("studio.webbing"), isOn: $design.spec.webbing.animation(Theme.spring)) }
         }
         .font(.body.weight(.medium)).foregroundStyle(Theme.ink)
-        .tint(Color(hex: 0x1B7F79))
+        .tint(Theme.ink)
         .padding(.horizontal, 20)
     }
 }
@@ -342,7 +339,7 @@ struct PhotoWidth: View {
     @State private var width = 300.0
     var body: some View {
         VStack(spacing: 18) {
-            Image(uiImage: photo.image).resizable().scaledToFit().frame(maxHeight: 240).clipShape(Pinked()).padding(.top, 28)
+            Image(uiImage: photo.image).resizable().scaledToFit().frame(maxHeight: 240).clipShape(.card).padding(.top, 28)
             Text(loc("photo.title")).font(.display(23)).multilineTextAlignment(.center)
             Text(loc("photo.body")).font(.subheadline).foregroundStyle(Theme.soft).multilineTextAlignment(.center)
             Text(prefs.len(width)).font(.display(34)).contentTransition(.numericText(value: width))

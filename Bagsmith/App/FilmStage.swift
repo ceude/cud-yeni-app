@@ -12,7 +12,7 @@ final class FilmWardrobe {
     init(_ d: Design) {
         outer = d.outer; lining = d.lining; webbing = d.spec.webbing
         let near = [d.outer.base, d.lining.base, FabricArt.back(d.outer.base), FabricArt.back(d.lining.base)]
-        let pens = [Ink(0xD9261C), Ink(0x1F48C4), Ink(0xF7C52B)]
+        let pens = [Ink(0xD9261C), Ink(0x1F48C4), Ink(0xFFD21F)]
         func clear(_ p: Ink) -> Double { near.map { FabricArt.apart($0, p) }.min() ?? 1 }
         now = clear(pens[0]) > 0.25 ? pens[0] : pens.max { clear($0) < clear($1) }!
     }
@@ -27,7 +27,7 @@ final class FilmWardrobe {
         case .strap: return webbing ? Ink(0xE6DCC6) : outer.base
         }
     }
-    private var tape: Ink { Ink.mix(outer.base, Ink(0x20243A), 0.45) }
+    private var tape: Ink { Ink.mix(outer.base, Ink(0x1E1C1A), 0.45) }
 
     func skin(_ s: Film.Skin) -> SCNMaterial {
         if let m = made[s] { return m }
@@ -70,7 +70,7 @@ final class FilmWardrobe {
         case .now, .baste: c = now
         case .before: c = light ? Ink.mix(ground, Ink(0x4A4438), 0.62) : Ink.mix(ground, Ink(0xFFFFFF), 0.8)
         case .chalk: c = light ? Ink(0x2C5AA8) : Ink(0xFFFFFF)
-        case .line: c = Ink(0x20243A)
+        case .line: c = Ink(0x1E1C1A)
         }
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased; m.metalness.contents = 0.0; m.roughness.contents = 0.62
@@ -131,7 +131,7 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
         c.fieldOfView = 24; c.projectionDirection = .vertical; c.zNear = 0.2; c.zFar = 300
         camera.camera = c
         for n in [root, sun, table, camera] { scene.rootNode.addChildNode(n) }
-        scene.background.contents = UIColor(Theme.paper)
+        scene.background.contents = UIColor(Theme.tile)
         scene.lightingEnvironment.contents = Looks.studio
         scene.lightingEnvironment.intensity = 1.35
         let l = SCNLight()

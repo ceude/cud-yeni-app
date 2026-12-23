@@ -11,41 +11,99 @@ extension Ink {
 }
 extension Color { init(hex: UInt32) { self = Ink(hex).color } }
 
+/// A white page, stone-coloured tiles, black ink and one colour of thread.
 enum Theme {
-    static let ink = Color(hex: 0x20243A)
-    static let soft = Color(hex: 0x6A7080)
-    static let line = Color(hex: 0xDFE2E4)
-    static let paper = Color(hex: 0xF3F5F4)
-    static let tape = Color(hex: 0xF7C52B)
-    static let red = Color(hex: 0xD93A2B)
-    static let mat = Color(hex: 0x17534F)
+    static let ink = Color(hex: 0x1E1C1A)
+    static let soft = Color(hex: 0x6E6860)
+    static let faint = Color(hex: 0xA8A197)
+    static let line = Color(hex: 0xE2DCD3)
+    static let page = Color.white
+    static let tile = Color(hex: 0xF4F1EC)
+    static let thread = Color(hex: 0xB4552D)
 
     static let spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
     static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.8)
 }
 
+/// One family of corners, all of them Apple's continuous curve: tiles and cards, the controls among them,
+/// and whatever is inset, which follows the corner it sits in.
+extension Shape where Self == RoundedRectangle {
+    static var card: RoundedRectangle { RoundedRectangle(cornerRadius: Corner.card, style: .continuous) }
+    static var control: RoundedRectangle { RoundedRectangle(cornerRadius: Corner.control, style: .continuous) }
+    static func inset(_ by: CGFloat, in outer: CGFloat = Corner.card) -> RoundedRectangle { RoundedRectangle(cornerRadius: max(8, outer - by), style: .continuous) }
+}
+enum Corner { static let card: CGFloat = 26, control: CGFloat = 18 }
+
 extension Font {
-    static func display(_ size: CGFloat, _ style: Font.TextStyle = .title) -> Font { .custom("BagsmithDisplay-Regular", size: size, relativeTo: style) }
+    static func display(_ size: CGFloat, _ style: Font.TextStyle = .title) -> Font { .custom("BagsmithDisplay-Regular", size: size * 1.1, relativeTo: style) }
 }
 
-/// The look of each pattern's envelope.
-struct Envelope {
-    var paper: Ink, sun: Ink, text: Ink
-    static func of(_ id: PatternID) -> Envelope {
-        let white = Ink(0xFFFFFF), ink = Ink(0x20243A)
-        switch id {
-        case .tote: return Envelope(paper: Ink(0xF2B632), sun: Ink(0xF9D272), text: ink)
-        case .pouch: return Envelope(paper: Ink(0xDE4F2C), sun: Ink(0xF0805F), text: white)
-        case .cosmetic: return Envelope(paper: Ink(0xF19CB6), sun: Ink(0xF9C6D5), text: ink)
-        case .boxy: return Envelope(paper: Ink(0x1B7F79), sun: Ink(0x46A39C), text: white)
-        case .drawstring: return Envelope(paper: Ink(0x86C2E4), sun: Ink(0xB5DCF1), text: ink)
-        case .basket: return Envelope(paper: Ink(0xB6A2DE), sun: Ink(0xD5C8EE), text: ink)
-        case .sleeve: return Envelope(paper: Ink(0x1F5C45), sun: Ink(0x438268), text: white)
-        case .crossbody: return Envelope(paper: Ink(0xF2B632), sun: Ink(0xF9D272), text: ink)
-        case .bucket: return Envelope(paper: Ink(0xF19CB6), sun: Ink(0xF9C6D5), text: ink)
-        case .gym: return Envelope(paper: Ink(0x2B3F87), sun: Ink(0x5167B0), text: white)
-        case .barrel: return Envelope(paper: Ink(0xDE4F2C), sun: Ink(0xF0805F), text: white)
+/// Saddle stitching: a row of slanted stitches, sewn from the left as far as `sewn` says.
+struct Stitches: Shape {
+    var sewn: CGFloat = 1
+    var pitch: CGFloat = 13
+    var animatableData: CGFloat { get { sewn } set { sewn = newValue } }
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let long: CGFloat = pitch * 0.62, rise: CGFloat = long * 0.13
+        let n: Int = max(1, Int((r.width + pitch - long) / pitch))
+        let start: CGFloat = r.midX - (CGFloat(n - 1) * pitch + long) / 2, done: CGFloat = sewn * CGFloat(n)
+        for i in 0..<n {
+            let e: CGFloat = min(1, done - CGFloat(i))
+            if e <= 0.02 { break }
+            let x: CGFloat = start + CGFloat(i) * pitch
+            p.move(to: CGPoint(x: x, y: r.midY + rise))
+            p.addLine(to: CGPoint(x: x + long * e, y: r.midY + rise - 2 * rise * e))
         }
+        return p.strokedPath(StrokeStyle(lineWidth: pitch * 0.14, lineCap: .round))
+    }
+}
+
+/// The name, stamped like a maker's mark. The line under it sews itself.
+struct Wordmark: View {
+    var size: CGFloat = 25
+    @State private var sewn: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        VStack(spacing: size * 0.38) {
+            // spaced out; the space after the last letter is evened out in front of the first
+            Text(verbatim: "BAGSMITH").font(.custom("BagsmithDisplay-Regular", fixedSize: size * 1.1)).tracking(size * 0.36).padding(.leading, size * 0.36)
+            Stitches(sewn: sewn, pitch: size * 0.5).fill(Theme.thread).frame(width: size * 6.4, height: 6)
+        }
+        .foregroundStyle(Theme.ink)
+        .onAppear {
+            if still { sewn = 1; return }
+            withAnimation(.timingCurve(0.35, 0, 0.15, 1, duration: 1.6).delay(0.3)) { sewn = 1 }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: "Bagsmith")).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Where you are: a few words in a row. The line under the chosen one slides along.
+struct Tabs<T: Hashable>: View {
+    var items: [(T, String)]
+    @Binding var value: T
+    @Namespace private var space
+    var body: some View {
+        HStack(spacing: 30) {
+            ForEach(items, id: \.0) { item in
+                let on = value == item.0
+                Button {
+                    Haptic.tick()
+                    withAnimation(Theme.spring) { value = item.0 }
+                } label: {
+                    Text(item.1).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                        .foregroundStyle(on ? Theme.ink : Theme.soft)
+                        .padding(.bottom, 7)
+                        .overlay(alignment: .bottom) { if on { Capsule().fill(Theme.ink).frame(height: 1.5).matchedGeometryEffect(id: "line", in: space) } }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -78,7 +136,7 @@ struct MainButton: View {
             .foregroundStyle(text)
             .frame(maxWidth: .infinity, minHeight: 56)
             .padding(.horizontal, 16)
-            .background(fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(fill, in: .control)
             .contentShape(Rectangle())
         }
         .buttonStyle(Press())
@@ -93,11 +151,11 @@ struct RoundIcon: View {
         Image(systemName: name).font(.system(size: 16, weight: .semibold)).foregroundStyle(on ? .white : Theme.ink)
             .contentTransition(.symbolEffect(.replace))
             .frame(width: 44, height: 44)
-            .background(on ? Theme.ink : Color.white.opacity(0.92), in: Circle())
+            .background(on ? Theme.ink : Color.white, in: Circle())
     }
 }
 
-/// Choices in a row with a pill that slides to the chosen one.
+/// A value to choose from a few, with a pill that slides to the chosen one.
 struct Slider3<T: Hashable>: View {
     var items: [(T, String)]
     @Binding var value: T
@@ -114,7 +172,7 @@ struct Slider3<T: Hashable>: View {
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .background {
                             if value == item.0 {
-                                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.white)
+                                RoundedRectangle(cornerRadius: Corner.control - 4, style: .continuous).fill(.white)
                                     .shadow(color: Theme.ink.opacity(0.10), radius: 4, y: 1)
                                     .matchedGeometryEffect(id: "pill", in: space)
                             }
@@ -126,7 +184,7 @@ struct Slider3<T: Hashable>: View {
             }
         }
         .padding(4)
-        .background(Color(hex: 0xE8EBEB), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .background(Color(hex: 0xE9E4DC), in: .control)
     }
 }
 

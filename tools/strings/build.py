@@ -5,12 +5,17 @@ here = os.path.dirname(os.path.abspath(__file__)); root = os.path.normpath(os.pa
 sys.path.insert(0, here); sys.dont_write_bytecode = True
 from ui import UI
 from steps import STEPS, L
+from tips import TIPS
 import re as _re
 ORDER = ("en", "de", "fr", "es", "tr", "ja", "ko")
 table = {k: dict(zip(ORDER, v)) for k, v in UI.items()}
 for k, v in STEPS.items():
     for i, part in enumerate("tb"):
         table[f"step.{k}.{part}"] = {lang: v[n][i] for n, lang in enumerate(ORDER)}
+for keys, v in TIPS.items():
+    for k in keys:
+        assert k in STEPS, k
+        table[f"tip.{k}"] = dict(zip(ORDER, v))
 def marks(s): return sorted(re.findall(r"%(?:\d\$)?@", s))
 bad = []
 for k, t in table.items():

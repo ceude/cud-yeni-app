@@ -13,17 +13,17 @@ struct Design: Codable, Hashable, Identifiable {
         let s = Catalog.info(id).base
         func d(_ a: Weave, _ i: Int, _ b: Weave, _ j: Int) -> Design { Design(spec: s, outer: FabricChoice(a, i), lining: FabricChoice(b, j)) }
         switch id {
-        case .tote: return d(.stripe, 0, .plain, 3)
-        case .pouch: return d(.petals, 4, .plain, 2)
-        case .cosmetic: return d(.gingham, 8, .plain, 4)
-        case .boxy: return d(.terrazzo, 1, .plain, 5)
-        case .drawstring: return d(.dots, 3, .plain, 0)
-        case .basket: return d(.leaves, 5, .plain, 2)
-        case .sleeve: return d(.check, 2, .plain, 7)
-        case .crossbody: return d(.denim, 7, .petals, 4)
-        case .bucket: return d(.leaves, 0, .plain, 6)
-        case .gym: return d(.wide, 1, .plain, 0)
-        case .barrel: return d(.gingham, 7, .plain, 2)
+        case .tote: return d(.stripe, 10, .plain, 12)
+        case .pouch: return d(.plain, 19, .plain, 10)
+        case .cosmetic: return d(.gingham, 14, .plain, 11)
+        case .boxy: return d(.plain, 11, .plain, 15)
+        case .drawstring: return d(.plain, 17, .plain, 13)
+        case .basket: return d(.check, 16, .plain, 12)
+        case .sleeve: return d(.plain, 14, .plain, 11)
+        case .crossbody: return d(.plain, 12, .stripe, 10)
+        case .bucket: return d(.plain, 13, .plain, 17)
+        case .gym: return d(.wide, 10, .plain, 10)
+        case .barrel: return d(.stripe, 15, .plain, 19)
         }
     }
 

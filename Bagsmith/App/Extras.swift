@@ -13,14 +13,18 @@ struct Paywall: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
-                Theme.tape.ignoresSafeArea()
+                Theme.tile.ignoresSafeArea()
                 GeometryReader { g in
+                    // the whole collection's best three, stepping forward one after the other
                     ForEach(fan.indices, id: \.self) { i in
-                        let w = min(g.size.width * 0.44, g.size.height * 0.62), k = CGFloat(i - 1)
-                        EnvelopeCard(design: fan[i]).frame(width: w)
-                            .rotationEffect(.degrees(up ? Double(k) * 11 : 0), anchor: .bottom)
-                            .position(x: g.size.width / 2 + (up ? k * w * 0.62 : 0), y: g.size.height * (up ? 0.52 : 0.8) + abs(k) * 14)
-                            .zIndex(i == 1 ? 1 : 0)
+                        let main = i == 1, side: CGFloat = min(g.size.width * 0.74, g.size.height * (main ? 0.98 : 0.74)), k = CGFloat(i - 1)
+                        if let p = gallery.picture(fan[i], large: main) {
+                            Image(uiImage: p).resizable().scaledToFit().frame(width: side, height: side)
+                                .position(x: g.size.width / 2 + k * g.size.width * 0.31, y: g.size.height * (main ? 0.53 : 0.46))
+                                .offset(y: up ? 0 : 46).opacity(up ? 1 : 0)
+                                .animation(.spring(response: 0.9, dampingFraction: 0.86).delay(main ? 0.1 : 0.24), value: up)
+                                .zIndex(main ? 1 : 0)
+                        }
                     }
                 }
                 .allowsHitTesting(false).accessibilityHidden(true)
@@ -32,12 +36,12 @@ struct Paywall: View {
                 VStack(alignment: .leading, spacing: 11) {
                     ForEach(1..<5) { i in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Image(systemName: "checkmark").font(.footnote.weight(.heavy)).foregroundStyle(Color(hex: 0x1B7F79))
+                            Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Theme.thread)
                             Text(loc("pay.\(i)", "\(Catalog.all.count)")).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
-                if let n = shop.note { Text(n).font(.subheadline.weight(.medium)).foregroundStyle(Theme.red).transition(.opacity) }
+                if let n = shop.note { Text(n).font(.subheadline.weight(.medium)).foregroundStyle(Theme.thread).transition(.opacity) }
                 MainButton(title: shop.product.map { loc("pay.buy", $0.displayPrice) } ?? loc("sheet.unlock"), busy: shop.busy) { Task { await shop.buy() } }.padding(.top, 2)
                 Text(loc("pay.once")).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity)
                 if first { Button(loc("pay.skip")) { dismiss() }.font(.headline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44) }
@@ -54,7 +58,7 @@ struct Paywall: View {
         }
         .foregroundStyle(Theme.ink)
         .background(.white)
-        .onAppear { withAnimation(.spring(response: 0.7, dampingFraction: 0.74).delay(0.15)) { up = true } }
+        .onAppear { for (i, d) in fan.enumerated() { gallery.load(d, large: i == 1) }; up = true }
         .task { await shop.load() }
         .onChange(of: shop.unlocked) { _, on in if on { dismiss() } }
     }
@@ -73,12 +77,12 @@ struct Welcome: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Theme.tape.ignoresSafeArea()
-                Circle().fill(Color(hex: 0xF9D872)).padding(20).scaleEffect(shown ? 1 : 0.6)
-                BagView(stage: box.stage).ignoresSafeArea(edges: .top).accessibilityHidden(true)
+                Theme.tile.ignoresSafeArea()
+                BagView(stage: box.stage).ignoresSafeArea(edges: .top).opacity(shown ? 1 : 0).accessibilityHidden(true)
+                VStack { Wordmark(size: 21).padding(.top, 14); Spacer() }
             }
             VStack(alignment: .leading, spacing: 12) {
-                Text(loc("hi.title")).font(.display(42, .largeTitle)).fixedSize(horizontal: false, vertical: true)
+                Text(loc("hi.title")).font(.display(38, .largeTitle)).fixedSize(horizontal: false, vertical: true)
                 Text(loc("hi.body")).font(.title3).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                 MainButton(title: loc("hi.start"), icon: "arrow.right") { Haptic.tap(); finish(true) }.padding(.top, 10)
                 Button(loc("hi.browse")) { finish(false) }.font(.headline).frame(maxWidth: .infinity, minHeight: 44)

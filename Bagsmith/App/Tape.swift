@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The size control: a yellow measuring tape that runs under a sewing pin. It scrolls with the system's own
+/// The size control: a linen measuring tape that runs under a sewing pin. It scrolls with the system's own
 /// physics, clicks at every mark and always comes to rest on one.
 struct TapePicker: UIViewRepresentable {
     @Binding var value: Double
@@ -139,20 +139,20 @@ private final class StripView: UIView {
     override func draw(_ r: CGRect) {
         guard let c = UIGraphicsGetCurrentContext() else { return }
         let h = bounds.height
-        c.setFillColor(Ink(0xF7C52B).ui.cgColor); c.fill(bounds)
+        c.setFillColor(Ink(0xEBD3A0).ui.cgColor); c.fill(bounds)
         c.setFillColor(UIColor(white: 1, alpha: 0.22).cgColor); c.fill(CGRect(x: 0, y: 0, width: bounds.width, height: 1.5))
         c.setFillColor(UIColor(red: 0.5, green: 0.3, blue: 0, alpha: 0.18).cgColor); c.fill(CGRect(x: 0, y: h - 2, width: bounds.width, height: 2))
         let whole = units == .cm ? 10.0 : 25.4, parts = units == .cm ? 10 : 8, fine = whole / Double(parts)
         let from = Int((start / fine).rounded(.down)) - parts, to = Int(((start + Double(bounds.width / perMM)) / fine).rounded(.up)) + parts
         for i in from...to where i >= 0 {
             let mm = Double(i) * fine, x = CGFloat(mm - start) * perMM, m = i % parts, on = mm >= low - 0.01 && mm <= high + 0.01
-            let ink = Ink(0x20243A).ui.withAlphaComponent(on ? 1 : 0.22)
+            let ink = Ink(0x1E1C1A).ui.withAlphaComponent(on ? 1 : 0.22)
             let len: CGFloat = m == 0 ? 24 : (m == parts / 2 ? 17 : (units == .inch && m % 2 == 0 ? 12 : 8))
             c.setFillColor(ink.cgColor); c.fill(CGRect(x: x - (m == 0 ? 0.9 : 0.5), y: 0, width: m == 0 ? 1.8 : 1, height: len))
             guard m == 0, i > 0 else { continue }
             let n = i / parts, ten = units == .cm && n % 10 == 0
-            let font = UIFont(name: "BagsmithDisplay-Regular", size: ten ? 23 : 16) ?? .boldSystemFont(ofSize: 16)
-            let s = NSAttributedString(string: "\(n)", attributes: [.font: font, .foregroundColor: ten ? Ink(0xC8321F).ui.withAlphaComponent(on ? 1 : 0.3) : ink]), w = s.size()
+            let font = UIFont(name: "BagsmithDisplay-Regular", size: ten ? 26 : 18) ?? .boldSystemFont(ofSize: 16)
+            let s = NSAttributedString(string: "\(n)", attributes: [.font: font, .foregroundColor: ten ? Ink(0xB4552D).ui.withAlphaComponent(on ? 1 : 0.3) : ink]), w = s.size()
             s.draw(at: CGPoint(x: x - w.width / 2, y: 27 + (h - 29 - w.height) / 2))
         }
     }
@@ -168,7 +168,7 @@ private final class PinView: UIView {
         c.setShadow(offset: CGSize(width: 2, height: 2), blur: 3, color: UIColor(white: 0, alpha: 0.3).cgColor)
         c.setFillColor(Ink(0x4A5063).ui.cgColor)
         c.move(to: CGPoint(x: x - 1.1, y: 14)); c.addLine(to: CGPoint(x: x + 1.1, y: 14)); c.addLine(to: CGPoint(x: x + 0.3, y: 62)); c.addLine(to: CGPoint(x: x - 0.3, y: 62)); c.closePath(); c.fillPath()
-        c.setFillColor(Ink(0xD93A2B).ui.cgColor); c.fillEllipse(in: CGRect(x: x - 8, y: 2, width: 16, height: 16))
+        c.setFillColor(Ink(0xB4552D).ui.cgColor); c.fillEllipse(in: CGRect(x: x - 8, y: 2, width: 16, height: 16))
         c.setShadow(offset: .zero, blur: 0, color: nil)
         c.setFillColor(UIColor(white: 1, alpha: 0.6).cgColor); c.fillEllipse(in: CGRect(x: x - 4.5, y: 4.5, width: 5, height: 4))
     }

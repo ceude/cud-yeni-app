@@ -5,7 +5,7 @@ struct Ink: Hashable {
     init(_ hex: UInt32, _ a: Double = 1) {
         r = Double((hex >> 16) & 255) / 255; g = Double((hex >> 8) & 255) / 255; b = Double(hex & 255) / 255; self.a = a
     }
-    static let black = Ink(0x20243A), grey = Ink(0x8A8F9C), light = Ink(0xD8DBE0), red = Ink(0xE0402F), blue = Ink(0x2C6FBB), white = Ink(0xFFFFFF)
+    static let black = Ink(0x1E1C1A), grey = Ink(0x8A8F9C), light = Ink(0xD8DBE0), red = Ink(0xE0402F), blue = Ink(0x2C6FBB), white = Ink(0xFFFFFF)
 }
 
 /// Drawing commands in millimetres. The app draws them into a PDF or on screen, the tests into SVG.

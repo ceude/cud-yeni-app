@@ -40,18 +40,18 @@ struct PrintScreen: View {
                         Slider3(items: Paper.allCases.map { ($0, loc("paper." + $0.rawValue)) }, value: $prefs.paper)
                     }
                     if Drafter.build(design.spec).pieces.contains(where: \.ruler) {
-                        Toggle(isOn: $strips) { VStack(alignment: .leading, spacing: 2) { Text(loc("print.strips")).font(.body.weight(.medium)); Text(loc("print.strips.b")).font(.footnote).foregroundStyle(Theme.soft) } }.tint(Color(hex: 0x1B7F79))
+                        Toggle(isOn: $strips) { VStack(alignment: .leading, spacing: 2) { Text(loc("print.strips")).font(.body.weight(.medium)); Text(loc("print.strips.b")).font(.footnote).foregroundStyle(Theme.soft) } }.tint(Theme.ink)
                     }
                     Label(loc("print.hint"), systemImage: "ruler").font(.subheadline).foregroundStyle(Theme.ink)
-                        .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Theme.tape.opacity(0.28), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Theme.tile, in: .control)
                     Button { svg() } label: { Label(loc("print.svg"), systemImage: "scissors").font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading).frame(minHeight: 44) }
                 }
                 .foregroundStyle(Theme.ink).padding(.horizontal, 20).padding(.bottom, 20)
             }
-            .background(Theme.paper)
+            .background(Theme.page)
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 10) {
-                    MainButton(title: loc("print.share"), icon: "square.and.arrow.down", fill: .white, text: Theme.ink) { export { file = SharedFile(url: $0) } }
+                    MainButton(title: loc("print.share"), icon: "square.and.arrow.down", fill: Theme.tile, text: Theme.ink) { export { file = SharedFile(url: $0) } }
                     MainButton(title: loc("print.now"), icon: "printer", busy: busy) { export(send) }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 10).background(.ultraThinMaterial)

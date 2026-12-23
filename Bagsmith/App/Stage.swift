@@ -545,7 +545,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
                     m.roughness.contents = 0.7; m.isDoubleSided = true
                 }
                 if c == .outer { cloth(p.key + "/in", lined ? lining : outer, wrong: !lined) }
-            case .zip: plain(p.key, Looks.zip(Ink.mix(outer.base, Ink(0x20243A), 0.35)), mm: CGSize(width: 10, height: 10), rough: 0.75, shiftY: 0.5)
+            case .zip: plain(p.key, Looks.zip(Ink.mix(outer.base, Ink(0x1E1C1A), 0.35)), mm: CGSize(width: 10, height: 10), rough: 0.75, shiftY: 0.5)
             case .strap:
                 if webbing { plain(p.key, Looks.webbing, mm: CGSize(width: 8, height: 8), rough: 0.9) } else { cloth(p.key, outer) }
             case .cord: plain(p.key, Looks.cord, mm: CGSize(width: 10, height: 12), rough: 0.9)
@@ -659,7 +659,7 @@ enum Looks {
         return m
     }
     static let brass = solid(Ink(0xDEBF80), metal: 1, rough: 0.28), steel = solid(Ink(0xD9DADC), metal: 1, rough: 0.22)
-    static let lacquer = solid(Ink(0x20243A), metal: 0, rough: 0.35), enamel = solid(Ink(0xF4EFE4), metal: 0, rough: 0.3)
+    static let lacquer = solid(Ink(0x1E1C1A), metal: 0, rough: 0.35), enamel = solid(Ink(0xF4EFE4), metal: 0, rough: 0.3)
 
     private static func image(_ w: CGFloat, _ h: CGFloat, opaque: Bool = true, _ d: (CGContext) -> Void) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque
@@ -763,14 +763,14 @@ enum Looks {
     private static func tape(_ inch: Bool) -> SCNMaterial {
         let img = image(8192, 180) { c in
             let k: CGFloat = 8.192
-            c.setFillColor(Ink(0xF7C52B).ui.cgColor); c.fill(CGRect(x: 0, y: 0, width: 8192, height: 180))
-            c.setFillColor(Ink(0x20243A).ui.cgColor)
+            c.setFillColor(Ink(0xEBD3A0).ui.cgColor); c.fill(CGRect(x: 0, y: 0, width: 8192, height: 180))
+            c.setFillColor(Ink(0x1E1C1A).ui.cgColor)
             let small: CGFloat = inch ? 25.4 / 8 : 5, per = inch ? 8 : 2
             for i in 0..<Int(1000 / small) { let big = i % per == 0; c.fill(CGRect(x: CGFloat(i) * small * k - 1.5, y: 0, width: 3, height: big ? 60 : 34)) }
             UIGraphicsPushContext(c)
             for i in 1..<(inch ? 40 : 100) {
                 let ten = !inch && i % 10 == 0
-                let s = NSAttributedString(string: "\(i)", attributes: [.font: UIFont.systemFont(ofSize: inch ? 100 : (ten ? 60 : 52), weight: .bold), .foregroundColor: ten ? Ink(0xD93A2B).ui : Ink(0x20243A).ui])
+                let s = NSAttributedString(string: "\(i)", attributes: [.font: UIFont.systemFont(ofSize: inch ? 100 : (ten ? 60 : 52), weight: .bold), .foregroundColor: ten ? Ink(0xB4552D).ui : Ink(0x1E1C1A).ui])
                 let w = s.size()
                 s.draw(at: CGPoint(x: CGFloat(i) * (inch ? 25.4 : 10) * k - w.width / 2, y: 180 - w.height))
             }
@@ -846,18 +846,25 @@ struct BagView: UIViewRepresentable {
         return String(h, radix: 36)
     }
 
-    func picture(_ d: Design) -> UIImage? { images[Self.key(d)] }
+    func picture(_ d: Design, large: Bool = false) -> UIImage? { images[Self.key(d) + (large ? "-l" : "")] ?? images[Self.key(d)] }
+    func load(_ d: Design, large: Bool = false) { make(Self.key(d) + (large ? "-l" : "")) { Self.render(d, side: large ? 1280 : 640) } }
 
-    func load(_ d: Design) {
-        let k = Self.key(d)
+    /// The moment of a step that says most, as a still from its film.
+    func poster(_ d: Design, _ step: String) -> UIImage? { images[Self.key(d) + "-" + step] }
+    func loadPoster(_ d: Design, _ step: SewStep, _ bag: BagPattern) {
+        make(Self.key(d) + "-" + step.key) {
+            guard let f = FilmMaker.film(step, bag) else { return nil }
+            return FilmStage.still(FilmStage.Print(f, d), at: f.poster, size: CGSize(width: 1160, height: 840))
+        }
+    }
+
+    private func make(_ k: String, _ draw: @escaping () -> UIImage?) {
         guard asked.insert(k).inserted else { return }
         let file = Self.folder.appendingPathComponent(k + ".png")
         Self.queue.async {
-            let img: UIImage
-            if let old = UIImage(contentsOfFile: file.path)?.preparingForDisplay() { img = old } else {
-                img = Self.render(d, side: 640)
-                try? img.pngData()?.write(to: file)
-            }
+            var img = UIImage(contentsOfFile: file.path)?.preparingForDisplay()
+            if img == nil { img = draw(); try? img?.pngData()?.write(to: file) }
+            guard let img else { return }
             DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.35)) { self.images[k] = img } }
         }
     }

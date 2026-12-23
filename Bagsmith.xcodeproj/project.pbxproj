@@ -24,6 +24,7 @@
 		72912C1BEE197457EC617815 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D8506050F9CE066D72C49EAD /* PrivacyInfo.xcprivacy */; };
 		775DEB0973E17211B46308E1 /* BagsmithApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33C77616C8C4359242199693 /* BagsmithApp.swift */; };
 		7B3D142783EAAC62644B9C86 /* BagsmithDisplay-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */; };
+		7DFEF967B5DE593EDB857472 /* FilmPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC988B5E56751657A6AF40F /* FilmPlayer.swift */; };
 		8DF23C3A4DF59F74300C83EF /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BA98300E0D440EBA5B5E70 /* Extras.swift */; };
 		945EC6EEE2F16E006EB0CFF2 /* Patterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA1F846082FCEBB905A056A /* Patterns.swift */; };
 		9DDB6CDE6BC281BCE9359F9E /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */; };
@@ -59,6 +60,7 @@
 		66F2ED4A318E8B828C8624B9 /* Solids.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Solids.swift"; sourceTree = "<group>"; };
 		6AA1F846082FCEBB905A056A /* Patterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Patterns.swift"; sourceTree = "<group>"; };
 		6C2677450A43F6DFCD335305 /* Home.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Home.swift"; sourceTree = "<group>"; };
+		6EC988B5E56751657A6AF40F /* FilmPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilmPlayer.swift"; sourceTree = "<group>"; };
 		7A25E96C96A9ECDC5260E25B /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Model.swift"; sourceTree = "<group>"; };
 		8386D7560AA7810E1D7B6FC8 /* PatternBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PatternBook.swift"; sourceTree = "<group>"; };
 		83BA98300E0D440EBA5B5E70 /* Extras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Extras.swift"; sourceTree = "<group>"; };
@@ -98,6 +100,7 @@
 				33C77616C8C4359242199693 /* BagsmithApp.swift */,
 				83BA98300E0D440EBA5B5E70 /* Extras.swift */,
 				F3625B84F629B5D4137D2B9B /* Fabric.swift */,
+				6EC988B5E56751657A6AF40F /* FilmPlayer.swift */,
 				39EB15F4FCAE9A46BCFA5750 /* FilmStage.swift */,
 				6C2677450A43F6DFCD335305 /* Home.swift */,
 				D4D456F25ADDE11FCE244118 /* InkPen.swift */,
@@ -256,6 +259,7 @@
 				775DEB0973E17211B46308E1 /* BagsmithApp.swift in Sources */,
 				8DF23C3A4DF59F74300C83EF /* Extras.swift in Sources */,
 				BFFFE9BB8E6E4BF37459FF67 /* Fabric.swift in Sources */,
+				7DFEF967B5DE593EDB857472 /* FilmPlayer.swift in Sources */,
 				33E70B933131F827A36B3C04 /* FilmStage.swift in Sources */,
 				0A0847F6CDD001BACDA05B18 /* Home.swift in Sources */,
 				5B46929E78517E82AA2FBC8A /* InkPen.swift in Sources */,

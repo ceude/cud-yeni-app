@@ -20,13 +20,13 @@ struct PatternScreen: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .center, spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(design.title).font(.display(30, .largeTitle)).fixedSize(horizontal: false, vertical: true)
+                        Text(design.title).font(.display(31, .largeTitle)).fixedSize(horizontal: false, vertical: true)
                         Text(loc(design.spec.pattern == .sleeve ? "sheet.fits" : "sheet.finished") + " " + PatternBook.finished(design.spec, v)).font(.subheadline).foregroundStyle(Theme.soft)
                     }
                     Spacer(minLength: 0)
                     if let i = gallery.picture(design) { Image(uiImage: i).resizable().scaledToFit().frame(width: 96, height: 96) }
                 }
-                Slider3(items: [(Tab.pieces, loc("sheet.pieces")), (.fabric, loc("sheet.fabric")), (.steps, loc("sheet.steps"))], value: $tab)
+                Tabs(items: [(Tab.pieces, loc("sheet.pieces")), (.fabric, loc("sheet.fabric")), (.steps, loc("sheet.steps"))], value: $tab)
                 Group {
                     switch tab {
                     case .pieces: Pieces(bag: bag, voice: v, colors: colors)
@@ -40,7 +40,7 @@ struct PatternScreen: View {
             .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 24)
             .frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
-        .background(Theme.paper)
+        .background(Theme.page)
         .safeAreaInset(edge: .bottom) {
             MainButton(title: loc("sheet.print"), icon: free ? "printer" : "lock.fill") { Haptic.tap(); if free { printing = true } else { pay = true } }
                 .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 8).frame(maxWidth: 720).frame(maxWidth: .infinity)
@@ -53,7 +53,7 @@ struct PatternScreen: View {
         .onAppear {
             gallery.load(design)
             #if DEBUG
-            switch Demo.scene { case "plan": tab = .fabric; case "steps": tab = .steps; shop.demo(true); case "pay": pay = true; case "print": shop.demo(true); printing = true; default: break }
+            switch Demo.scene { case "plan": tab = .fabric; case "steps", "film": tab = .steps; shop.demo(true); case "pay": pay = true; case "print": shop.demo(true); printing = true; default: break }
             #endif
         }
     }
@@ -66,8 +66,8 @@ private struct Pieces: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             let m = layout
-            InkView(size: m.0, items: m.1).padding(10)
-                .background(Theme.mat, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            InkView(size: m.0, items: m.1).padding(12)
+                .background(Theme.tile, in: .card)
             VStack(spacing: 0) {
                 ForEach(bag.pieces, id: \.id) { p in
                     HStack(alignment: .firstTextBaseline) {
@@ -79,13 +79,12 @@ private struct Pieces: View {
                         Spacer(minLength: 12)
                         Text(PatternBook.sizeText(p, voice)).font(.body.weight(.semibold).monospacedDigit()).multilineTextAlignment(.trailing)
                     }
-                    .padding(.vertical, 13).padding(.horizontal, 16)
-                    if p.id != bag.pieces.last?.id { Divider().padding(.leading, 16) }
+                    .padding(.vertical, 14).padding(.horizontal, 4)
+                    if p.id != bag.pieces.last?.id { Rectangle().fill(Theme.line).frame(height: 1).padding(.horizontal, 4) }
                 }
             }
-            .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 8) {
-                Label(loc("sheet.checked"), systemImage: "checkmark.seal.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color(hex: 0x1B7F79))
+                Label(loc("sheet.checked"), systemImage: "checkmark.seal.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.thread)
                 Text(PatternBook.seamText(bag, voice)).font(.subheadline).foregroundStyle(Theme.soft)
             }
             .padding(.horizontal, 4)
@@ -111,21 +110,21 @@ private struct Pieces: View {
         let size = V2(b.2 + 2 * pad, b.1 + 2 * pad), px = max(size.x, size.y) / 340
         var out: [InkItem] = []
         let step = voice.units == .cm ? 10.0 : 25.4, per = voice.units == .cm ? 5 : 4
-        for i in 0...Int(size.x / step) { let x = Double(i) * step; out.append(.line(V2(x, 0), V2(x, size.y), Ink(0xFFFFFF, i % per == 0 ? 0.26 : 0.09), px * 0.6)) }
-        for i in 0...Int(size.y / step) { let y = Double(i) * step; out.append(.line(V2(0, y), V2(size.x, y), Ink(0xFFFFFF, i % per == 0 ? 0.26 : 0.09), px * 0.6)) }
+        for i in 0...Int(size.x / step) { let x = Double(i) * step; out.append(.line(V2(x, 0), V2(x, size.y), Ink(0x8C7F6C, i % per == 0 ? 0.30 : 0.12), px * 0.6)) }
+        for i in 0...Int(size.y / step) { let y = Double(i) * step; out.append(.line(V2(0, y), V2(size.x, y), Ink(0x8C7F6C, i % per == 0 ? 0.30 : 0.12), px * 0.6)) }
         for s in b.0 {
             let p = list[s.index], c = p.cutBox, q0 = squeeze[s.index]
             func T(_ q: V2) -> V2 { V2(s.x + pad + (q.x - c.minX) * q0, s.y + pad + q.y - c.minY) }
             let fill = (p.quantity[.outer] ?? 0) > 0 ? colors.outer : colors.lining
-            out.append(.path(p.cut.map { T($0) + V2(px, px * 2) }, closed: true, fill: Ink(0x000000, 0.22), stroke: nil, width: 0, dash: []))
+            out.append(.path(p.cut.map { T($0) + V2(px, px * 2) }, closed: true, fill: Ink(0x3A2F22, 0.20), stroke: nil, width: 0, dash: []))
             out.append(.path(p.cut.map(T), closed: true, fill: fill, stroke: Ink(0xFFFFFF), width: px * 1.1, dash: []))
             if q0 < 1 {
                 let x = s.x + pad + s.w * 0.8, y = s.y + pad, g = px * 3
                 let gap = [V2(x + g * 2, y - px * 2), V2(x + g * 4, y - px * 2), V2(x, y + s.h + px * 2), V2(x - g * 2, y + s.h + px * 2)]
-                out.append(.path(gap, closed: true, fill: Ink(0x17534F), stroke: nil, width: 0, dash: []))
+                out.append(.path(gap, closed: true, fill: Ink(0xF4F1EC), stroke: nil, width: 0, dash: []))
                 out += [.line(gap[0], gap[3], Ink(0xFFFFFF), px), .line(gap[1], gap[2], Ink(0xFFFFFF), px)]
             }
-            let light = fill.r * 0.3 + fill.g * 0.59 + fill.b * 0.11 > 0.6, pen = light ? Ink(0x20243A) : Ink(0xFFFFFF)
+            let light = fill.r * 0.3 + fill.g * 0.59 + fill.b * 0.11 > 0.6, pen = light ? Ink(0x1E1C1A) : Ink(0xFFFFFF)
             var soft = pen; soft.a = 0.55
             out.append(.path(p.stitch.map(T), closed: true, fill: nil, stroke: soft, width: px * 0.8, dash: [px * 4, px * 3]))
             for m in p.marks where m.kind == .fold { out.append(.line(T(m.a), T(m.b), soft, px * 0.6, dash: [px * 7, px * 2, px * 1.5, px * 2])) }
@@ -175,7 +174,7 @@ private struct FabricNeeds: View {
                         .accessibilityElement(children: .combine)
                         if !p.slots.isEmpty { InkView(size: V2(p.width, p.length), items: plan(p)) }
                     }
-                    .padding(16).background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(18).background(Theme.tile, in: .card)
                 }
             }
             let rest = bag.notions.filter { $0.kind != bag.padding }
@@ -185,7 +184,7 @@ private struct FabricNeeds: View {
                     ForEach(rest.indices, id: \.self) { i in Text(PatternBook.notionText(rest[i], voice)).font(.body).fixedSize(horizontal: false, vertical: true) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16).background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(18).background(Theme.tile, in: .card)
             }
             Text(loc("book.wash")).font(.subheadline).foregroundStyle(Theme.soft).padding(.horizontal, 4)
         }
@@ -205,47 +204,116 @@ private struct Steps: View {
     @Binding var design: Design
     var free: Bool
     var unlock: () -> Void
+    @Environment(Gallery.self) private var gallery
+    @State private var watching: Watch?
+    @State private var after = false
+    @Namespace private var zoom
+    private struct Watch: Identifiable { let id: Int }
 
     var body: some View {
         let shown = free ? bag.steps : Array(bag.steps.prefix(2)), done = bag.steps.filter { design.done.contains($0.key) }.count
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 34) {
             if free {
-                HStack(spacing: 4) { ForEach(bag.steps) { s in Capsule().fill(design.done.contains(s.key) ? Color(hex: 0x1B7F79) : Theme.line).frame(height: 5) } }
-                Text(loc("sheet.done", "\(done)", "\(bag.steps.count)")).font(.subheadline).foregroundStyle(Theme.soft).contentTransition(.numericText())
+                // the seam grows with every finished step
+                VStack(alignment: .leading, spacing: 10) {
+                    GeometryReader { g in
+                        let n = CGFloat(max(1, bag.steps.count)), pitch: CGFloat = 12, per = max(1, ((g.size.width + pitch * 0.38) / pitch).rounded(.down))
+                        ZStack {
+                            Stitches(pitch: pitch).fill(Theme.line)
+                            Stitches(sewn: (CGFloat(done) / n * per).rounded() / per, pitch: pitch).fill(Theme.thread).animation(Theme.spring, value: done)
+                        }
+                    }
+                    .frame(height: 6)
+                    Text(loc("sheet.done", "\(done)", "\(bag.steps.count)")).font(.subheadline).foregroundStyle(Theme.soft).contentTransition(.numericText())
+                }
             }
             ForEach(Array(shown.enumerated()), id: \.element.key) { i, s in card(i, s) }
             if !free {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     Text(loc("sheet.locked")).font(.body).multilineTextAlignment(.center)
                     MainButton(title: loc("sheet.unlock"), icon: "lock.open.fill", action: unlock)
                 }
-                .padding(18).frame(maxWidth: .infinity).background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(20).frame(maxWidth: .infinity).background(Theme.tile, in: .card)
             }
+        }
+        .fullScreenCover(item: $watching, onDismiss: { if after { after = false; unlock() } }) { w in
+            FilmPlayer(bag: bag, voice: voice, steps: shown, total: bag.steps.count, at: w.id, design: $design) { after = true; watching = nil }
+                .zoomed(from: "film-\(w.id)", in: zoom)
+        }
+        .onAppear {
+            #if DEBUG
+            if Demo.scene == "film" { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { watching = Watch(id: min(max(UserDefaults.standard.integer(forKey: "film"), 0), shown.count - 1)) } }
+            #endif
         }
     }
 
     private func card(_ i: Int, _ s: SewStep) -> some View {
-        let on = design.done.contains(s.key)
-        let pic = PatternBook.picture(s, bag, colors, in: Box2(0, 0, 100, 44))
-        return VStack(alignment: .leading, spacing: 12) {
-            if !pic.isEmpty { InkView(size: V2(100, 45), items: pic).frame(maxHeight: 190).frame(maxWidth: .infinity) }
+        let on = design.done.contains(s.key), title = loc("step.\(s.key).t"), tip = Tip.text(s.key)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { Haptic.tap(); watching = Watch(id: i) } label: {
+                Theme.tile.aspectRatio(1.38, contentMode: .fit)
+                    .overlay { if let p = gallery.poster(design, s.key) { Image(uiImage: p).resizable().scaledToFill().transition(.opacity) } }
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "play.fill").font(.system(size: 19)).foregroundStyle(Theme.ink).offset(x: 1.5)
+                            .frame(width: 54, height: 54).background(.white, in: Circle()).padding(14)
+                    }
+                    .clipShape(.card)
+            }
+            .buttonStyle(Press(scale: 0.985))
+            .zoomSource("film-\(i)", in: zoom)
+            .accessibilityLabel(loc("film.play") + ", " + title)
             HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: "\(i + 1). " + loc("step.\(s.key).t")).font(.display(19, .headline)).fixedSize(horizontal: false, vertical: true)
-                    Text(voice.say("step.\(s.key).b", voice.args(s.args))).font(.body).foregroundStyle(Color(hex: 0x3B4154)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(verbatim: "\(i + 1)  " + title).font(.display(22, .headline)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text(voice.say("step.\(s.key).b", voice.args(s.args))).font(.body).foregroundStyle(Theme.ink.opacity(0.82)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Button {
                     Haptic.tap()
                     withAnimation(Theme.snappy) { if on { design.done.remove(s.key) } else { design.done.insert(s.key) } }
-                } label: {
-                    Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 28)).foregroundStyle(on ? Color(hex: 0x1B7F79) : Color(hex: 0xB4BAC4))
-                        .contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 44)
-                }
+                } label: { DoneMark(on: on) }
                 .buttonStyle(Press(scale: 0.85)).accessibilityLabel(loc("ok.done")).accessibilityAddTraits(on ? .isSelected : [])
             }
+            .padding(.top, 14).padding(.horizontal, 4)
+            if let tip { Tip(text: tip).padding(.top, 14).padding(.horizontal, 4) }
         }
-        .padding(16).background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .opacity(on ? 0.6 : 1)
+        .opacity(on ? 0.55 : 1)
+        .onAppear { gallery.loadPoster(design, s, bag) }
+    }
+}
+
+struct DoneMark: View {
+    var on: Bool
+    var body: some View {
+        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 27, weight: .light)).foregroundStyle(on ? Theme.thread : Theme.faint)
+            .contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 44)
+    }
+}
+
+/// Advice from people who got stuck at this very step, held by a row of stitches.
+struct Tip: View {
+    var text: String
+    static func text(_ step: String) -> String? { let k = "tip." + step, t = loc(k); return t == k ? nil : t }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(loc("tip.label")).font(.footnote.weight(.semibold)).foregroundStyle(Theme.thread)
+            Text(text).font(.subheadline).foregroundStyle(Theme.soft).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.leading, 16)
+        .overlay(alignment: .leading) { SideStitches().fill(Theme.thread).frame(width: 4) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Stitches running down the side of a text.
+private struct SideStitches: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let pitch: CGFloat = 9, long: CGFloat = 5.4, n = max(1, Int((r.height + pitch - long) / pitch)), start: CGFloat = r.midY - (CGFloat(n - 1) * pitch + long) / 2
+        for i in 0..<n {
+            let y: CGFloat = start + CGFloat(i) * pitch
+            p.move(to: CGPoint(x: r.midX - 0.7, y: y)); p.addLine(to: CGPoint(x: r.midX + 0.7, y: y + long))
+        }
+        return p.strokedPath(StrokeStyle(lineWidth: 1.5, lineCap: .round))
     }
 }
