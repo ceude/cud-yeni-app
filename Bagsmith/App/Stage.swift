@@ -564,46 +564,32 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         return m
     }
 
-    private func set(_ p: SCNMaterialProperty, _ img: UIImage, _ mm: CGSize, mirrored: Bool = false, y: Float = 0) {
-        p.contents = img
-        p.wrapS = mirrored ? .mirror : .repeat; p.wrapT = p.wrapS
-        p.mipFilter = .linear; p.maxAnisotropy = 8
-        var t = SCNMatrix4MakeScale(Float(1 / mm.width), Float(1 / mm.height), 1)
-        t.m42 = y
-        p.contentsTransform = t
-    }
-
     private func cloth(_ key: String, _ f: FabricChoice, wrong: Bool = false) {
         let m = material(key), t = FabricArt.tile(f)
-        set(m.diffuse, t.image, t.mm, mirrored: t.mirrored)
+        Looks.cover(m.diffuse, t.image, t.mm, mirrored: t.mirrored)
         m.diffuse.intensity = wrong ? 0.82 : 1
-        set(m.normal, Looks.threads, CGSize(width: 9, height: 9))
+        Looks.cover(m.normal, Looks.threads, CGSize(width: 9, height: 9))
         m.normal.intensity = 0.55
         m.roughness.contents = 0.92
     }
 
     private func plain(_ key: String, _ img: UIImage, mm: CGSize, rough: Double, shiftY: Float = 0) {
         let m = material(key)
-        set(m.diffuse, img, mm, y: shiftY)
+        Looks.cover(m.diffuse, img, mm, y: shiftY)
         m.roughness.contents = rough
         m.isDoubleSided = true
     }
 
     // MARK: Hardware
 
-    private static let metal: SCNMaterial = {
-        let m = SCNMaterial()
-        m.lightingModel = .physicallyBased; m.metalness.contents = 1.0; m.roughness.contents = 0.28; m.diffuse.contents = UIColor(red: 0.87, green: 0.75, blue: 0.5, alpha: 1)
-        return m
-    }()
     private lazy var puller: SCNNode = {
         let n = SCNNode(), slide = SCNNode(geometry: SCNBox(width: 0.10, height: 0.03, length: 0.09, chamferRadius: 0.015)), tag = SCNNode(geometry: SCNBox(width: 0.20, height: 0.014, length: 0.055, chamferRadius: 0.007))
         tag.position = SCNVector3(-0.13, 0.02, 0)
-        for c in [slide, tag] { c.geometry?.materials = [Self.metal]; n.addChildNode(c) }
+        for c in [slide, tag] { c.geometry?.materials = [Looks.brass]; n.addChildNode(c) }
         return n
     }()
     private lazy var snap: SCNNode = {
-        let g = SCNCylinder(radius: 0.075, height: 0.025); g.materials = [Self.metal]
+        let g = SCNCylinder(radius: 0.075, height: 0.025); g.materials = [Looks.brass]
         return SCNNode(geometry: g)
     }()
 
@@ -657,6 +643,24 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
 
 /// Textures drawn once.
 enum Looks {
+    /// Lays a picture over a surface whose texture coordinates are millimetres, at true scale.
+    static func cover(_ p: SCNMaterialProperty, _ img: UIImage, _ mm: CGSize, mirrored: Bool = false, y: Float = 0) {
+        p.contents = img
+        p.wrapS = mirrored ? .mirror : .repeat; p.wrapT = p.wrapS
+        p.mipFilter = .linear; p.maxAnisotropy = 8
+        var t = SCNMatrix4MakeScale(Float(1 / mm.width), Float(1 / mm.height), 1)
+        t.m42 = y
+        p.contentsTransform = t
+    }
+
+    private static func solid(_ c: Ink, metal: Double, rough: Double) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased; m.metalness.contents = metal; m.roughness.contents = rough; m.diffuse.contents = c.ui
+        return m
+    }
+    static let brass = solid(Ink(0xDEBF80), metal: 1, rough: 0.28), steel = solid(Ink(0xD9DADC), metal: 1, rough: 0.22)
+    static let lacquer = solid(Ink(0x20243A), metal: 0, rough: 0.35), enamel = solid(Ink(0xF4EFE4), metal: 0, rough: 0.3)
+
     private static func image(_ w: CGFloat, _ h: CGFloat, opaque: Bool = true, _ d: (CGContext) -> Void) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque
         return UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: f).image { d($0.cgContext) }
@@ -722,6 +726,23 @@ enum Looks {
             c.setStrokeColor(UIColor(white: 1, alpha: 0.35).cgColor); c.setLineWidth(4); c.setLineDash(phase: 0, lengths: [22, 10])
             for y in [22.0, 234.0] { c.move(to: CGPoint(x: 0, y: y)); c.addLine(to: CGPoint(x: 256, y: y)) }
             c.strokePath()
+        }
+    }
+
+    /// The whole tape of a zip, 26 mm wide, teeth in the middle.
+    static func zipTape(_ tape: Ink) -> UIImage {
+        image(512, 512) { c in
+            c.setFillColor(tape.ui.cgColor); c.fill(CGRect(x: 0, y: 0, width: 512, height: 512))
+            c.setFillColor(UIColor(white: 1, alpha: 0.07).cgColor)
+            for y in stride(from: 6.0, to: 512, by: 14) { c.fill(CGRect(x: 0, y: y, width: 512, height: 5)) }
+            c.setFillColor(UIColor(white: 0, alpha: 0.22).cgColor); c.fill(CGRect(x: 0, y: 190, width: 512, height: 132))
+            c.setFillColor(Ink(0xD8B878).ui.cgColor)
+            for i in 0..<13 {
+                let x = CGFloat(i) * 512 / 13
+                c.addPath(UIBezierPath(roundedRect: CGRect(x: x + 3, y: 204, width: 17, height: 60), cornerRadius: 5).cgPath)
+                c.addPath(UIBezierPath(roundedRect: CGRect(x: x + 22.7, y: 248, width: 17, height: 60), cornerRadius: 5).cgPath)
+            }
+            c.fillPath()
         }
     }
 

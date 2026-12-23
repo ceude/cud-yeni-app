@@ -569,7 +569,8 @@ extension FilmMaker {
         r.wait(0.3)
         let run = r.act(4.6), one = r.act(1.1, after: 0.3), turn = r.act(1.7, after: 1.0), two = r.act(1.1, after: 0.2)
         // from the right through the slider, around the ring, back to the slider's middle bar and around it
-        let key = [V2(150, 6), V2(60, 6), V2(26, 7), V2(13, 12), V2(0, 15), V2(-13, 12), V2(-26, 7), V2(-70, 5), V2(-112, 5), V2(-121, 2), V2(-121, -4), V2(-112, -7), V2(-60, -6), V2(-24, -4), V2(-9, 0), V2(4, 2), V2(7, 6), V2(3, 9.5), V2(-6, 8), V2(-18, 1), V2(-34, -2.6), V2(-52, -3)]
+        let key = [V2(150, 6), V2(60, 6), V2(30, 5), V2(16, 3), V2(10.5, 3.4), V2(8, 6.5), V2(5, 11), V2(0, 13.2), V2(-4.6, 11.2), V2(-8.4, 5.6), V2(-12, 2.8), V2(-26, 4), V2(-70, 5), V2(-112, 5), V2(-121, 2),
+                   V2(-121, -4), V2(-112, -7), V2(-60, -7), V2(-26, -6), V2(-10, -4), V2(0, -1.6), V2(3.6, 1.6), V2(4.6, 5.6), V2(3, 8.8), V2(-1, 9.8), V2(-4.6, 6.6), V2(-7.4, 1.4), V2(-12, -0.6), V2(-26, -1.6), V2(-52, -2.4)]
         let path = smooth(key), all = Reel.long(path), far = 250.0, base = 14.0, tail = 62.0
         let bow = Curl(tail) { u, t in -Double.pi * Ease.smooth(u * tail / 17) * Ease.smooth(turn.raw(t) * 1.3 - 0.3 * (1 - u)) }
         let ribbon = r.sheet(Weave.rect(V2(0, 0), V2(all + 40 + far - 150 + tail, sw)), .strap, .strap, cell: 6) { q, t in

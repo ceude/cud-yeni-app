@@ -19,7 +19,9 @@ struct Studio: View {
     @State private var photo: PhotosPickerItem?
     @State private var measuring: FabricPhoto?
     @State private var peek = false          // looking into the bag
-    @State private var choosing = false, shooting = false, denied = false
+    @State private var choosing = false
+    @State private var shooting = false
+    @State private var denied = false
     @State private var shot: UIImage?
 
     private var info: PatternInfo { Catalog.info(design.spec.pattern) }

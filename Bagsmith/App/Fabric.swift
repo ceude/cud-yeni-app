@@ -53,6 +53,32 @@ enum FabricArt {
         return t
     }
 
+    static func light(_ c: Ink) -> Double { c.r * 0.3 + c.g * 0.59 + c.b * 0.11 }
+    /// How different two colours look, 0...1.
+    static func apart(_ a: Ink, _ b: Ink) -> Double {
+        let r: Double = a.r - b.r, g: Double = a.g - b.g, l: Double = a.b - b.b
+        return ((r * r * 0.9 + g * g * 1.5 + l * l * 0.6) / 3).squareRoot()
+    }
+    /// The wrong side of a fabric: paler, or a little darker when the fabric is pale itself.
+    private static func fade(_ c: Ink) -> (to: Ink, by: Double) { light(c) > 0.78 ? (Ink(0xA9A294), 0.42) : (Ink(0xFFFFFF), 0.6) }
+    static func back(_ c: Ink) -> Ink { let f = fade(c); return Ink.mix(c, f.to, f.by) }
+    static func wrong(_ f: FabricChoice) -> Tile {
+        let key = "wrong-\(f.photo ?? f.weave.rawValue)-\(f.tint)-\(f.photoWidth)" as NSString
+        if let b = cache.object(forKey: key) { return b.t }
+        let t = tile(f), veil = fade(f.base), side = min(1024, max(t.image.size.width, t.image.size.height) * t.image.scale)
+        let k = side / max(t.image.size.width, t.image.size.height), size = CGSize(width: t.image.size.width * k, height: t.image.size.height * k)
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1; fmt.opaque = true
+        let img = UIGraphicsImageRenderer(size: size, format: fmt).image { r in
+            t.image.draw(in: CGRect(origin: .zero, size: size))
+            r.cgContext.setFillColor(veil.to.ui.withAlphaComponent(veil.by).cgColor)
+            r.cgContext.fill(CGRect(origin: .zero, size: size))
+        }
+        let out = Tile(image: img, mm: t.mm, mirrored: t.mirrored)
+        cache.setObject(Box(out), forKey: key)
+        return out
+    }
+
     private static func draw(_ f: FabricChoice) -> Tile {
         let c = Tints.all[min(max(f.tint, 0), Tints.all.count - 1)]
         let mm: CGFloat
