@@ -19,7 +19,12 @@ jobs:
       - run: |
           swift test --parallel -Xswiftc -O > t.log 2>&1 || { grep -E "error|failed" t.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
   screens:
-    strategy: { fail-fast: false, matrix: { os: ["${{ inputs.runner || 'macos-26' }}"] } }
+    # the close views are slow to draw, so three machines share them
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["${{ inputs.runner || 'macos-26' }}"]
+        part: ${{ fromJSON(inputs.scenes == 'scenes-near' && '[0,1,2]' || '[9]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -45,7 +50,8 @@ jobs:
           xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install $U $APP
           # a push looks at what matters most, a run by hand at everything
-          F=.github/${{ inputs.scenes || 'scenes' }}.txt
+          F=.github/${{ inputs.scenes || 'scenes' }}.txt; P=${{ matrix.part }}
+          [ $P = 9 ] || { awk -v p=$P 'NR % 3 == p' $F > part.txt; F=part.txt; }
           # an Intel machine draws without a graphics chip and needs longer
           SLOW=1; [ $(uname -m) = x86_64 ] && SLOW=2
           while IFS='|' read -r N A W; do
@@ -62,7 +68,7 @@ jobs:
       - name: Publish
         if: always()
         run: |
-          B=ci-screens; [ "${{ inputs.scenes }}" = scenes-near ] && B=ci-near
+          B=ci-screens; [ ${{ matrix.part }} = 9 ] || B=ci-near-${{ matrix.part }}
           cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Screens for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B

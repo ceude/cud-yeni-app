@@ -104,11 +104,18 @@ final class Taps: XCTestCase {
             let s = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             XCTAssertTrue(s.waitForExistence(timeout: 5), name)
             for _ in 0..<4 {
-                let old = s.value as? String
-                s.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-                let end = Date().addingTimeInterval(6)
-                while Date() < end, s.value as? String == old { usleep(200_000) }
-                if s.value as? String == old { shoot("switch-\(name)"); XCTFail("\(name) did not switch") }
+                let old = s.value as? String, place = s.frame
+                func turned() -> Bool {
+                    s.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                    let end = Date().addingTimeInterval(6)
+                    while Date() < end, s.value as? String == old { usleep(200_000) }
+                    return s.value as? String != old
+                }
+                if turned() { continue }
+                // was one tap lost, or is the switch stuck?
+                shoot("switch-\(name)")
+                let now = s.frame, again = turned()
+                XCTFail("\(name) did not switch, \(place) then \(now), next tap \(again ? "works" : "is lost too")")
             }
         }
         walk(["7 mm", "1,5 cm", "1 cm"], "seam after switches")

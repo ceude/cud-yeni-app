@@ -5,7 +5,8 @@ on:
     inputs:
       runners: { type: string, default: '["macos-26-intel","macos-15-intel"]', description: 'JSON list of machines' }
       device: { type: string, default: '', description: 'for example iPhone-SE-3rd-generation or iPad-A16; empty: a new iPhone Pro' }
-      only: { type: string, default: '', description: 'one test, for example testSeamFromHome' }
+      only: { type: string, default: '', description: 'one test for all four machines, for example testSeamFromHome' }
+      times: { type: string, default: '1', description: 'how often every test runs' }
 concurrency: { group: "taps${{ inputs.device }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
@@ -49,7 +50,7 @@ jobs:
           for try in 1 2; do
             rm -rf r.xcresult
             xcodebuild test-without-building -project Bagsmith.xcodeproj -scheme Bagsmith -destination "platform=iOS Simulator,id=$U" \
-              -derivedDataPath dd -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 $ONLY > test.log 2>&1
+              -derivedDataPath dd -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 -test-iterations ${{ inputs.times }} $ONLY > test.log 2>&1
             grep -q "Test Case .*started" test.log && break
           done
       - name: Collect
@@ -60,6 +61,9 @@ jobs:
           tail -n 25 test.log | cut -c1-400 > shots/end.txt
           xcrun xcresulttool export attachments --path r.xcresult --output-path att > /dev/null 2>&1
           [ -d att ] && find att -name '*.png' -size -6000k | head -30 | while read f; do cp "$f" shots/; done; cp att/manifest.json shots/ 2>/dev/null
+          # a film and every step of what went wrong
+          [ -d att ] && find att -name '*.mp4' -size -30000k | head -3 | while read f; do cp "$f" shots/; done
+          gzip -c test.log > shots/test.log.gz
           find ~/Library/Logs/DiagnosticReports -name 'Bagsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
           # red when something failed or did not get done
           grep -q "TEST EXECUTE SUCCEEDED" test.log
