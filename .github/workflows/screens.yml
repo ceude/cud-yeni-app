@@ -1,0 +1,56 @@
+name: Screens
+# Tests the pattern engine, builds the app and puts simulator screenshots on the ci-screens branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Bagsmith/**', 'Bagsmith.xcodeproj/**', 'Tests/**', '.github/workflows/screens.yml']
+concurrency: { group: screens, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --parallel
+  screens:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          mkdir -p shots
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          set +e
+          xcodebuild build -project Bagsmith.xcodeproj -scheme Bagsmith -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 > build.log 2>&1
+          R=$?
+          { echo "$X exit $R"; grep -E "error:|warning: .*(Bagsmith|deprecated)|BUILD" build.log | sort -u | head -80; } > shots/build.txt
+          cat shots/build.txt; exit $R
+      - name: Screenshots
+        run: |
+          set +e
+          APP=dd/Build/Products/Debug-iphonesimulator/Bagsmith.app; ID=com.ceude.bagsmith
+          RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -n 1)
+          DEV=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[67]-Pro-Max' | tail -n 1)
+          echo "$RT $DEV" >> shots/build.txt
+          U=$(xcrun simctl create shots "$DEV" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
+          xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install $U $APP
+          while IFS='|' read -r N A W; do
+            [ -z "$N" ] && continue
+            xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep $W
+            xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1
+            xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$N: not running" >> shots/build.txt
+            xcrun simctl terminate $U $ID < /dev/null
+          done < .github/scenes.txt
+          find ~/Library/Logs/DiagnosticReports -name 'Bagsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
+          exit 0
+      - name: Publish
+        if: always()
+        run: |
+          cd shots; git init -q -b ci-screens; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
+          echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Screens for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens

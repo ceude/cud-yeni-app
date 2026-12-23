@@ -1,0 +1,17 @@
+home|-demo home|14
+welcome|-demo welcome|7
+studio|-demo studio|7
+fabric|-demo fabric -pattern crossbody|7
+open|-demo open -pattern crossbody|8
+boxy|-demo studio -pattern boxy|7
+barrel|-demo details -pattern barrel|7
+bucket|-demo studio -pattern bucket|7
+gym|-demo studio -pattern gym|7
+pieces|-demo pieces -pattern crossbody|6
+plan|-demo plan -pattern crossbody|6
+steps|-demo steps|6
+print|-demo print|9
+pay|-demo pay -pattern boxy|9
+mine|-demo mine|8
+settings|-demo settings|5
+tr|-demo studio -pattern cosmetic -AppleLanguages (tr) -AppleLocale tr_TR|7

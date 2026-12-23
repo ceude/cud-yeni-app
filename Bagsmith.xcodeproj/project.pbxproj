@@ -1,0 +1,431 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		00DC9B1F351AD71C7933DCCC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1377EB8EECA75AEBAF9BF17E /* Assets.xcassets */; };
+		0A0847F6CDD001BACDA05B18 /* Home.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2677450A43F6DFCD335305 /* Home.swift */; };
+		11584DD7848B53BAE09335F6 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5795E61B278AF3A9EDBA9052 /* Theme.swift */; };
+		1553088A9BF07A0957D5DCA5 /* Stage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0AC5449E8F6FEE32EF2A11 /* Stage.swift */; };
+		26E08F61926168DE83D34206 /* Geometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250C55F7E00CA1BC1752E491 /* Geometry.swift */; };
+		2795F7FE8502330C8A18D128 /* Nesting.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6FC781254C3B17BA679C3DF /* Nesting.swift */; };
+		2E8AFD09E6AB8465D98B0445 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AC388FF1111CD6A34F1896B3 /* OFL.txt */; };
+		348A89BA1239EED9C10C985A /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4698F696FBE5D572D5EE918 /* Library.swift */; };
+		4119E16803009E9266ECDAF2 /* Ink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6858A251D7254CC554DB0BB /* Ink.swift */; };
+		563A0E2CD8893234350142D6 /* PatternBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8386D7560AA7810E1D7B6FC8 /* PatternBook.swift */; };
+		5B46929E78517E82AA2FBC8A /* InkPen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D456F25ADDE11FCE244118 /* InkPen.swift */; };
+		6CF243BFEF946C0A43906D17 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = B747E54C5A920B10DFD85C0C /* Studio.swift */; };
+		72912C1BEE197457EC617815 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D8506050F9CE066D72C49EAD /* PrivacyInfo.xcprivacy */; };
+		775DEB0973E17211B46308E1 /* BagsmithApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33C77616C8C4359242199693 /* BagsmithApp.swift */; };
+		7B3D142783EAAC62644B9C86 /* BagsmithDisplay-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */; };
+		8DF23C3A4DF59F74300C83EF /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BA98300E0D440EBA5B5E70 /* Extras.swift */; };
+		945EC6EEE2F16E006EB0CFF2 /* Patterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA1F846082FCEBB905A056A /* Patterns.swift */; };
+		AA948F2BBA855D664CCE75D3 /* Tape.swift in Sources */ = {isa = PBXBuildFile; fileRef = A43775CA8F1403556713D990 /* Tape.swift */; };
+		AE80EC5BAA6E02584CB26738 /* PrintScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B43E2836546C186363B6ED7 /* PrintScreen.swift */; };
+		B58AB4498C4E816363E123E8 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A25E96C96A9ECDC5260E25B /* Model.swift */; };
+		B89CE059E256AF6D5A4D4034 /* Solids.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66F2ED4A318E8B828C8624B9 /* Solids.swift */; };
+		BFFFE9BB8E6E4BF37459FF67 /* Fabric.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3625B84F629B5D4137D2B9B /* Fabric.swift */; };
+		C08DFEA114FC210ED7D40A85 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5C6958332EC99A4EECCBE1F7 /* Localizable.xcstrings */; };
+		D71F972F97E71EFD2A3D1CFD /* PatternScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FF9E76EC7A80238B0B2264 /* PatternScreen.swift */; };
+		E4BC6577B60F2D691AC099BA /* Cloth.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7165AF54E760EFED8F532EB /* Cloth.swift */; };
+		FC2B5203984DF96DF439FD7B /* Shop.swift in Sources */ = {isa = PBXBuildFile; fileRef = E217ECF8049D465FC4341875 /* Shop.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		02FF9E76EC7A80238B0B2264 /* PatternScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PatternScreen.swift"; sourceTree = "<group>"; };
+		1377EB8EECA75AEBAF9BF17E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BagsmithDisplay-Regular.ttf"; sourceTree = "<group>"; };
+		250C55F7E00CA1BC1752E491 /* Geometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Geometry.swift"; sourceTree = "<group>"; };
+		33C77616C8C4359242199693 /* BagsmithApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BagsmithApp.swift"; sourceTree = "<group>"; };
+		5795E61B278AF3A9EDBA9052 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
+		5B43E2836546C186363B6ED7 /* PrintScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PrintScreen.swift"; sourceTree = "<group>"; };
+		5C6958332EC99A4EECCBE1F7 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Localizable.xcstrings"; sourceTree = "<group>"; };
+		66F2ED4A318E8B828C8624B9 /* Solids.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Solids.swift"; sourceTree = "<group>"; };
+		6AA1F846082FCEBB905A056A /* Patterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Patterns.swift"; sourceTree = "<group>"; };
+		6C2677450A43F6DFCD335305 /* Home.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Home.swift"; sourceTree = "<group>"; };
+		7A25E96C96A9ECDC5260E25B /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Model.swift"; sourceTree = "<group>"; };
+		8386D7560AA7810E1D7B6FC8 /* PatternBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PatternBook.swift"; sourceTree = "<group>"; };
+		83BA98300E0D440EBA5B5E70 /* Extras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Extras.swift"; sourceTree = "<group>"; };
+		A43775CA8F1403556713D990 /* Tape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tape.swift"; sourceTree = "<group>"; };
+		AC388FF1111CD6A34F1896B3 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "OFL.txt"; sourceTree = "<group>"; };
+		B6FC781254C3B17BA679C3DF /* Nesting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Nesting.swift"; sourceTree = "<group>"; };
+		B747E54C5A920B10DFD85C0C /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Studio.swift"; sourceTree = "<group>"; };
+		CC0AC5449E8F6FEE32EF2A11 /* Stage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stage.swift"; sourceTree = "<group>"; };
+		D4698F696FBE5D572D5EE918 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Library.swift"; sourceTree = "<group>"; };
+		D4D456F25ADDE11FCE244118 /* InkPen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InkPen.swift"; sourceTree = "<group>"; };
+		D7165AF54E760EFED8F532EB /* Cloth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Cloth.swift"; sourceTree = "<group>"; };
+		D8506050F9CE066D72C49EAD /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		E217ECF8049D465FC4341875 /* Shop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shop.swift"; sourceTree = "<group>"; };
+		F3625B84F629B5D4137D2B9B /* Fabric.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Fabric.swift"; sourceTree = "<group>"; };
+		F5BF48AA40CAD7891EB709FC /* Bagsmith.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bagsmith.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F6858A251D7254CC554DB0BB /* Ink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Ink.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4FCBC29864E7C7752B7E193F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		020F63A475A55360DB404DEF /* App */ = {
+			isa = PBXGroup;
+			children = (
+				33C77616C8C4359242199693 /* BagsmithApp.swift */,
+				83BA98300E0D440EBA5B5E70 /* Extras.swift */,
+				F3625B84F629B5D4137D2B9B /* Fabric.swift */,
+				6C2677450A43F6DFCD335305 /* Home.swift */,
+				D4D456F25ADDE11FCE244118 /* InkPen.swift */,
+				D4698F696FBE5D572D5EE918 /* Library.swift */,
+				02FF9E76EC7A80238B0B2264 /* PatternScreen.swift */,
+				5B43E2836546C186363B6ED7 /* PrintScreen.swift */,
+				E217ECF8049D465FC4341875 /* Shop.swift */,
+				CC0AC5449E8F6FEE32EF2A11 /* Stage.swift */,
+				B747E54C5A920B10DFD85C0C /* Studio.swift */,
+				A43775CA8F1403556713D990 /* Tape.swift */,
+				5795E61B278AF3A9EDBA9052 /* Theme.swift */,
+			);
+			path = "App";
+			sourceTree = "<group>";
+		};
+		699F35EB2B333B648BFA1964 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				D7165AF54E760EFED8F532EB /* Cloth.swift */,
+				250C55F7E00CA1BC1752E491 /* Geometry.swift */,
+				F6858A251D7254CC554DB0BB /* Ink.swift */,
+				7A25E96C96A9ECDC5260E25B /* Model.swift */,
+				B6FC781254C3B17BA679C3DF /* Nesting.swift */,
+				8386D7560AA7810E1D7B6FC8 /* PatternBook.swift */,
+				6AA1F846082FCEBB905A056A /* Patterns.swift */,
+				66F2ED4A318E8B828C8624B9 /* Solids.swift */,
+			);
+			path = "Core";
+			sourceTree = "<group>";
+		};
+		86024CAD1E83101D97359D73 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F5BF48AA40CAD7891EB709FC /* Bagsmith.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A33BDC5D9C30F22CC08ACCE1 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */,
+				AC388FF1111CD6A34F1896B3 /* OFL.txt */,
+			);
+			path = "Fonts";
+			sourceTree = "<group>";
+		};
+		D5B2B5D1F5CA955AE2C12251 /* Bagsmith */ = {
+			isa = PBXGroup;
+			children = (
+				020F63A475A55360DB404DEF /* App */,
+				699F35EB2B333B648BFA1964 /* Core */,
+				A33BDC5D9C30F22CC08ACCE1 /* Fonts */,
+				1377EB8EECA75AEBAF9BF17E /* Assets.xcassets */,
+				5C6958332EC99A4EECCBE1F7 /* Localizable.xcstrings */,
+				D8506050F9CE066D72C49EAD /* PrivacyInfo.xcprivacy */,
+			);
+			path = "Bagsmith";
+			sourceTree = "<group>";
+		};
+		FAD58DE7366495DB4650CFEF = {
+			isa = PBXGroup;
+			children = (
+				D5B2B5D1F5CA955AE2C12251 /* Bagsmith */,
+				86024CAD1E83101D97359D73 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* Bagsmith */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3705C4875D11BB865EF727AA /* Build configuration list for PBXNativeTarget "Bagsmith" */;
+			buildPhases = (
+				C197A1D4E0DE673615AC32CB /* Sources */,
+				4FCBC29864E7C7752B7E193F /* Frameworks */,
+				8A6A452CEE30B0908A47D41D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			);
+			productName = Bagsmith;
+			productReference = F5BF48AA40CAD7891EB709FC /* Bagsmith.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					42AEFBAE01D2DFD981F7DA7D = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = F123AF3A535C094854444B99 /* Build configuration list for PBXProject "Bagsmith" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				tr,
+				de,
+				es,
+				ja,
+				ko,
+				fr,
+			);
+			mainGroup = FAD58DE7366495DB4650CFEF;
+			productRefGroup = 86024CAD1E83101D97359D73 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* Bagsmith */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8A6A452CEE30B0908A47D41D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B3D142783EAAC62644B9C86 /* BagsmithDisplay-Regular.ttf in Resources */,
+				2E8AFD09E6AB8465D98B0445 /* OFL.txt in Resources */,
+				00DC9B1F351AD71C7933DCCC /* Assets.xcassets in Resources */,
+				C08DFEA114FC210ED7D40A85 /* Localizable.xcstrings in Resources */,
+				72912C1BEE197457EC617815 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C197A1D4E0DE673615AC32CB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				775DEB0973E17211B46308E1 /* BagsmithApp.swift in Sources */,
+				8DF23C3A4DF59F74300C83EF /* Extras.swift in Sources */,
+				BFFFE9BB8E6E4BF37459FF67 /* Fabric.swift in Sources */,
+				0A0847F6CDD001BACDA05B18 /* Home.swift in Sources */,
+				5B46929E78517E82AA2FBC8A /* InkPen.swift in Sources */,
+				348A89BA1239EED9C10C985A /* Library.swift in Sources */,
+				D71F972F97E71EFD2A3D1CFD /* PatternScreen.swift in Sources */,
+				AE80EC5BAA6E02584CB26738 /* PrintScreen.swift in Sources */,
+				FC2B5203984DF96DF439FD7B /* Shop.swift in Sources */,
+				1553088A9BF07A0957D5DCA5 /* Stage.swift in Sources */,
+				6CF243BFEF946C0A43906D17 /* Studio.swift in Sources */,
+				AA948F2BBA855D664CCE75D3 /* Tape.swift in Sources */,
+				11584DD7848B53BAE09335F6 /* Theme.swift in Sources */,
+				E4BC6577B60F2D691AC099BA /* Cloth.swift in Sources */,
+				26E08F61926168DE83D34206 /* Geometry.swift in Sources */,
+				4119E16803009E9266ECDAF2 /* Ink.swift in Sources */,
+				B58AB4498C4E816363E123E8 /* Model.swift in Sources */,
+				2795F7FE8502330C8A18D128 /* Nesting.swift in Sources */,
+				563A0E2CD8893234350142D6 /* PatternBook.swift in Sources */,
+				945EC6EEE2F16E006EB0CFF2 /* Patterns.swift in Sources */,
+				B89CE059E256AF6D5A4D4034 /* Solids.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0CF8206AA0B385A93D33097D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		20059E21F925AD836AC2940F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Bagsmith/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Bagsmith;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ceude.bagsmith;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		218037AB54AB59F5BE8E874E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		C28072A195776CA6F6E4EF27 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Bagsmith/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Bagsmith;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ceude.bagsmith;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3705C4875D11BB865EF727AA /* Build configuration list for PBXNativeTarget "Bagsmith" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				20059E21F925AD836AC2940F /* Debug */,
+				C28072A195776CA6F6E4EF27 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F123AF3A535C094854444B99 /* Build configuration list for PBXProject "Bagsmith" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				218037AB54AB59F5BE8E874E /* Debug */,
+				0CF8206AA0B385A93D33097D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

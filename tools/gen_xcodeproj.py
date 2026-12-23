@@ -121,7 +121,6 @@ CODE_SIGN_STYLE = Automatic;
 CURRENT_PROJECT_VERSION = 1;
 ENABLE_PREVIEWS = YES;
 GENERATE_INFOPLIST_FILE = YES;
-INFOPLIST_KEY_CFBundleDisplayName = "Balloon Baron";
 INFOPLIST_FILE = Bagsmith/Info.plist;
 INFOPLIST_KEY_CFBundleDisplayName = Bagsmith;
 INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -190,7 +189,6 @@ put("PBXNativeTarget", TARGET, f"""{{
 \t\t\t);
 \t\t\tdependencies = (
 \t\t\t);
-\t\t\tname = Bagsmith;
 \t\t\t);
 \t\t\tproductName = Bagsmith;
 \t\t\tproductReference = {PRODUCT} /* Bagsmith.app */;

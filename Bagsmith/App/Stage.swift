@@ -1,0 +1,671 @@
+import SceneKit
+import SwiftUI
+import UIKit
+
+/// Everything the scene needs for one version of the bag, computed off the main thread.
+struct StageFrame {
+    struct Part {
+        var key: String
+        var material: MeshPart.Material
+        var pos: [SIMD3<Float>], nrm: [SIMD3<Float>], flat: [SIMD3<Float>]
+        var uv: [SIMD2<Float>], shade: [SIMD4<Float>]
+        var index: [Int32]
+        var stitches: [SCNVector4]
+    }
+    var parts: [Part]
+    var low: SIMD3<Float>, high: SIMD3<Float>
+    var flatSize: SIMD2<Float>, flatCentre: Float
+    var pull: (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>)?
+    var button: (SIMD3<Float>, SIMD3<Float>)?
+    var knots: [SIMD3<Float>]
+    var solid: SIMD3<Float>
+    var spec: BagSpec
+
+    static func f(_ v: V3) -> SIMD3<Float> { SIMD3(Float(v.x), Float(v.y), Float(v.z)) }
+
+    static func make(_ spec: BagSpec, quick: Bool = false) -> StageFrame {
+        let bag = Drafter.build(spec)
+        let m = quick ? ClothSim.settle(bag.solid, steps: 26, iterations: 6) : ClothSim.settle(bag.solid)
+        let parts = m.parts.map { p -> Part in
+            var shade = [SIMD4<Float>](repeating: SIMD4(1, 1, 1, 1), count: p.uv.count)
+            var stitches: [SCNVector4] = []
+            if case .cloth(let id, _) = p.material, let piece = bag.piece(id) {
+                let s = piece.stitch, n = s.count
+                // cloth is a little darker where it dips into a seam
+                for i in p.uv.indices {
+                    let q = p.uv[i]
+                    var near = 100.0
+                    for j in 0..<n {
+                        let a = s[j], e = s[(j + 1) % n] - a, l2 = e.x * e.x + e.y * e.y
+                        if l2 < 1e-9 { continue }
+                        let t = min(1, max(0, ((q.x - a.x) * e.x + (q.y - a.y) * e.y) / l2))
+                        let dx = q.x - a.x - e.x * t, dy = q.y - a.y - e.y * t
+                        near = min(near, dx * dx + dy * dy)
+                    }
+                    let d = min(1, near.squareRoot() / 7), v = Float(0.66 + 0.34 * d * (2 - d))
+                    shade[i] = SIMD4(v, v, v, 1)
+                }
+                for j in 0..<n where piece.tags[j] == .top || piece.tags[j] == .zip {
+                    let a = s[j], e = s[(j + 1) % n] - a
+                    if e.length < 20 || stitches.count >= 3 { continue }
+                    let deep = piece.allow[j] >= 30 ? piece.allow[j] - 10 : 3, k = V2(-e.unit.y, e.unit.x) * deep
+                    stitches.append(SCNVector4(Float(a.x + k.x), Float(a.y + k.y), Float(a.x + e.x + k.x), Float(a.y + e.y + k.y)))
+                }
+            }
+            return Part(key: "\(p.material)", material: p.material, pos: p.positions.map(f), nrm: p.normals.map(f), flat: p.flat.map(f),
+                        uv: p.uv.map { SIMD2(Float($0.x), Float($0.y)) }, shade: shade, index: p.indices, stitches: stitches)
+        }
+        return StageFrame(parts: parts, low: f(m.low), high: f(m.high), flatSize: SIMD2(Float(m.flatSize.x), Float(m.flatSize.y)), flatCentre: Float(m.flatCentre),
+                          pull: m.pull.map { (f($0.at), f($0.along), f($0.up)) }, button: m.button.map { (f($0.at), f($0.up)) }, knots: m.knots.map(f),
+                          solid: f(bag.solid.size), spec: spec)
+    }
+}
+
+/// Sews on its own queue and always skips to the newest request.
+final class Sewer {
+    private let queue = DispatchQueue(label: "sewer", qos: .userInteractive)
+    private let lock = NSLock()
+    private var waiting: (BagSpec, Bool, (StageFrame) -> Void)?
+    private var busy = false
+
+    func sew(_ s: BagSpec, quick: Bool, _ done: @escaping (StageFrame) -> Void) {
+        lock.lock(); defer { lock.unlock() }
+        waiting = (s, quick, done)
+        if !busy { busy = true; queue.async { self.run() } }
+    }
+    private func run() {
+        while true {
+            lock.lock()
+            guard let (s, q, d) = waiting else { busy = false; lock.unlock(); return }
+            waiting = nil
+            lock.unlock()
+            d(StageFrame.make(s, quick: q))
+        }
+    }
+}
+
+/// The photo studio: bag, light, camera, measuring tapes. Units are millimetres / 100.
+final class BagStage: NSObject, SCNSceneRendererDelegate {
+    let scene = SCNScene()
+    let camera = SCNNode()
+    weak var view: SCNView?
+
+    private let lock = NSLock()
+    private let sewer = Sewer()
+    private let turn = SCNNode(), bag = SCNNode(), trims = SCNNode(), ground = SCNNode(), tapes = SCNNode()
+    private var nodes: [String: SCNNode] = [:], materials: [String: SCNMaterial] = [:]
+    private var target: StageFrame?
+    private var pos: [String: [SIMD3<Float>]] = [:], nrm: [String: [SIMD3<Float>]] = [:]
+    private var dirty = true, last: TimeInterval = 0, quietSince: TimeInterval = 0
+
+    private var outer = FabricChoice(.plain, 0), lining = FabricChoice(.plain, 0), lined = true, webbing = false
+    private var open: Float = 0, openSpeed: Float = 0, openGoal: Float = 0
+    private var yaw: Float = -1.5, pitch: Float = 0.16, yawSpeed: Float = 0, pitchSpeed: Float = 0
+    private var yawGoal: Float? = -0.5, holding = false
+    private var zoom: Float = 1
+    private var frameSize = SIMD3<Float>(3, 4, 1), frameMid: Float = 2, framed = false
+    private var measured: DimField?, tapeAlpha: [DimField: Float] = [:]
+    private var inch = false
+    var margin: Float = 1.18
+    private static let k: Float = 0.01
+
+    override init() {
+        super.init()
+        scene.rootNode.addChildNode(turn)
+        turn.addChildNode(bag); turn.addChildNode(trims); turn.addChildNode(tapes); scene.rootNode.addChildNode(ground)
+        let c = SCNCamera()
+        c.fieldOfView = 24; c.projectionDirection = .vertical; c.zNear = 0.5; c.zFar = 200
+        camera.camera = c
+        scene.rootNode.addChildNode(camera)
+        light()
+    }
+
+    private func light() {
+        scene.lightingEnvironment.contents = Looks.studio
+        scene.lightingEnvironment.intensity = 1.35
+        let key = SCNNode(), l = SCNLight()
+        l.type = .directional; l.intensity = 620; l.castsShadow = true; l.shadowMode = .forward
+        l.shadowSampleCount = 16; l.shadowRadius = 9; l.shadowMapSize = CGSize(width: 2048, height: 2048)
+        l.shadowColor = UIColor(white: 0, alpha: 0.42); l.shadowBias = 4
+        l.automaticallyAdjustsShadowProjection = true
+        key.light = l
+        key.eulerAngles = SCNVector3(-0.95, -0.55, 0)
+        key.position = SCNVector3(-6, 12, 9)
+        scene.rootNode.addChildNode(key)
+
+        let p = SCNPlane(width: 1, height: 1), m = SCNMaterial()
+        m.lightingModel = .constant; m.diffuse.contents = Looks.blob; m.writesToDepthBuffer = false; m.isDoubleSided = true
+        p.materials = [m]
+        ground.geometry = p
+        ground.eulerAngles.x = -.pi / 2
+        ground.castsShadow = false
+        ground.renderingOrder = -10
+    }
+
+    // MARK: What to show
+
+    func show(_ d: Design, quick: Bool = false, inch: Bool = false) {
+        lock.lock()
+        let restyle = d.outer != outer || d.lining != lining || d.spec.lined != lined || d.spec.webbing != webbing || materials.isEmpty
+        outer = d.outer; lining = d.lining; lined = d.spec.lined; webbing = d.spec.webbing; self.inch = inch
+        if restyle { style() }
+        lock.unlock()
+        sewer.sew(d.spec, quick: quick) { [weak self] f in self?.take(f) }
+        wake()
+    }
+
+    /// Builds everything at once, for pictures.
+    func showNow(_ d: Design) {
+        outer = d.outer; lining = d.lining; lined = d.spec.lined; webbing = d.spec.webbing
+        take(StageFrame.make(d.spec))
+        style()
+    }
+
+    func measure(_ f: DimField?) { lock.lock(); measured = f; lock.unlock(); wake() }
+    func unfold(_ on: Bool) { lock.lock(); openGoal = on ? 1 : 0; lock.unlock(); wake() }
+    func look(yaw y: Float, pitch p: Float, at once: Bool) {
+        lock.lock(); yawGoal = y; pitch = p; if once { yaw = y; yawGoal = nil }
+        lock.unlock(); wake()
+    }
+
+    private func take(_ f: StageFrame) {
+        lock.lock()
+        target = f
+        // same mesh layout: glide to it. A new layout is so close to the old one that it can simply replace it.
+        for p in f.parts where pos[p.key]?.count != p.pos.count { pos[p.key] = p.pos; nrm[p.key] = p.nrm }
+        if !framed { (frameSize, frameMid) = extent(f); framed = true }
+        for (k, n) in nodes where !f.parts.contains(where: { $0.key == k || $0.key + "/in" == k }) { n.removeFromParentNode(); nodes[k] = nil }
+        dirty = true
+        lock.unlock()
+        wake()
+    }
+
+    private func extent(_ f: StageFrame) -> (SIMD3<Float>, Float) {
+        let s = (f.high - f.low) * Self.k
+        return (s, (f.high.y + f.low.y) / 2 * Self.k)
+    }
+
+    // MARK: Touch
+
+    func grab() { lock.lock(); holding = true; yawGoal = nil; yawSpeed = 0; pitchSpeed = 0; lock.unlock(); wake() }
+    func drag(_ dx: Float, _ dy: Float) {
+        lock.lock()
+        yaw += dx * 0.0085
+        let p = pitch + dy * 0.006
+        pitch = p > 1.2 ? 1.2 + (p - 1.2) * 0.3 : (p < -0.12 ? -0.12 + (p + 0.12) * 0.3 : p)
+        lock.unlock(); wake()
+    }
+    func release(_ vx: Float, _ vy: Float) { lock.lock(); holding = false; yawSpeed = vx * 0.0085; pitchSpeed = vy * 0.003; lock.unlock(); wake() }
+    func pinch(_ s: Float) { lock.lock(); zoom = min(2.4, max(0.75, zoom * s)); lock.unlock(); wake() }
+    func reset() { lock.lock(); zoom = 1; yawGoal = (yaw / (2 * .pi)).rounded() * 2 * .pi - 0.5; pitchSpeed = 0; pitch = 0.16; lock.unlock(); wake() }
+
+    func wake() {
+        lock.lock(); quietSince = 0; lock.unlock()
+        DispatchQueue.main.async { if let v = self.view, !v.rendersContinuously { v.rendersContinuously = true; v.setNeedsDisplay() } }
+    }
+
+    // MARK: Every frame
+
+    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        let dt = Float(last == 0 ? 1.0 / 60 : min(time - last, 1.0 / 20))
+        last = time
+        let vp = renderer.currentViewport
+        let moving = step(dt, aspect: vp.height > 0 ? Float(vp.width / vp.height) : 1)
+        lock.lock()
+        if moving { quietSince = 0 } else if quietSince == 0 { quietSince = time }
+        let rest = quietSince > 0 && time - quietSince > 0.8
+        lock.unlock()
+        if rest { DispatchQueue.main.async { self.view?.rendersContinuously = false } }
+    }
+
+    /// Moves everything one frame on; false once it has come to rest.
+    @discardableResult
+    func step(_ dt: Float, aspect: Float) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let f = target else { return true }
+        var moving = holding
+        // unfolding: a critically damped spring
+        let w: Float = 7.5, acc = (openGoal - open) * w * w - 2 * w * openSpeed
+        openSpeed += acc * dt; open += openSpeed * dt
+        if abs(openGoal - open) > 0.0005 || abs(openSpeed) > 0.001 { moving = true; dirty = true } else if open != openGoal { open = openGoal; openSpeed = 0; dirty = true }
+
+        // cloth glides to its newest shape
+        let ease = 1 - exp(-dt * 20)
+        var far: Float = 0
+        for p in f.parts {
+            guard var a = pos[p.key], var b = nrm[p.key], a.count == p.pos.count else { continue }
+            for i in a.indices {
+                let d = p.pos[i] - a[i]
+                far = max(far, abs(d.x) + abs(d.y) + abs(d.z))
+                a[i] += d * ease; b[i] += (p.nrm[i] - b[i]) * ease
+            }
+            pos[p.key] = a; nrm[p.key] = b
+        }
+        if far > 0.05 { moving = true; dirty = true }
+        if dirty { rebuild(f); dirty = false }
+
+        // turning
+        if !holding {
+            if let g = yawGoal { let d = g - yaw; yaw += d * (1 - exp(-dt * 3.6)); if abs(d) > 0.002 { moving = true } else { yawGoal = nil } }
+            if abs(yawSpeed) > 0.01 || abs(pitchSpeed) > 0.01 { yaw += yawSpeed * dt; pitch += pitchSpeed * dt; yawSpeed *= exp(-dt * 2.6); pitchSpeed *= exp(-dt * 5); moving = true }
+            let lim = min(1.2, max(-0.12, pitch))
+            if abs(lim - pitch) > 0.0005 { pitch += (lim - pitch) * (1 - exp(-dt * 12)); moving = true }
+        }
+        let flat = smooth(open)
+        let front = (yaw / (2 * .pi)).rounded() * 2 * .pi
+        turn.eulerAngles.y = yaw + (front - yaw) * flat
+        let tilt = pitch * (1 - flat)
+
+        // camera distance follows the bag
+        let (s, mid) = extent(f)
+        let slow = 1 - exp(-dt * 6)
+        if abs(s.x - frameSize.x) + abs(s.y - frameSize.y) + abs(mid - frameMid) > 0.003 { moving = true }
+        frameSize += (s - frameSize) * slow; frameMid += (mid - frameMid) * slow
+        let fov = Float(24) * .pi / 180 / 2
+        func distance(_ w: Float, _ h: Float) -> Float { max(h / 2 / tan(fov), w / 2 / tan(fov) / max(aspect, 0.2)) * margin }
+        let round = distance(frameSize.x * 0.94 + frameSize.z * 0.5, frameSize.y + frameSize.z * 0.25) + frameSize.z / 2
+        let table = distance(f.flatSize.x * Self.k, f.flatSize.y * Self.k)
+        let far2 = (round + (table - round) * flat) / zoom, mid2 = frameMid + (f.flatCentre * Self.k - frameMid) * flat
+        camera.position = SCNVector3(0, mid2 + sin(tilt) * far2, cos(tilt) * far2)
+        camera.eulerAngles = SCNVector3(-tilt, 0, 0)
+
+        let g = f.solid * Self.k
+        let around = max(g.x, g.z)
+        ground.scale = SCNVector3((g.x * 0.5 + around * 0.5) * 1.75, (g.z * 0.5 + around * 0.5) * 1.75, 1)
+        ground.position.y = -0.015
+        ground.opacity = CGFloat(max(0, 1 - flat * 3))
+        trims.opacity = CGFloat(max(0, 1 - flat * 6))
+
+        // tapes fade in and out
+        for n in tapes.childNodes {
+            guard let id = n.name.flatMap(DimField.init) else { continue }
+            let want: Float = measured == id ? 1 - min(1, flat * 5) : 0, now = tapeAlpha[id] ?? 0, next = now + (want - now) * (1 - exp(-dt * 11))
+            if abs(want - now) > 0.004 { moving = true }
+            tapeAlpha[id] = next
+            n.opacity = CGFloat(next); n.isHidden = next < 0.01
+        }
+        return moving
+    }
+
+    private func smooth(_ x: Float) -> Float { let t = min(1, max(0, x)); return t * t * (3 - 2 * t) }
+
+    // MARK: Geometry
+
+    private func rebuild(_ f: StageFrame) {
+        let k = Self.k
+        for p in f.parts {
+            guard let a = pos[p.key], let b = nrm[p.key], a.count == p.pos.count else { continue }
+            var v = a, n = b
+            if open > 0.0005 {
+                // pieces peel off from the top down, swinging out on the way
+                let h = max(f.solid.y, 1)
+                for i in v.indices {
+                    let lag = min(1, max(0, 1 - a[i].y / h)) * 0.35, t = smooth((open * 1.35 - lag))
+                    v[i] = a[i] + (p.flat[i] - a[i]) * t
+                    v[i].z += sin(t * .pi) * h * 0.35
+                    n[i] = b[i] + (SIMD3(0, 0, 1) - b[i]) * t
+                }
+            }
+            let geo = geometry(v.map { $0 * k }, n, p)
+            put(p.key, geo)
+            if case .cloth(_, .outer) = p.material {
+                let inside = zip(v, n).map { ($0 - $1 * 1.6) * k }
+                put(p.key + "/in", geometry(inside, n.map { -$0 }, p, inside: true))
+            }
+        }
+        trim(f); layTapes(f)
+    }
+
+    private func put(_ key: String, _ g: SCNGeometry) {
+        g.materials = [materials[key] ?? SCNMaterial()]
+        if let n = nodes[key] { n.geometry = g } else { let n = SCNNode(geometry: g); nodes[key] = n; bag.addChildNode(n); if materials[key] == nil { style() } }
+    }
+
+    private func geometry(_ v: [SIMD3<Float>], _ n: [SIMD3<Float>], _ p: StageFrame.Part, inside: Bool = false) -> SCNGeometry {
+        func source<T>(_ a: [T], _ s: SCNGeometrySource.Semantic, _ c: Int) -> SCNGeometrySource {
+            SCNGeometrySource(data: a.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: s, vectorCount: a.count, usesFloatComponents: true, componentsPerVector: c, bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<T>.stride)
+        }
+        var idx = p.index
+        if inside { for i in stride(from: 0, to: idx.count, by: 3) { idx.swapAt(i + 1, i + 2) } }
+        let e = SCNGeometryElement(data: idx.withUnsafeBufferPointer { Data(buffer: $0) }, primitiveType: .triangles, primitiveCount: idx.count / 3, bytesPerIndex: 4)
+        return SCNGeometry(sources: [source(v, .vertex, 3), source(n, .normal, 3), source(p.uv, .texcoord, 2), source(p.shade, .color, 4)], elements: [e])
+    }
+
+    private func style() {
+        let keys = Set(target?.parts.map(\.key) ?? [])
+        for p in target?.parts ?? [] {
+            switch p.material {
+            case .cloth(_, let c):
+                cloth(p.key, c == .lining ? lining : outer, p.stitches)
+                if c == .outer { cloth(p.key + "/in", lined ? lining : outer, lined ? [] : p.stitches, wrong: !lined) }
+            case .zip: plain(p.key, Looks.zip(Ink.mix(outer.base, Ink(0x20243A), 0.35)), mm: CGSize(width: 10, height: 10), rough: 0.75, shiftY: 0.5)
+            case .strap:
+                if webbing { plain(p.key, Looks.webbing, mm: CGSize(width: 8, height: 8), rough: 0.9) } else { cloth(p.key, outer, []) }
+            case .cord: plain(p.key, Looks.cord, mm: CGSize(width: 10, height: 12), rough: 0.9)
+            }
+        }
+        materials = materials.filter { k, _ in keys.contains(k) || keys.contains(String(k.dropLast(3))) }
+        for (k, n) in nodes { if let m = materials[k] { n.geometry?.materials = [m] } }
+    }
+
+    private func material(_ key: String) -> SCNMaterial {
+        if let m = materials[key] { return m }
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased
+        m.metalness.contents = 0.0
+        materials[key] = m
+        return m
+    }
+
+    private func set(_ p: SCNMaterialProperty, _ img: UIImage, _ mm: CGSize, mirrored: Bool = false, y: Float = 0) {
+        p.contents = img
+        p.wrapS = mirrored ? .mirror : .repeat; p.wrapT = p.wrapS
+        p.mipFilter = .linear; p.maxAnisotropy = 8
+        var t = SCNMatrix4MakeScale(Float(1 / mm.width), Float(1 / mm.height), 1)
+        t.m42 = y
+        p.contentsTransform = t
+    }
+
+    private func cloth(_ key: String, _ f: FabricChoice, _ s: [SCNVector4], wrong: Bool = false) {
+        let m = material(key), t = FabricArt.tile(f)
+        set(m.diffuse, t.image, t.mm, mirrored: t.mirrored)
+        m.diffuse.intensity = wrong ? 0.82 : 1
+        set(m.normal, Looks.threads, CGSize(width: 9, height: 9))
+        m.normal.intensity = 0.55
+        m.roughness.contents = 0.92
+        m.shaderModifiers = s.isEmpty ? nil : [.surface: Looks.stitching]
+        if !s.isEmpty {
+            for i in 0..<3 { m.setValue(NSValue(scnVector4: i < s.count ? s[i] : SCNVector4(-999, -999, -998, -999)), forKey: "seam\(i)") }
+            m.setValue(NSValue(scnVector4: SCNVector4(Float(t.mm.width), Float(t.mm.height), 0, 0)), forKey: "tile")
+            let c = Ink.mix(f.base, Ink(0xFFFFFF), 0.72)
+            m.setValue(NSValue(scnVector4: SCNVector4(Float(c.r), Float(c.g), Float(c.b), 1)), forKey: "thread")
+        }
+    }
+
+    private func plain(_ key: String, _ img: UIImage, mm: CGSize, rough: Double, shiftY: Float = 0) {
+        let m = material(key)
+        set(m.diffuse, img, mm, y: shiftY)
+        m.roughness.contents = rough
+        m.isDoubleSided = true
+    }
+
+    // MARK: Hardware
+
+    private static let metal: SCNMaterial = {
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased; m.metalness.contents = 1.0; m.roughness.contents = 0.28; m.diffuse.contents = UIColor(red: 0.87, green: 0.75, blue: 0.5, alpha: 1)
+        return m
+    }()
+    private lazy var puller: SCNNode = {
+        let n = SCNNode(), slide = SCNNode(geometry: SCNBox(width: 0.10, height: 0.03, length: 0.09, chamferRadius: 0.015)), tag = SCNNode(geometry: SCNBox(width: 0.20, height: 0.014, length: 0.055, chamferRadius: 0.007))
+        tag.position = SCNVector3(-0.13, 0.02, 0)
+        for c in [slide, tag] { c.geometry?.materials = [Self.metal]; n.addChildNode(c) }
+        return n
+    }()
+    private lazy var snap: SCNNode = {
+        let g = SCNCylinder(radius: 0.075, height: 0.025); g.materials = [Self.metal]
+        return SCNNode(geometry: g)
+    }()
+
+    private func trim(_ f: StageFrame) {
+        let k = Self.k
+        func stand(_ n: SCNNode, _ at: SIMD3<Float>, _ up: SIMD3<Float>, _ along: SIMD3<Float>) {
+            let y = simd_normalize(up), z = simd_normalize(simd_cross(along, y)), x = simd_cross(y, z)
+            n.simdTransform = simd_float4x4(columns: (SIMD4(x, 0), SIMD4(y, 0), SIMD4(z, 0), SIMD4(at * k + y * 0.02, 1)))
+            if n.parent == nil { trims.addChildNode(n) }
+        }
+        if let p = f.pull { stand(puller, p.0, p.2, p.1) } else { puller.removeFromParentNode() }
+        if let b = f.button { stand(snap, b.0, b.1, SIMD3(1, 0, 0)) } else { snap.removeFromParentNode() }
+        let old = trims.childNodes.filter { $0.name == "knot" }
+        for (i, q) in f.knots.enumerated() {
+            let n = i < old.count ? old[i] : {
+                let g = SCNSphere(radius: 0.065); g.segmentCount = 20
+                let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(red: 0.93, green: 0.91, blue: 0.86, alpha: 1); m.roughness.contents = 0.9; g.materials = [m]
+                let n = SCNNode(geometry: g); n.name = "knot"; trims.addChildNode(n); return n
+            }()
+            n.simdPosition = q * k
+        }
+        for n in old.dropFirst(f.knots.count) { n.removeFromParentNode() }
+    }
+
+    /// Real tapes laid along the bag, printed in true centimetres or inches.
+    private func layTapes(_ f: StageFrame) {
+        let s = f.solid, k = Self.k, wide: Float = 15
+        guard f.spec.pattern != .sleeve else { tapes.childNodes.forEach { $0.removeFromParentNode() }; return }
+        func strip(_ id: DimField, _ a: SIMD3<Float>, _ along: SIMD3<Float>, _ across: SIMD3<Float>, _ up: SIMD3<Float>, _ len: Float) {
+            let p = [a, a + along * len, a + along * len + across * wide, a + across * wide].map { SCNVector3($0.x * k, $0.y * k, $0.z * k) }
+            let u = CGFloat(len / 1000), t = [CGPoint(x: 0, y: 1), CGPoint(x: u, y: 1), CGPoint(x: u, y: 0), CGPoint(x: 0, y: 0)]
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(normals: Array(repeating: SCNVector3(up.x, up.y, up.z), count: 4)), SCNGeometrySource(textureCoordinates: t)],
+                                elements: [SCNGeometryElement(indices: [0, 1, 2, 0, 2, 3] as [Int32], primitiveType: .triangles)])
+            g.materials = [inch ? Looks.tapeInch : Looks.tapeCm]
+            let n = tapes.childNodes.first { $0.name == id.rawValue } ?? { let n = SCNNode(); n.name = id.rawValue; n.opacity = 0; n.castsShadow = false; tapes.addChildNode(n); return n }()
+            n.geometry = g
+        }
+        let base = f.spec.pattern == .cosmetic ? Float(f.spec.w) : s.x, z = s.z / 2 + 18, x = base / 2
+        let round = f.spec.pattern == .barrel || f.spec.pattern == .bucket
+        strip(.w, SIMD3(-x, 0.6, z + wide), SIMD3(1, 0, 0), SIMD3(0, 0, -1), SIMD3(0, 1, 0), base)
+        strip(.h, SIMD3(-s.x / 2 - 14, 0, round && f.spec.pattern == .bucket ? 0 : s.z / 2 * 0.6), SIMD3(0, 1, 0), SIMD3(-1, 0, 0), SIMD3(0, 0, 1), s.y)
+        if Catalog.info(f.spec.pattern).dims.contains(where: { $0.field == .d }) {
+            strip(.d, SIMD3(x + 14 + wide, 0.6, s.z / 2), SIMD3(0, 0, -1), SIMD3(-1, 0, 0), SIMD3(0, 1, 0), s.z)
+        }
+    }
+}
+
+/// Textures drawn once.
+enum Looks {
+    private static func image(_ w: CGFloat, _ h: CGFloat, opaque: Bool = true, _ d: (CGContext) -> Void) -> UIImage {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque
+        return UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: f).image { d($0.cgContext) }
+    }
+    private static func gradient(_ c: CGContext, _ stops: [(CGFloat, UIColor)], _ a: CGPoint, _ b: CGPoint) {
+        let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: stops.map { $0.1.cgColor } as CFArray, locations: stops.map(\.0))!
+        c.drawLinearGradient(g, start: a, end: b, options: [])
+    }
+
+    /// Light tent: bright ceiling, a big window on the left, darker floor.
+    static let studio: UIImage = image(1024, 512) { c in
+        gradient(c, [(0, UIColor(white: 1, alpha: 1)), (0.42, UIColor(white: 0.78, alpha: 1)), (0.55, UIColor(white: 0.55, alpha: 1)), (1, UIColor(white: 0.42, alpha: 1))], .zero, CGPoint(x: 0, y: 512))
+        for (x, w, a) in [(CGFloat(120), CGFloat(230), CGFloat(0.95)), (640, 120, 0.7)] {
+            c.setShadow(offset: .zero, blur: 40, color: UIColor.white.cgColor)
+            c.setFillColor(UIColor(white: 1, alpha: a).cgColor)
+            c.fill(CGRect(x: x, y: 90, width: w, height: 190))
+        }
+    }
+
+    static let blob: UIImage = image(512, 512, opaque: false) { c in
+        let steps: [(CGFloat, CGFloat)] = [(0, 0.40), (0.35, 0.33), (0.55, 0.19), (0.75, 0.06), (1, 0)]
+        let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: steps.map { UIColor(red: 0.08, green: 0.07, blue: 0.12, alpha: $0.1).cgColor } as CFArray, locations: steps.map(\.0))!
+        c.drawRadialGradient(g, startCenter: CGPoint(x: 256, y: 256), startRadius: 0, endCenter: CGPoint(x: 256, y: 256), endRadius: 256, options: [])
+    }
+
+    /// Normal map of a plain weave.
+    static let threads: UIImage = {
+        let n = 256, cells = 16.0
+        var px = [UInt8](repeating: 255, count: n * n * 4)
+        func height(_ x: Int, _ y: Int) -> Double {
+            let u = Double((x + n) % n) / Double(n) * cells, v = Double((y + n) % n) / Double(n) * cells
+            let over = (Int(u) + Int(v)) % 2 == 0, fu = u - u.rounded(.down) - 0.5, fv = v - v.rounded(.down) - 0.5
+            return over ? (1 - 4 * fv * fv) * (0.75 + 0.25 * cos(fu * .pi)) : (1 - 4 * fu * fu) * (0.75 + 0.25 * cos(fv * .pi))
+        }
+        for y in 0..<n { for x in 0..<n {
+            let dx = (height(x - 1, y) - height(x + 1, y)) * 0.9, dy = (height(x, y - 1) - height(x, y + 1)) * 0.9, l = (dx * dx + dy * dy + 1).squareRoot(), i = (y * n + x) * 4
+            px[i] = UInt8((dx / l * 0.5 + 0.5) * 255); px[i + 1] = UInt8((dy / l * 0.5 + 0.5) * 255); px[i + 2] = UInt8((1 / l * 0.5 + 0.5) * 255)
+        } }
+        let c = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        return UIImage(cgImage: c.makeImage()!)
+    }()
+
+    static func zip(_ tape: Ink) -> UIImage {
+        image(256, 256) { c in
+            c.setFillColor(tape.ui.cgColor); c.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
+            for i in 0..<5 {
+                let x = CGFloat(i) * 51.2
+                c.setFillColor(Ink(0xC9A864).ui.cgColor)
+                c.addPath(UIBezierPath(roundedRect: CGRect(x: x + 3, y: 78, width: 22, height: 58), cornerRadius: 6).cgPath)
+                c.addPath(UIBezierPath(roundedRect: CGRect(x: x + 28.6, y: 120, width: 22, height: 58), cornerRadius: 6).cgPath)
+                c.fillPath()
+            }
+            c.setStrokeColor(UIColor(white: 1, alpha: 0.35).cgColor); c.setLineWidth(4); c.setLineDash(phase: 0, lengths: [22, 10])
+            for y in [22.0, 234.0] { c.move(to: CGPoint(x: 0, y: y)); c.addLine(to: CGPoint(x: 256, y: y)) }
+            c.strokePath()
+        }
+    }
+
+    static let webbing: UIImage = image(128, 128) { c in
+        c.setFillColor(Ink(0xE6DCC6).ui.cgColor); c.fill(CGRect(x: 0, y: 0, width: 128, height: 128))
+        c.setStrokeColor(UIColor(white: 0, alpha: 0.16).cgColor); c.setLineWidth(3)
+        for i in 0..<8 { for j in 0..<8 { let x = CGFloat(i) * 16, y = CGFloat(j) * 16, s: CGFloat = i % 2 == 0 ? 1 : -1; c.move(to: CGPoint(x: x, y: y + 8 - 6 * s)); c.addLine(to: CGPoint(x: x + 16, y: y + 8 + 6 * s)) } }
+        c.strokePath()
+    }
+
+    static let cord: UIImage = image(128, 128) { c in
+        c.setFillColor(Ink(0xF1ECDF).ui.cgColor); c.fill(CGRect(x: 0, y: 0, width: 128, height: 128))
+        c.setStrokeColor(UIColor(white: 0, alpha: 0.2).cgColor); c.setLineWidth(5)
+        for i in -4..<8 { c.move(to: CGPoint(x: CGFloat(i) * 32, y: 128)); c.addLine(to: CGPoint(x: CGFloat(i) * 32 + 96, y: 0)) }
+        c.strokePath()
+    }
+
+    private static func tape(_ inch: Bool) -> SCNMaterial {
+        let img = image(8192, 128) { c in
+            let k: CGFloat = 8.192
+            c.setFillColor(Ink(0xF7C52B).ui.cgColor); c.fill(CGRect(x: 0, y: 0, width: 8192, height: 128))
+            c.setFillColor(Ink(0x20243A).ui.cgColor)
+            let small: CGFloat = inch ? 25.4 / 8 : 5, per = inch ? 8 : 2
+            for i in 0..<Int(1000 / small) { let big = i % per == 0; c.fill(CGRect(x: CGFloat(i) * small * k - 1.5, y: 0, width: 3, height: big ? 46 : 26)) }
+            UIGraphicsPushContext(c)
+            for i in 1..<(inch ? 40 : 100) {
+                let ten = !inch && i % 10 == 0
+                let s = NSAttributedString(string: "\(i)", attributes: [.font: UIFont.systemFont(ofSize: ten ? 66 : 54, weight: .bold), .foregroundColor: ten ? Ink(0xD93A2B).ui : Ink(0x20243A).ui])
+                let w = s.size()
+                s.draw(at: CGPoint(x: CGFloat(i) * (inch ? 25.4 : 10) * k - w.width / 2, y: 124 - w.height))
+            }
+            UIGraphicsPopContext()
+        }
+        let m = SCNMaterial()
+        m.lightingModel = .constant; m.diffuse.contents = img; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8; m.isDoubleSided = true
+        return m
+    }
+    static let tapeCm = tape(false), tapeInch = tape(true)
+
+    /// Draws a running stitch along up to three lines given in millimetres on the flat piece.
+    static let stitching = """
+    #pragma arguments
+    float4 seam0;
+    float4 seam1;
+    float4 seam2;
+    float4 tile;
+    float4 thread;
+    #pragma body
+    {
+        float2 q = _surface.diffuseTexcoord * tile.xy;
+        float4 all[3] = { seam0, seam1, seam2 };
+        for (int i = 0; i < 3; i++) {
+            float2 a = all[i].xy;
+            float2 e = all[i].zw - a;
+            float l = max(length(e), 0.001);
+            float2 d = e / l;
+            float2 r = q - a;
+            float along = dot(r, d);
+            float off = abs(dot(r, float2(-d.y, d.x)));
+            if (along > 0.0 && along < l) {
+                float dash = abs(fract(along / 3.4) - 0.5) * 3.4;
+                float edge = max(off - 0.42, dash - 1.2);
+                float cover = 1.0 - smoothstep(0.0, 0.25, edge);
+                float dip = (1.0 - smoothstep(0.4, 2.0, off)) * 0.22;
+                _surface.diffuse.rgb = mix(_surface.diffuse.rgb * (1.0 - dip), thread.rgb, cover);
+            }
+        }
+    }
+    """
+}
+
+/// The live bag, turned with a finger.
+struct BagView: UIViewRepresentable {
+    var stage: BagStage
+    var touch = true
+
+    func makeCoordinator() -> Hands { Hands(stage) }
+    func makeUIView(context: Context) -> SCNView {
+        let v = SCNView(frame: .zero, options: nil)
+        v.scene = stage.scene; v.pointOfView = stage.camera; v.delegate = stage
+        v.backgroundColor = .clear; v.isOpaque = false
+        v.antialiasingMode = .multisampling4X
+        v.preferredFramesPerSecond = 120
+        v.isUserInteractionEnabled = touch
+        v.rendersContinuously = true
+        v.isPlaying = true
+        stage.view = v
+        if touch {
+            let h = context.coordinator
+            let pan = UIPanGestureRecognizer(target: h, action: #selector(Hands.pan)); pan.maximumNumberOfTouches = 1
+            let pinch = UIPinchGestureRecognizer(target: h, action: #selector(Hands.pinch))
+            let twice = UITapGestureRecognizer(target: h, action: #selector(Hands.twice)); twice.numberOfTapsRequired = 2
+            [pan, pinch, twice].forEach(v.addGestureRecognizer)
+        }
+        return v
+    }
+    func updateUIView(_ v: SCNView, context: Context) {}
+
+    final class Hands: NSObject {
+        let stage: BagStage
+        init(_ s: BagStage) { stage = s }
+        @objc func pan(_ g: UIPanGestureRecognizer) {
+            switch g.state {
+            case .began: stage.grab()
+            case .changed: let t = g.translation(in: g.view); g.setTranslation(.zero, in: g.view); stage.drag(Float(t.x), Float(t.y))
+            default: let v = g.velocity(in: g.view); stage.release(Float(v.x), Float(v.y))
+            }
+        }
+        @objc func pinch(_ g: UIPinchGestureRecognizer) { stage.pinch(Float(g.scale)); g.scale = 1 }
+        @objc func twice() { stage.reset() }
+    }
+}
+
+/// Still pictures of bags, kept on disk.
+@MainActor @Observable final class Gallery {
+    private(set) var images: [String: UIImage] = [:]
+    @ObservationIgnored private var asked: Set<String> = []
+    private static let queue = DispatchQueue(label: "gallery", qos: .userInitiated)
+    private static let folder: URL = {
+        let v = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
+        let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("bags-\(v)")
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }()
+
+    private struct Look: Encodable { var s: BagSpec, o: FabricChoice, l: FabricChoice }
+    static func key(_ d: Design) -> String {
+        let e = JSONEncoder(); e.outputFormatting = .sortedKeys
+        let bytes = (try? e.encode(Look(s: d.spec, o: d.outer, l: d.lining))) ?? Data()
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325
+        for b in bytes { h = (h ^ UInt64(b)) &* 0x100_0000_01b3 }
+        return String(h, radix: 36)
+    }
+
+    func picture(_ d: Design) -> UIImage? { images[Self.key(d)] }
+
+    func load(_ d: Design) {
+        let k = Self.key(d)
+        guard asked.insert(k).inserted else { return }
+        let file = Self.folder.appendingPathComponent(k + ".png")
+        Self.queue.async {
+            let img: UIImage
+            if let old = UIImage(contentsOfFile: file.path)?.preparingForDisplay() { img = old } else {
+                img = Self.render(d, side: 640)
+                try? img.pngData()?.write(to: file)
+            }
+            DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.35)) { self.images[k] = img } }
+        }
+    }
+
+    nonisolated static func render(_ d: Design, side: CGFloat) -> UIImage {
+        let st = BagStage()
+        st.margin = 1.08
+        st.showNow(d)
+        st.look(yaw: -0.48, pitch: 0.2, at: true)
+        st.step(1.0 / 60, aspect: 1)
+        let r = SCNRenderer(device: nil, options: nil)
+        r.scene = st.scene; r.pointOfView = st.camera
+        return r.snapshot(atTime: 0, with: CGSize(width: side, height: side), antialiasingMode: .multisampling4X)
+    }
+}

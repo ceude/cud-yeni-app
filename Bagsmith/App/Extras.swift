@@ -1,0 +1,147 @@
+import StoreKit
+import SwiftUI
+
+struct Paywall: View {
+    @Environment(Shop.self) private var shop
+    @Environment(Gallery.self) private var gallery
+    @Environment(\.dismiss) private var dismiss
+    @State private var up = false
+    private let fan: [Design] = [PatternID.barrel, .crossbody, .boxy].map { Design.fresh($0) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                Theme.tape.ignoresSafeArea()
+                GeometryReader { g in
+                    ForEach(fan.indices, id: \.self) { i in
+                        let w = min(g.size.width * 0.44, g.size.height * 0.62), k = CGFloat(i - 1)
+                        EnvelopeCard(design: fan[i]).frame(width: w)
+                            .rotationEffect(.degrees(up ? Double(k) * 11 : 0), anchor: .bottom)
+                            .position(x: g.size.width / 2 + (up ? k * w * 0.62 : 0), y: g.size.height * (up ? 0.52 : 0.8) + abs(k) * 14)
+                            .zIndex(i == 1 ? 1 : 0)
+                    }
+                }
+                .allowsHitTesting(false).accessibilityHidden(true)
+                Button { dismiss() } label: { RoundIcon(name: "xmark") }.padding(.leading, 18).padding(.top, 6).accessibilityLabel(loc("ok.close"))
+            }
+            .frame(minHeight: 200)
+            VStack(alignment: .leading, spacing: 16) {
+                Text(loc("pay.title")).font(.display(32, .largeTitle)).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 11) {
+                    ForEach(1..<5) { i in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Image(systemName: "checkmark").font(.footnote.weight(.heavy)).foregroundStyle(Color(hex: 0x1B7F79))
+                            Text(loc("pay.\(i)", "\(Catalog.all.count)")).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                if let n = shop.note { Text(n).font(.subheadline.weight(.medium)).foregroundStyle(Theme.red).transition(.opacity) }
+                MainButton(title: shop.product.map { loc("pay.buy", $0.displayPrice) } ?? loc("sheet.unlock"), busy: shop.busy) { Task { await shop.buy() } }.padding(.top, 2)
+                Text(loc("pay.once")).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity)
+                HStack(spacing: 18) {
+                    Button(loc("pay.restore")) { Task { await shop.restore() } }
+                    Link(loc("set.terms"), destination: Links.terms)
+                    Link(loc("set.privacy"), destination: Links.privacy)
+                }
+                .font(.footnote).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 30)
+            }
+            .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 6)
+            .frame(maxWidth: 620).frame(maxWidth: .infinity)
+            .background(.white)
+        }
+        .foregroundStyle(Theme.ink)
+        .background(.white)
+        .onAppear { withAnimation(.spring(response: 0.7, dampingFraction: 0.74).delay(0.15)) { up = true } }
+        .task { await shop.load() }
+        .onChange(of: shop.unlocked) { _, on in if on { dismiss() } }
+    }
+}
+
+enum Links {
+    static let privacy = URL(string: "https://cudlabs.com/bagsmith/privacy")!
+    static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    static let mail = URL(string: "mailto:support@cudlabs.com?subject=Bagsmith")!
+}
+
+struct Welcome: View {
+    var finish: (Bool) -> Void
+    @StateObject private var box = StageBox()
+    @State private var shown = false
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Theme.tape.ignoresSafeArea()
+                Circle().fill(Color(hex: 0xF9D872)).padding(20).scaleEffect(shown ? 1 : 0.6)
+                BagView(stage: box.stage).ignoresSafeArea(edges: .top).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                Text(loc("hi.title")).font(.display(42, .largeTitle)).fixedSize(horizontal: false, vertical: true)
+                Text(loc("hi.body")).font(.title3).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                MainButton(title: loc("hi.start"), icon: "arrow.right") { Haptic.tap(); finish(true) }.padding(.top, 10)
+                Button(loc("hi.browse")) { finish(false) }.font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .padding(.horizontal, 24).padding(.top, 26).padding(.bottom, 4)
+            .frame(maxWidth: 620).frame(maxWidth: .infinity)
+            .background(.white)
+        }
+        .foregroundStyle(Theme.ink).background(.white)
+        .onAppear { withAnimation(.spring(response: 0.8, dampingFraction: 0.8)) { shown = true } }
+        .task {
+            // the bag tries on a few sizes, measured each time
+            var d = Design.fresh(.tote)
+            box.stage.show(d); box.stage.measure(.w)
+            let sizes: [(Double, Double, Double, DimField)] = [(480, 380, 120, .w), (480, 300, 120, .h), (300, 300, 170, .d), (360, 380, 120, .h)]
+            var i = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1.9))
+                if Task.isCancelled { return }
+                let s = sizes[i % sizes.count], from = d.spec
+                box.stage.measure(s.3)
+                for k in 1...26 {
+                    let t = Double(k) / 26, e = t * t * (3 - 2 * t)
+                    d.spec.w = from.w + (s.0 - from.w) * e; d.spec.h = from.h + (s.1 - from.h) * e; d.spec.d = from.d + (s.2 - from.d) * e
+                    box.stage.show(d, quick: true)
+                    try? await Task.sleep(for: .milliseconds(28))
+                    if Task.isCancelled { return }
+                }
+                i += 1
+            }
+        }
+    }
+}
+
+struct SettingsView: View {
+    @Environment(Prefs.self) private var prefs
+    @Environment(Shop.self) private var shop
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var review
+    @State private var pay = false
+    var body: some View {
+        @Bindable var prefs = prefs
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(loc("set.units"), selection: $prefs.units) { Text(loc("set.cm")).tag(Units.cm); Text(loc("set.inch")).tag(Units.inch) }
+                    Picker(loc("print.paper"), selection: $prefs.paper) { ForEach(Paper.allCases) { Text(loc("paper." + $0.rawValue)).tag($0) } }
+                    Picker(loc("sheet.width"), selection: Binding(get: { prefs.nearestWidth }, set: { prefs.width = $0 })) { ForEach(prefs.widths, id: \.self) { Text(prefs.widthText($0)).tag($0) } }
+                }
+                Section(loc("set.full")) {
+                    if shop.unlocked { Label(loc("set.unlocked"), systemImage: "checkmark.seal.fill") } else {
+                        Button(loc("sheet.unlock")) { pay = true }
+                        Button(loc("pay.restore")) { Task { await shop.restore() } }.disabled(shop.busy)
+                        if let n = shop.note { Text(n).font(.footnote).foregroundStyle(Theme.soft) }
+                    }
+                }
+                Section {
+                    Link(loc("set.help"), destination: Links.mail)
+                    Button(loc("set.rate")) { review() }
+                    Link(loc("set.privacy"), destination: Links.privacy)
+                    Link(loc("set.terms"), destination: Links.terms)
+                } footer: { Text(loc("set.private")) }
+            }
+            .navigationTitle(loc("set.title")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(loc("ok.done")) { dismiss() } } }
+            .fullScreenCover(isPresented: $pay) { Paywall() }
+        }
+    }
+}
