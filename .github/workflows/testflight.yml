@@ -5,7 +5,7 @@ name: TestFlight
 on:
   workflow_dispatch:
     inputs:
-      runner: { type: choice, options: [macos-26, xcode-27], default: macos-26, description: 'xcode-27 machines are rare and may never come' }
+      runner: { type: choice, options: [macos-26, macos-26-intel, xcode-27], default: macos-26, description: 'macos-26-intel has the same Xcode when the others are all busy; xcode-27 machines are rare' }
   push:
     branches: [main]
     paths: ['.github/workflows/testflight.yml']
