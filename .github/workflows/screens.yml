@@ -16,7 +16,7 @@ jobs:
       - run: |
           swift test --parallel > t.log 2>&1 || { grep -E "error|failed" t.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
   screens:
-    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26, xcode-27] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -24,7 +24,7 @@ jobs:
       - name: Build
         run: |
           mkdir -p shots
-          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          X=$(ls -d /Applications/Xcode_2[67]*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
           set +e
           xcodebuild build -project Bagsmith.xcodeproj -scheme Bagsmith -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 SWIFT_OPTIMIZATION_LEVEL=-O > build.log 2>&1
@@ -36,7 +36,7 @@ jobs:
           set +e
           APP=dd/Build/Products/Debug-iphonesimulator/Bagsmith.app; ID=com.ceude.bagsmith
           RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -n 1)
-          DEV=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[67]-Pro-Max' | tail -n 1)
+          DEV=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[678]-Pro-Max' | tail -n 1)
           echo "$RT $DEV" >> shots/build.txt
           U=$(xcrun simctl create shots "$DEV" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
           xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
@@ -53,6 +53,7 @@ jobs:
       - name: Publish
         if: always()
         run: |
-          cd shots; git init -q -b ci-screens; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
+          B=ci-screens; [ ${{ matrix.os }} = xcode-27 ] && B=ci-screens-27
+          cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Screens for ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B

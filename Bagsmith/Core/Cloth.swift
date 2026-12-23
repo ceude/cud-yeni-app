@@ -85,6 +85,10 @@ enum ClothSim {
         var tris: [(Int, Int, Int)] = []
         for (g, p) in zip(grids, solid.patches) where !p.draped { eachTriangle(g.nu, g.nv, g.flip) { a, b, c in tris.append((g.ids[a], g.ids[b], g.ids[c])) } }
 
+        // front and back of a thin bag must not pass through each other
+        let thin = solid.size.z < 0.3 * min(solid.size.x, solid.size.y)
+        let side: [Double] = start.map { (q: V3) -> Double in thin && abs(q.z) > 0.3 ? (q.z > 0 ? min(1.4, q.z) : max(-1.4, q.z)) : 0 }
+
         var force = [V3](repeating: V3(0, 0, 0), count: n)
         for step in 0..<steps {
             for i in 0..<n { force[i] = V3(0, 0, 0) }
@@ -111,7 +115,11 @@ enum ClothSim {
                         p[a].x += dx * f; p[a].y += dy * f; p[a].z += dz * f
                         p[b].x -= dx * f; p[b].y -= dy * f; p[b].z -= dz * f
                     }
-                    for i in 0..<n where p[i].y < 0 { p[i].y = 0 }
+                    for i in 0..<n {
+                        if p[i].y < 0 { p[i].y = 0 }
+                        let z = side[i]
+                        if z > 0, p[i].z < z { p[i].z = z } else if z < 0, p[i].z > z { p[i].z = z }
+                    }
                 }
             }
         }
@@ -275,10 +283,14 @@ enum ClothSim {
         var part = MeshPart(material: .cord)
         let sides = 8
         var run = 0.0
+        var before: V3?
         for i in path.indices {
             if i > 0 { run += (path[i] - path[i - 1]).length }
             let t = (path[min(i + 1, path.count - 1)] - path[max(i - 1, 0)]).unit
-            let u = V3.cross(t, abs(t.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0)).unit, w = V3.cross(t, u)
+            // carried along the cord, so it never twists
+            let u: V3 = before.map { ($0 - t * V3.dot($0, t)).unit } ?? V3.cross(t, abs(t.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0)).unit
+            let w = V3.cross(t, u)
+            before = u
             for j in 0...sides {
                 let a = Double(j) / Double(sides) * 2 * .pi, n = u * cos(a) + w * sin(a)
                 part.positions.append(path[i] + n * r); part.normals.append(n); part.uv.append(V2(run, Double(j) / Double(sides) * 12))

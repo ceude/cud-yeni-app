@@ -72,3 +72,20 @@ if args.count > 3, args[1] == "film" {
         }
     }
 }
+
+// `bagtool look <dir>` writes every bag as the app shows it: finer cloth, shade, stitches and the shade on the table.
+if args.count > 1, args[1] == "look" {
+    for info in Catalog.all {
+        let t = Date(), f = StageFrame.make(info.base), took = -t.timeIntervalSinceNow * 1000, q = Date()
+        _ = StageFrame.make(info.base, quick: true)
+        print(info.id.rawValue, "verts", f.parts.reduce(0) { $0 + $1.pos.count }, String(format: "%.0f ms, quick %.0f ms", took, -q.timeIntervalSinceNow * 1000))
+        func flat(_ a: [SIMD3<Float>]) -> [Double] { a.flatMap { [Double($0.x), Double($0.y), Double($0.z)] } }
+        let parts = f.parts.map { (p: StageFrame.Part) -> [String: Any] in
+            ["m": "\(p.material)", "p": flat(p.pos), "n": flat(p.nrm), "uv": p.uv.flatMap { [Double($0.x), Double($0.y)] }, "i": p.index.map { Int($0) }, "s": p.shade.map { Double($0.x) }, "in": p.inner.map { Double($0.x) }, "d": p.depth.map { Double($0) },
+             "t": p.stitches.flatMap { [Double($0.tri.x), Double($0.tri.y), Double($0.tri.z), Double($0.a.x), Double($0.a.y), Double($0.a.z), Double($0.b.x), Double($0.b.y), Double($0.b.z)] }] }
+        var o: [String: Any] = ["low": flat([f.low]), "high": flat([f.high]), "parts": parts, "ground": f.ground.dark.map { Int($0) }, "reach": Double(f.ground.reach), "mid": [Double(f.ground.middle.x), Double(f.ground.middle.y)]]
+        if let p = f.pull { o["pull"] = flat([p.0, p.1, p.2]) }
+        if let b = f.button { o["button"] = flat([b.0, b.1]) }
+        write(info.id.rawValue + ".json", o)
+    }
+}

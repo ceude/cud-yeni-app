@@ -2,168 +2,6 @@ import SceneKit
 import SwiftUI
 import UIKit
 
-/// Everything the scene needs for one version of the bag, computed off the main thread.
-struct StageFrame {
-    struct Part {
-        var key: String
-        var material: MeshPart.Material
-        var pos: [SIMD3<Float>], nrm: [SIMD3<Float>], flat: [SIMD3<Float>]
-        var uv: [SIMD2<Float>], shade: [SIMD4<Float>]
-        var index: [Int32]
-        var stitches: [Stitch]
-    }
-    /// One visible stitch: both ends as weights of the triangle it lies on, so it follows the cloth.
-    struct Stitch { var tri: SIMD3<Int32>; var a: SIMD3<Float>; var b: SIMD3<Float> }
-    var parts: [Part]
-    var low: SIMD3<Float>, high: SIMD3<Float>
-    var flatSize: SIMD2<Float>, flatCentre: Float
-    var pull: (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>)?
-    var button: (SIMD3<Float>, SIMD3<Float>)?
-    var knots: [SIMD3<Float>]
-    var solid: SIMD3<Float>
-    var spec: BagSpec
-    var pocket: Pocket?
-
-    /// The patch pocket on the lining. Every point hangs on a triangle of the bag's cloth, so it follows the bag.
-    struct Pocket {
-        var host: String
-        var part: Part
-        var across: Int
-        var hang: [(tri: SIMD3<Int32>, w: SIMD3<Float>)]
-        /// Which side of the bag it is on, as an angle around the vertical axis.
-        var side: Float
-    }
-
-    static func f(_ v: V3) -> SIMD3<Float> { SIMD3(Float(v.x), Float(v.y), Float(v.z)) }
-
-    static func make(_ spec: BagSpec, quick: Bool = false) -> StageFrame {
-        let bag = Drafter.build(spec)
-        let m = quick ? ClothSim.settle(bag.solid, steps: 26, iterations: 6) : ClothSim.settle(bag.solid)
-        let parts = m.parts.enumerated().map { (number: Int, p: MeshPart) -> Part in
-            var shade = [SIMD4<Float>](repeating: SIMD4(1, 1, 1, 1), count: p.uv.count)
-            var stitches: [Stitch] = []
-            if case .cloth(let id, _) = p.material, let piece = bag.piece(id) {
-                let s = piece.stitch, n = s.count
-                // cloth is a little darker where it dips into a seam
-                for i in p.uv.indices {
-                    let q = p.uv[i]
-                    var near = 100.0
-                    for j in 0..<n {
-                        let a = s[j], e = s[(j + 1) % n] - a, l2 = e.x * e.x + e.y * e.y
-                        if l2 < 1e-9 { continue }
-                        let t = min(1, max(0, ((q.x - a.x) * e.x + (q.y - a.y) * e.y) / l2))
-                        let dx = q.x - a.x - e.x * t, dy = q.y - a.y - e.y * t
-                        near = min(near, dx * dx + dy * dy)
-                    }
-                    let d = min(1, near.squareRoot() / 7), v = Float(0.66 + 0.34 * d * (2 - d))
-                    shade[i] = SIMD4(v, v, v, 1)
-                }
-                if case .cloth(_, .outer) = p.material { stitches = sew(p, piece) }
-            }
-            return Part(key: "\(p.material)#\(number)", material: p.material, pos: p.positions.map(f), nrm: p.normals.map(f), flat: p.flat.map(f),
-                        uv: p.uv.map { SIMD2(Float($0.x), Float($0.y)) }, shade: shade, index: p.indices, stitches: stitches)
-        }
-        let made: Pocket? = bag.piece(.pocket).flatMap { sewPocket($0, bag, m, parts) }
-        return StageFrame(parts: parts, low: f(m.low), high: f(m.high), flatSize: SIMD2(Float(m.flatSize.x), Float(m.flatSize.y)), flatCentre: Float(m.flatCentre),
-                          pull: m.pull.map { (f($0.at), f($0.along), f($0.up)) }, button: m.button.map { (f($0.at), f($0.up)) }, knots: m.knots.map(f),
-                          solid: f(bag.solid.size), spec: spec, pocket: made)
-    }
-}
-
-extension StageFrame {
-    /// Hangs the pocket 6 cm below the top edge, centred on the back, just as the steps say.
-    static func sewPocket(_ piece: CutPiece, _ bag: BagPattern, _ m: BagMesh, _ parts: [Part]) -> Pocket? {
-        let id: PieceID = bag.piece(.side) == nil ? .panel : .side
-        guard let host = m.parts.firstIndex(where: { $0.material == .cloth(id, .outer) }), let wall = bag.piece(id) else { return nil }
-        let p = m.parts[host], size = Box2(piece.stitch), whole = Box2(wall.stitch), below = 60.0
-        let middle: Double
-        if id == .panel { middle = (whole.minX + whole.maxX) / 2 } else {
-            // a round bag has no back panel: take the spot furthest back, clear of the side seam
-            let row = p.uv.indices.filter { abs(p.uv[$0].y - below - size.h / 2) < whole.h / 6 }
-            guard let back = row.min(by: { p.positions[$0].z < p.positions[$1].z }) else { return nil }
-            let edge: Double = size.w / 2 + 8
-            middle = min(max(p.uv[back].x, whole.minX + edge), max(whole.minX + edge, whole.maxX - edge))
-        }
-        // two equal halves share their flat coordinates, so keep to the one at the back
-        let two = id == .panel || wall.quantity[.outer] == 2
-        let nu = 13, nv = 11
-        var hang: [(tri: SIMD3<Int32>, w: SIMD3<Float>)] = [], uv: [V2] = [], at = V3(0, 0, 0)
-        for j in 0..<nv { for i in 0..<nu {
-            let local = V2(size.minX + size.w * Double(i) / Double(nu - 1), size.minY + size.h * Double(j) / Double(nv - 1))
-            let q = V2(middle - size.w / 2 + local.x - size.minX, whole.minY + below + local.y - size.minY)
-            var best = -Double.infinity, tri = SIMD3<Int32>(0, 0, 0), w = SIMD3<Float>(1, 0, 0)
-            for t in stride(from: 0, to: p.indices.count, by: 3) {
-                let ia = p.indices[t], ib = p.indices[t + 1], ic = p.indices[t + 2]
-                if two && p.positions[Int(ia)].z + p.positions[Int(ib)].z + p.positions[Int(ic)].z > 0 { continue }
-                let A = p.uv[Int(ia)], ab: V2 = p.uv[Int(ib)] - A, ac: V2 = p.uv[Int(ic)] - A, d: V2 = q - A
-                let det: Double = ab.x * ac.y - ab.y * ac.x
-                if abs(det) < 1e-6 { continue }
-                let v: Double = (d.x * ac.y - d.y * ac.x) / det
-                let u: Double = (ab.x * d.y - ab.y * d.x) / det
-                let least: Double = min(v, u, 1 - v - u)
-                if least > best { best = least; tri = SIMD3<Int32>(ia, ib, ic); w = SIMD3<Float>(Float(1 - v - u), Float(v), Float(u)) }
-                if least >= 0 { break }
-            }
-            guard best > -0.5 else { return nil }
-            hang.append((tri, w)); uv.append(local)
-            at = at + p.positions[Int(tri.x)]
-        } }
-        var index: [Int32] = [], shade: [SIMD4<Float>] = []
-        for j in 0..<nv { for i in 0..<nu {
-            let rim = i == 0 || i == nu - 1 || j == nv - 1, v: Float = rim ? 0.74 : 1
-            shade.append(SIMD4<Float>(v, v, v, 1))
-            if i + 1 < nu, j + 1 < nv { let a = Int32(j * nu + i), n = Int32(nu); index += [a, a + 1, a + n, a + 1, a + n + 1, a + n] }
-        } }
-        // stitched down along the sides and the bottom, hemmed at the top
-        var sewn = piece
-        sewn.tags = piece.tags.map { $0 == .top ? .top : .zip }
-        let flat = MeshPart(material: .cloth(.pocket, .lining), positions: [], normals: [], uv: uv, flat: [], indices: index)
-        let part = Part(key: "pocket", material: .cloth(.pocket, .lining), pos: [], nrm: [], flat: [], uv: uv.map { SIMD2(Float($0.x), Float($0.y)) }, shade: shade, index: index, stitches: sew(flat, sewn))
-        return Pocket(host: parts[host].key, part: part, across: nu, hang: hang, side: Float(atan2(at.x, at.z)))
-    }
-
-    /// Topstitching along the edges where the steps ask for it.
-    static func sew(_ p: MeshPart, _ piece: CutPiece) -> [Stitch] {
-        let s = piece.stitch, n = s.count, pitch = 3.8, long = 2.5
-        var out: [Stitch] = [], run = 0.0
-        for j in 0..<n {
-            let t = piece.tags[j]
-            guard t == .top || t == .zip || (t == .curve && (piece.id == .flap || piece.id == .back)) else { continue }
-            let deep: Double = piece.allow[j] >= 30 ? piece.allow[j] - 10 : 3
-            let e: V2 = s[(j + 1) % n] - s[j], len: Double = e.length, d: V2 = e.unit
-            if len < 0.5 { continue }
-            let a: V2 = s[j] + V2(-d.y, d.x) * deep
-            let low = Box2([a, a + d * len])
-            for i in stride(from: 0, to: p.indices.count, by: 3) {
-                let ia = p.indices[i], ib = p.indices[i + 1], ic = p.indices[i + 2]
-                let A = p.uv[Int(ia)], B = p.uv[Int(ib)], C = p.uv[Int(ic)]
-                if max(A.x, B.x, C.x) < low.minX || min(A.x, B.x, C.x) > low.maxX || max(A.y, B.y, C.y) < low.minY || min(A.y, B.y, C.y) > low.maxY { continue }
-                let ab: V2 = B - A, ac: V2 = C - A
-                let det: Double = ab.x * ac.y - ab.y * ac.x
-                if abs(det) < 1e-6 { continue }
-                func weights(_ q: V2) -> SIMD3<Float> {
-                    let w: V2 = q - A
-                    let v: Double = (w.x * ac.y - w.y * ac.x) / det
-                    let u: Double = (ab.x * w.y - ab.y * w.x) / det
-                    return SIMD3<Float>(Float(1 - v - u), Float(v), Float(u))
-                }
-                let along = [A, B, C].map { (q: V2) -> Double in (q.x - a.x) * d.x + (q.y - a.y) * d.y }
-                let from: Double = max(0, along.min()!), to: Double = min(len, along.max()!)
-                if from > to { continue }
-                var k: Double = ((from + run) / pitch).rounded(.up)
-                while k * pitch - run <= to {
-                    let mid: Double = k * pitch - run
-                    let w = weights(a + d * mid)
-                    if w.min() >= -1e-5 { out.append(Stitch(tri: SIMD3<Int32>(ia, ib, ic), a: weights(a + d * (mid - long / 2)), b: weights(a + d * (mid + long / 2)))) }
-                    k += 1
-                }
-            }
-            run += len
-        }
-        return out
-    }
-}
-
 /// Sews on its own queue and always skips to the newest request.
 final class Sewer {
     private let queue = DispatchQueue(label: "sewer", qos: .userInteractive)
@@ -220,7 +58,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     override init() {
         super.init()
         scene.rootNode.addChildNode(turn)
-        turn.addChildNode(bag); turn.addChildNode(trims); turn.addChildNode(tapes); scene.rootNode.addChildNode(ground)
+        turn.addChildNode(bag); turn.addChildNode(trims); turn.addChildNode(tapes); turn.addChildNode(ground)
         let c = SCNCamera()
         c.fieldOfView = 24; c.projectionDirection = .vertical; c.zNear = 0.5; c.zFar = 200
         camera.camera = c
@@ -230,19 +68,20 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
 
     private func light() {
         scene.lightingEnvironment.contents = Looks.studio
-        scene.lightingEnvironment.intensity = 1.2
+        // cloth is drawn with its own light and dark, which takes a fifth of the light away (Looks.dim)
+        scene.lightingEnvironment.intensity = 1.07
         let key = SCNNode(), l = SCNLight()
-        l.type = .directional; l.intensity = 570; l.castsShadow = true; l.shadowMode = .forward
+        l.type = .directional; l.intensity = 1220; l.castsShadow = true; l.shadowMode = .forward
         l.shadowSampleCount = 16; l.shadowRadius = 9; l.shadowMapSize = CGSize(width: 2048, height: 2048)
-        l.shadowColor = UIColor(white: 0, alpha: 0.42); l.shadowBias = 4
+        l.shadowColor = UIColor(white: 0, alpha: 0.78); l.shadowBias = 4
         l.automaticallyAdjustsShadowProjection = true
         key.light = l
-        key.eulerAngles = SCNVector3(-0.95, -0.55, 0)
+        key.eulerAngles = SCNVector3(-0.86, -0.72, 0)
         key.position = SCNVector3(-6, 12, 9)
         scene.rootNode.addChildNode(key)
 
         let p = SCNPlane(width: 1, height: 1), m = SCNMaterial()
-        m.lightingModel = .constant; m.diffuse.contents = Looks.blob; m.writesToDepthBuffer = false; m.isDoubleSided = true
+        m.lightingModel = .constant; m.writesToDepthBuffer = false; m.isDoubleSided = true
         p.materials = [m]
         ground.geometry = p
         ground.eulerAngles.x = -.pi / 2
@@ -397,11 +236,6 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         camera.position = SCNVector3(0, mid2 + sin(tilt) * far2 + drop * half * far2, cos(tilt) * far2)
         camera.eulerAngles = SCNVector3(-tilt, 0, 0)
 
-        let g = f.solid * Self.k
-        let around = max(g.x, g.z)
-        let gx: Float = (g.x + around) * 0.74, gz: Float = (g.z + around) * 0.74
-        ground.scale = SCNVector3(gx, gz, 1)
-        ground.position.y = -0.015
         ground.opacity = CGFloat(max(0, 1 - flat * 3))
         trims.opacity = CGFloat(max(0, 1 - flat * 6))
 
@@ -461,10 +295,14 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             if !p.stitches.isEmpty { put(p.key + "/sew", threads(p.stitches, v, n)) }
             if case .cloth(_, .outer) = p.material {
                 var inside = v
-                for i in inside.indices { let back: SIMD3<Float> = n[i] * 1.6; inside[i] = (v[i] - back) * k }
+                for i in inside.indices { let back: SIMD3<Float> = n[i] * p.depth[i]; inside[i] = (v[i] - back) * k }
                 put(p.key + "/in", geometry(inside, n.map { (q: SIMD3<Float>) -> SIMD3<Float> in -q }, p, inside: true))
             }
         }
+        if let shade = f.ground.picture { ground.geometry?.firstMaterial?.diffuse.contents = shade }
+        let wide: Float = f.ground.reach * 2 * k
+        ground.scale = SCNVector3(wide, wide, 1)
+        ground.position = SCNVector3(f.ground.middle.x * k, -0.015, f.ground.middle.y * k)
         trim(f); layTapes(f)
     }
 
@@ -520,10 +358,20 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         func source<T>(_ a: [T], _ s: SCNGeometrySource.Semantic, _ c: Int) -> SCNGeometrySource {
             SCNGeometrySource(data: a.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: s, vectorCount: a.count, usesFloatComponents: true, componentsPerVector: c, bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<T>.stride)
         }
-        var idx = p.index
-        if inside { for i in stride(from: 0, to: idx.count, by: 3) { idx.swapAt(i + 1, i + 2) } }
+        var idx = p.index, shade = inside ? p.inner : p.shade
+        if inside {
+            idx.removeAll(keepingCapacity: true)
+            // nobody sees the inside where the bag is as thin as its cloth, and there it could show through
+            for i in stride(from: 0, to: p.index.count, by: 3) {
+                let a = p.index[i], b = p.index[i + 1], c = p.index[i + 2]
+                if max(p.depth[Int(a)], p.depth[Int(b)], p.depth[Int(c)]) > 0.9 { idx += [a, c, b] }
+            }
+        }
+        // cut pieces lie flat and in full light
+        let lit: Float = smooth(open)
+        if lit > 0 { for i in shade.indices { shade[i] += (SIMD4<Float>(1, 1, 1, 1) - shade[i]) * lit } }
         let e = SCNGeometryElement(data: idx.withUnsafeBufferPointer { Data(buffer: $0) }, primitiveType: .triangles, primitiveCount: idx.count / 3, bytesPerIndex: 4)
-        return SCNGeometry(sources: [source(v, .vertex, 3), source(n, .normal, 3), source(p.uv, .texcoord, 2), source(p.shade, .color, 4)], elements: [e])
+        return SCNGeometry(sources: [source(v, .vertex, 3), source(n, .normal, 3), source(p.uv, .texcoord, 2), source(shade, .color, 4)], elements: [e])
     }
 
     private func style() {
@@ -533,7 +381,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             cloth("pocket", lining); material("pocket").isDoubleSided = true
             let m = material("pocket/sew"), light = lining.base.r * 0.3 + lining.base.g * 0.59 + lining.base.b * 0.11 > 0.7
             m.diffuse.contents = (light ? Ink.mix(lining.base, Ink(0x7A6A50), 0.55) : Ink.mix(lining.base, Ink(0xFFFFFF), 0.72)).ui
-            m.roughness.contents = 0.7; m.isDoubleSided = true
+            m.roughness.contents = 0.7; m.isDoubleSided = true; m.multiply.contents = Looks.dim
         }
         for p in target?.parts ?? [] {
             switch p.material {
@@ -542,8 +390,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
                 if !p.stitches.isEmpty {
                     let m = material(p.key + "/sew"), light = outer.base.r * 0.3 + outer.base.g * 0.59 + outer.base.b * 0.11 > 0.7
                     m.diffuse.contents = (light ? Ink.mix(outer.base, Ink(0x7A6A50), 0.55) : Ink.mix(outer.base, Ink(0xFFFFFF), 0.72)).ui
-                    m.roughness.contents = 0.7; m.isDoubleSided = true
+                    m.roughness.contents = 0.7; m.isDoubleSided = true; m.multiply.contents = Looks.dim
                 }
+                material(p.key).isDoubleSided = true
                 if c == .outer { cloth(p.key + "/in", lined ? lining : outer, wrong: !lined) }
             case .zip: plain(p.key, Looks.zip(Ink.mix(outer.base, Ink(0x1E1C1A), 0.35)), mm: CGSize(width: 10, height: 10), rough: 0.75, shiftY: 0.5)
             case .strap:
@@ -568,14 +417,17 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let m = material(key), t = FabricArt.tile(f)
         Looks.cover(m.diffuse, t.image, t.mm, mirrored: t.mirrored)
         m.diffuse.intensity = wrong ? 0.82 : 1
-        Looks.cover(m.normal, Looks.threads, CGSize(width: 9, height: 9))
-        m.normal.intensity = 0.55
+        Looks.cover(m.normal, Looks.weave, Looks.weaveSize)
+        // a photo brings its own threads
+        if f.photo == nil { Looks.cover(m.multiply, Looks.grain, Looks.weaveSize) } else { m.multiply.contents = Looks.dim }
+        m.normal.intensity = f.photo == nil ? 1 : 0.6
         m.roughness.contents = 0.92
     }
 
     private func plain(_ key: String, _ img: UIImage, mm: CGSize, rough: Double, shiftY: Float = 0) {
         let m = material(key)
         Looks.cover(m.diffuse, img, mm, y: shiftY)
+        m.multiply.contents = Looks.dim
         m.roughness.contents = rough
         m.isDoubleSided = true
     }
@@ -583,8 +435,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     // MARK: Hardware
 
     private lazy var puller: SCNNode = {
-        let n = SCNNode(), slide = SCNNode(geometry: SCNBox(width: 0.10, height: 0.03, length: 0.09, chamferRadius: 0.015)), tag = SCNNode(geometry: SCNBox(width: 0.20, height: 0.014, length: 0.055, chamferRadius: 0.007))
-        tag.position = SCNVector3(-0.13, 0.02, 0)
+        let n = SCNNode(), slide = SCNNode(geometry: SCNBox(width: 0.10, height: 0.03, length: 0.09, chamferRadius: 0.015)), tag = SCNNode(geometry: SCNBox(width: 0.21, height: 0.013, length: 0.05, chamferRadius: 0.0065))
+        // lies on the zip, towards the middle
+        tag.position = SCNVector3(0.13, -0.002, 0); tag.eulerAngles.z = -0.06
         for c in [slide, tag] { c.geometry?.materials = [Looks.brass]; n.addChildNode(c) }
         return n
     }()
@@ -607,7 +460,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         for (i, q) in f.knots.enumerated() {
             let n = i < old.count ? old[i] : {
                 let g = SCNSphere(radius: 0.065); g.segmentCount = 20
-                let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(red: 0.93, green: 0.91, blue: 0.86, alpha: 1); m.roughness.contents = 0.9; g.materials = [m]
+                let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(red: 0.93, green: 0.91, blue: 0.86, alpha: 1); m.roughness.contents = 0.9; m.multiply.contents = Looks.dim; g.materials = [m]
                 let n = SCNNode(geometry: g); n.name = "knot"; trims.addChildNode(n); return n
             }()
             n.simdPosition = q * k
@@ -638,6 +491,20 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         if Catalog.info(f.spec.pattern).dims.contains(where: { $0.field == .d }) {
             strip(.d, SIMD3(x + 16 + wide * slope, 0.6, s.z / 2), SIMD3(0, 0, -1), SIMD3(-slope, slope, 0), SIMD3(slope, slope, 0), s.z)
         }
+    }
+}
+
+extension Relief.Ground {
+    /// The shade as a picture, warm grey on nothing.
+    var picture: UIImage? {
+        let n = Relief.Ground.side
+        var px = [UInt8](repeating: 0, count: n * n * 4)
+        for i in 0..<(n * n) {
+            let a: Float = Float(dark[i]) / 255 * 0.86
+            px[i * 4] = UInt8(38 * a); px[i * 4 + 1] = UInt8(30 * a); px[i * 4 + 2] = UInt8(24 * a); px[i * 4 + 3] = UInt8(255 * a)
+        }
+        guard let c = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let i = c.makeImage() else { return nil }
+        return UIImage(cgImage: i)
     }
 }
 
@@ -680,11 +547,11 @@ enum Looks {
         }
     }
 
-    static let blob: UIImage = image(512, 512, opaque: false) { c in
-        let steps: [(CGFloat, CGFloat)] = [(0, 0.40), (0.35, 0.33), (0.55, 0.19), (0.75, 0.06), (1, 0)]
-        let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: steps.map { UIColor(red: 0.08, green: 0.07, blue: 0.12, alpha: $0.1).cgColor } as CFArray, locations: steps.map(\.0))!
-        c.drawRadialGradient(g, startCenter: CGPoint(x: 256, y: 256), startRadius: 0, endCenter: CGPoint(x: 256, y: 256), endRadius: 256, options: [])
-    }
+    /// Woven cloth, 12 cm of it, drawn by tools/cloth/make.py: the surface of its threads, and how light and dark they are.
+    static let weave = UIImage(named: "ClothSurface") ?? threads, grain = UIImage(named: "ClothGrain") ?? UIImage()
+    static let weaveSize = CGSize(width: 120, height: 120)
+    /// The middle of `grain`, for everything else in the same light.
+    static let dim = UIColor(red: 0.906, green: 0.906, blue: 0.906, alpha: 1)
 
     /// Normal map of a plain weave.
     static let threads: UIImage = {

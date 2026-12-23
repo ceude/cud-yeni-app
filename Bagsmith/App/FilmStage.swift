@@ -35,16 +35,15 @@ final class FilmWardrobe {
         m.lightingModel = .physicallyBased
         m.metalness.contents = 0.0
         m.roughness.contents = 0.92
-        let weave = CGSize(width: 9, height: 9)
         switch s {
         case .cloth(let c, let wrong):
             let t = wrong ? FabricArt.wrong(c == .lining ? lining : outer) : FabricArt.tile(c == .lining ? lining : outer)
             Looks.cover(m.diffuse, t.image, t.mm, mirrored: t.mirrored)
-            Looks.cover(m.normal, Looks.threads, weave); m.normal.intensity = 0.55
+            Looks.cover(m.normal, Looks.weave, Looks.weaveSize)
         case .strap where !webbing:
             let t = FabricArt.tile(outer)
             Looks.cover(m.diffuse, t.image, t.mm, mirrored: t.mirrored)
-            Looks.cover(m.normal, Looks.threads, weave); m.normal.intensity = 0.55
+            Looks.cover(m.normal, Looks.weave, Looks.weaveSize)
             // a shade deeper than the bag it lies on
             m.multiply.contents = UIColor(white: 0.86, alpha: 1)
         case .strap: Looks.cover(m.diffuse, Looks.webbing, CGSize(width: 8, height: 8))

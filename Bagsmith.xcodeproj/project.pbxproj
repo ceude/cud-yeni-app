@@ -20,8 +20,10 @@
 		4119E16803009E9266ECDAF2 /* Ink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6858A251D7254CC554DB0BB /* Ink.swift */; };
 		563A0E2CD8893234350142D6 /* PatternBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8386D7560AA7810E1D7B6FC8 /* PatternBook.swift */; };
 		5B46929E78517E82AA2FBC8A /* InkPen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D456F25ADDE11FCE244118 /* InkPen.swift */; };
+		5E3B15BA324B9C33BE951B81 /* StageFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B9346C40EDEA28C714C933 /* StageFrame.swift */; };
 		6CF243BFEF946C0A43906D17 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = B747E54C5A920B10DFD85C0C /* Studio.swift */; };
 		72912C1BEE197457EC617815 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D8506050F9CE066D72C49EAD /* PrivacyInfo.xcprivacy */; };
+		75E9149D88D1F93557D41DAC /* Relief.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D759184F5AE42E1A039CF1 /* Relief.swift */; };
 		775DEB0973E17211B46308E1 /* BagsmithApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33C77616C8C4359242199693 /* BagsmithApp.swift */; };
 		7B3D142783EAAC62644B9C86 /* BagsmithDisplay-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */; };
 		7DFEF967B5DE593EDB857472 /* FilmPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC988B5E56751657A6AF40F /* FilmPlayer.swift */; };
@@ -62,6 +64,7 @@
 		6AA1F846082FCEBB905A056A /* Patterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Patterns.swift"; sourceTree = "<group>"; };
 		6C2677450A43F6DFCD335305 /* Home.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Home.swift"; sourceTree = "<group>"; };
 		6EC988B5E56751657A6AF40F /* FilmPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilmPlayer.swift"; sourceTree = "<group>"; };
+		72B9346C40EDEA28C714C933 /* StageFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StageFrame.swift"; sourceTree = "<group>"; };
 		7A25E96C96A9ECDC5260E25B /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Model.swift"; sourceTree = "<group>"; };
 		8386D7560AA7810E1D7B6FC8 /* PatternBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PatternBook.swift"; sourceTree = "<group>"; };
 		83BA98300E0D440EBA5B5E70 /* Extras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Extras.swift"; sourceTree = "<group>"; };
@@ -69,6 +72,7 @@
 		A0CD54E9CC194FCD8C320442 /* FilmSteps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilmSteps.swift"; sourceTree = "<group>"; };
 		A43775CA8F1403556713D990 /* Tape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tape.swift"; sourceTree = "<group>"; };
 		AC388FF1111CD6A34F1896B3 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "OFL.txt"; sourceTree = "<group>"; };
+		B2D759184F5AE42E1A039CF1 /* Relief.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Relief.swift"; sourceTree = "<group>"; };
 		B6FC781254C3B17BA679C3DF /* Nesting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Nesting.swift"; sourceTree = "<group>"; };
 		B747E54C5A920B10DFD85C0C /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Studio.swift"; sourceTree = "<group>"; };
 		C2881DB5C7D80F0982785EA6 /* Opening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Opening.swift"; sourceTree = "<group>"; };
@@ -135,7 +139,9 @@
 				B6FC781254C3B17BA679C3DF /* Nesting.swift */,
 				8386D7560AA7810E1D7B6FC8 /* PatternBook.swift */,
 				6AA1F846082FCEBB905A056A /* Patterns.swift */,
+				B2D759184F5AE42E1A039CF1 /* Relief.swift */,
 				66F2ED4A318E8B828C8624B9 /* Solids.swift */,
+				72B9346C40EDEA28C714C933 /* StageFrame.swift */,
 			);
 			path = "Core";
 			sourceTree = "<group>";
@@ -288,7 +294,9 @@
 				2795F7FE8502330C8A18D128 /* Nesting.swift in Sources */,
 				563A0E2CD8893234350142D6 /* PatternBook.swift in Sources */,
 				945EC6EEE2F16E006EB0CFF2 /* Patterns.swift in Sources */,
+				75E9149D88D1F93557D41DAC /* Relief.swift in Sources */,
 				B89CE059E256AF6D5A4D4034 /* Solids.swift in Sources */,
+				5E3B15BA324B9C33BE951B81 /* StageFrame.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
