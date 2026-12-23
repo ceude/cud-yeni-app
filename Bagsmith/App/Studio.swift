@@ -64,6 +64,12 @@ struct Studio: View {
             box.stage.measure(tab == .size ? field : nil)
             #if DEBUG
             switch Demo.scene { case "fabric": tab = .fabric; case "details": tab = .details; case "open": open = true; box.stage.unfold(true)
+            case "close": DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                // every number counts from zero: an argument that starts with a minus would be read as a name
+                fill(true)
+                func n(_ k: String) -> Float { UserDefaults.standard.float(forKey: k) }
+                box.stage.near(SIMD3(n("x") - 1, n("y") - 1, n("z") - 1), n("zoom"), yaw: n("yaw"), pitch: n("pitch"))
+            }
             case "full": DispatchQueue.main.asyncAfter(deadline: .now() + 1) { fill(true) }
             case "inside": tab = .details; if info.canPocket { design.spec.pocket = true }; see(true)
             default: break }

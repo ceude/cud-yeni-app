@@ -92,7 +92,8 @@ extension View {
 
 #if DEBUG
 /// Launch arguments that open a given screen, for screenshots: -demo <scene> [-pattern <id>] [-weave <id> -tint <n>] [-round <mm>] [-done <steps>].
-/// With -owner 1 everything has been bought.
+/// With -owner 1 everything has been bought. -calm 1 draws less, for slow test machines.
+/// -demo close looks at one spot: -x -y -z from 0 to 2 through the bag, -zoom, -yaw, -pitch.
 @MainActor enum Demo {
     static var scene: String { UserDefaults.standard.string(forKey: "demo") ?? "" }
     static var on: Bool { !scene.isEmpty }

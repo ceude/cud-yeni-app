@@ -10,7 +10,16 @@ concurrency: { group: "taps${{ inputs.device }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   taps:
-    strategy: { fail-fast: false, matrix: { os: "${{ fromJSON(inputs.runners) }}" } }
+    # four machines side by side, each with its own tests
+    strategy:
+      fail-fast: false
+      matrix:
+        os: "${{ fromJSON(inputs.runners) }}"
+        part:
+          - testSeamFromHome testSeamOfSavedBag testSeamInInches testSwitches
+          - testSeamInTurkish testLookingClosely testPrintingLockedBag testTurningStaysInStudio
+          - testNextStepAndPrint testSwipingBetweenSteps testFabricAndSheets
+          - testSeamOfEveryBag testSeamWhileLookingInside testFullScreenAndBack
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
@@ -31,22 +40,27 @@ jobs:
           R=$?
           { echo "$X exit $R"; echo "$RT $DEV"; grep -E "error:|BUILD" build.log | sort -u | head -40; } | tee shots/build.txt; exit $R
       - name: Taps
+        timeout-minutes: 32
         run: |
           xcrun simctl bootstatus $U -b > /dev/null
           set +e
-          ONLY="${{ inputs.only }}"; [ -n "$ONLY" ] && ONLY="-only-testing:BagsmithTaps/Taps/$ONLY"
+          ONLY=""; for t in ${{ inputs.only || matrix.part }}; do ONLY="$ONLY -only-testing:BagsmithTaps/Taps/$t"; done
           xcodebuild test-without-building -project Bagsmith.xcodeproj -scheme Bagsmith -destination "platform=iOS Simulator,id=$U" \
-            -derivedDataPath dd -resultBundlePath r.xcresult $ONLY > test.log 2>&1
-          R=$?
+            -derivedDataPath dd -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 $ONLY > test.log 2>&1
+      - name: Collect
+        if: always()
+        run: |
+          set +e
           grep -E "error:|Test Case .*(passed|failed)|Executed|TEST" test.log | sed 's/.*Taps.swift/Taps.swift/' | tee shots/result.txt
           xcrun xcresulttool export attachments --path r.xcresult --output-path att > /dev/null 2>&1
           [ -d att ] && find att -name '*.png' -size -6000k | head -30 | while read f; do cp "$f" shots/; done; cp att/manifest.json shots/ 2>/dev/null
           find ~/Library/Logs/DiagnosticReports -name 'Bagsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
-          exit $R
+          # red when something failed or did not get done
+          grep -q "TEST EXECUTE SUCCEEDED" test.log
       - name: Publish
         if: always()
         run: |
-          B=ci-taps-${{ matrix.os }}; D="${{ inputs.device }}"; [ -n "$D" ] && B="$B-$D"
+          B=ci-taps-${{ matrix.os }}; D="${{ inputs.device }}"; [ -n "$D" ] && B="$B-$D"; B="$B-${{ strategy.job-index }}"
           cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Taps for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B

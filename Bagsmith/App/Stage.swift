@@ -48,8 +48,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     private var outer = FabricChoice(.plain, 0), lining = FabricChoice(.plain, 0), lined = true, webbing = false
     private var open: Float = 0, openSpeed: Float = 0, openGoal: Float = 0
     private var yaw: Float = -1.5, pitch: Float = 0.16, yawSpeed: Float = 0, pitchSpeed: Float = 0
-    private var yawGoal: Float? = -0.5, holding = false
-    private var zoom: Float = 1, zoomGoal: Float?
+    private var yawGoal: Float? = -0.5, holding = false, tall: Float = 800
+    /// Nearer than the whole bag, wherever the fingers want it.
+    private var loupe = Loupe()
     /// The part of the view's height that is free for the bag, and how far it has gone from there to all of it.
     private var share: Float = 1, full: Float = 0, fullSpeed: Float = 0, fullGoal: Float = 0, lens: Float = 1
     private var insideGoal: Float = 0, inside: Float = 0, pocketShown: Float = 0, pitchGoal: Float?
@@ -72,7 +73,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         scene.rootNode.addChildNode(turn)
         turn.addChildNode(bag); turn.addChildNode(tapes); turn.addChildNode(ground)
         let c = SCNCamera()
-        c.fieldOfView = 24; c.projectionDirection = .vertical; c.zNear = 0.5; c.zFar = 200
+        c.fieldOfView = 24; c.projectionDirection = .vertical; c.zNear = 0.3; c.zFar = 200
         camera.camera = c
         scene.rootNode.addChildNode(camera)
         light()
@@ -131,12 +132,13 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     func measure(_ f: DimField?) { lock.lock(); measured = f; lock.unlock(); wake() }
     func room(_ s: Float) { lock.lock(); share = min(1, max(0.2, s)); lock.unlock(); wake() }
     /// The bag alone, on the whole screen. Moves with the same spring as the panel (`Theme.sheet`).
-    func fill(_ on: Bool) { lock.lock(); fullGoal = on ? 1 : 0; if !on && zoom != 1 { zoomGoal = 1 }; lock.unlock(); wake() }
-    func unfold(_ on: Bool) { lock.lock(); openGoal = on ? 1 : 0; lock.unlock(); wake() }
+    func fill(_ on: Bool) { lock.lock(); fullGoal = on ? 1 : 0; if !on { loupe.settle(home: true) }; lock.unlock(); wake() }
+    func unfold(_ on: Bool) { lock.lock(); openGoal = on ? 1 : 0; loupe.settle(home: true); lock.unlock(); wake() }
     /// The side towards the viewer turns to glass, and the camera looks down into the bag.
     func lookInside(_ on: Bool) {
         lock.lock()
         insideGoal = on ? 1 : 0
+        loupe.settle(home: true)
         let round: Float = 2 * .pi
         let home: Float = on ? Float.pi - (target?.pocket?.side ?? Float.pi) - 0.3 : -0.5
         yawGoal = home + ((yaw - home) / round).rounded() * round
@@ -144,6 +146,13 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         pitchGoal = on ? 0.5 : 0.16
         lock.unlock(); wake()
     }
+    #if DEBUG
+    func calm() { lock.lock(); cruise = 0; lock.unlock(); scene.rootNode.enumerateChildNodes { n, _ in n.light?.castsShadow = false } }
+    /// Straight to one spot, for pictures: x, y and z from -1 to 1 through the bag.
+    func near(_ p: SIMD3<Float>, _ zoom: Float, yaw y: Float, pitch t: Float) {
+        lock.lock(); yaw = y; yawGoal = nil; pitch = t; pitchGoal = nil; loupe.visit(p * loupe.half, zoom); lock.unlock(); wake()
+    }
+    #endif
     func look(yaw y: Float, pitch p: Float, at once: Bool) {
         lock.lock(); yawGoal = y; pitch = p; if once { yaw = y; yawGoal = nil }
         lock.unlock(); wake()
@@ -175,14 +184,78 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     func grab() { lock.lock(); holding = true; yawGoal = nil; pitchGoal = nil; yawSpeed = 0; pitchSpeed = 0; lock.unlock(); wake() }
     func drag(_ dx: Float, _ dy: Float) {
         lock.lock()
-        yaw += dx * 0.0085
-        let p = pitch + dy * 0.006
+        if openGoal > 0 {
+            // pieces on the table do not turn, they slide
+            let s = slope(dx, dy, 0, 0)
+            if loupe.zoom > 1 { loupe.pinch(1, SIMD2(0, 0), s) }
+            lock.unlock(); wake(); return
+        }
+        // close up the hand is calmer
+        let calm: Float = 1 / max(1, loupe.zoom).squareRoot()
+        yaw += dx * 0.0085 * calm
+        let p = pitch + dy * 0.006 * calm
         pitch = p > 1.2 ? 1.2 + (p - 1.2) * 0.3 : (p < -0.12 ? -0.12 + (p + 0.12) * 0.3 : p)
         lock.unlock(); wake()
     }
-    func release(_ vx: Float, _ vy: Float) { lock.lock(); holding = false; yawSpeed = vx * 0.0085; pitchSpeed = vy * 0.003; if window { pitchGoal = 0.15 }; lock.unlock(); wake() }
-    func pinch(_ s: Float) { lock.lock(); zoomGoal = nil; zoom = min(fullGoal > 0 ? 4 : 2.4, max(0.75, zoom * s)); lock.unlock(); wake() }
-    func reset() { lock.lock(); zoomGoal = 1; yawGoal = (yaw / (2 * .pi)).rounded() * 2 * .pi - 0.5; pitchSpeed = 0; pitchGoal = insideGoal > 0 ? 0.5 : 0.16; lock.unlock(); wake() }
+    func release(_ vx: Float, _ vy: Float) {
+        lock.lock()
+        holding = false
+        if openGoal > 0 { loupe.settle() } else {
+            let calm: Float = 1 / max(1, loupe.zoom).squareRoot()
+            yawSpeed = vx * 0.0085 * calm; pitchSpeed = vy * 0.003 * calm
+        }
+        if window { pitchGoal = 0.15 }
+        lock.unlock(); wake()
+    }
+    /// Points of the view, from its middle, as slopes of the line of sight.
+    private func slope(_ x: Float, _ y: Float, _ midX: Float, _ midY: Float) -> SIMD2<Float> {
+        let one: Float = 2 * tan(Float(12) * .pi / 180) / lens / max(1, tall)
+        return SIMD2((x - midX) * one, (midY - y) * one)
+    }
+    /// Two fingers have come down; what lies between them is what they hold.
+    func takeHold(of p: SCNVector3?) {
+        lock.lock()
+        holding = true; yawGoal = nil; pitchGoal = nil; yawSpeed = 0; pitchSpeed = 0
+        if let p { loupe.hold(own(p), among: target?.parts ?? [], mid: frameMid, scale: Self.k) }
+        lock.unlock(); wake()
+    }
+    /// They are now apart by `s`, and have gone from `a` to `b`.
+    func pinch(_ s: Float, _ a: CGPoint, _ b: CGPoint, in size: CGSize) {
+        lock.lock()
+        tall = Float(size.height)
+        let x = Float(size.width / 2), y = Float(size.height / 2)
+        loupe.pinch(s, slope(Float(a.x), Float(a.y), x, y), slope(Float(b.x), Float(b.y), x, y))
+        lock.unlock(); wake()
+    }
+    func letGo(still: Bool) { lock.lock(); holding = still; loupe.settle(home: window); lock.unlock(); wake() }
+    /// Two taps: close to that spot, and from there back to the whole bag.
+    func visit(_ p: SCNVector3?) {
+        guard let p, !window else { reset(); return }
+        lock.lock()
+        let far = loupe.zoom > 1.2
+        if !far {
+            let q = own(p)
+            loupe.hold(q, among: target?.parts ?? [], mid: frameMid, scale: Self.k)
+            loupe.visit(q, max(2.2, loupe.most * 0.6))
+            yawSpeed = 0; pitchSpeed = 0; yawGoal = nil; pitchGoal = nil
+        }
+        lock.unlock()
+        if far { reset() } else { wake() }
+    }
+    /// A point of the room in the bag's own directions, from its middle.
+    private func own(_ p: SCNVector3) -> SIMD3<Float> {
+        let deskMid: Float = (target?.flatCentre ?? 0) * Self.k, mid: Float = frameMid + (deskMid - frameMid) * smooth(open)
+        return Loupe.turn(SIMD3(p.x, p.y - mid, p.z), -loupe.yaw)
+    }
+    /// What the finger points at. Glass does not count.
+    func hit(_ at: CGPoint) -> SCNVector3? {
+        guard let v = view else { return nil }
+        lock.lock(); tall = Float(v.bounds.height); lock.unlock()
+        let all = v.hitTest(at, options: [.searchMode: SCNHitTestSearchMode.all.rawValue, .rootNode: bag])
+        return all.filter { $0.node.opacity > 0.5 }.min { a, b in depth(a.worldCoordinates) < depth(b.worldCoordinates) }?.worldCoordinates
+    }
+    private func depth(_ p: SCNVector3) -> Float { let c = camera.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return x * x + y * y + z * z }
+    func reset() { lock.lock(); loupe.settle(home: true); yawGoal = (yaw / (2 * .pi)).rounded() * 2 * .pi - 0.5; pitchSpeed = 0; pitchGoal = insideGoal > 0 ? 0.5 : 0.16; lock.unlock(); wake() }
 
     func wake() {
         lock.lock(); quietSince = 0; lock.unlock()
@@ -261,7 +334,6 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let speed: Float = 2 * .pi / 0.5, pull: Float = (fullGoal - full) * speed * speed - 2 * speed * fullSpeed
         fullSpeed += pull * dt; full += fullSpeed * dt
         if abs(fullGoal - full) > 0.0005 || abs(fullSpeed) > 0.001 { moving = true } else { full = fullGoal; fullSpeed = 0 }
-        if let g = zoomGoal { let d: Float = g - zoom; zoom += d * (1 - exp(-dt * 9)); if abs(d) > 0.002 { moving = true } else { zoom = g; zoomGoal = nil } }
         let part: Float = share + (1 - share) * full
 
         // camera distance follows the bag
@@ -279,10 +351,17 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let share: Float = 0.5 + 0.05 * come, shown: Float = max(frameSize.x / (share * half * shape), frameSize.y / (0.53 * half))
         let round: Float = window ? shown : distance(seenW, seenH) + frameSize.z / 2
         let table = distance(f.flatSize.x * Self.k, f.flatSize.y * Self.k)
-        let far2: Float = (round + (table - round) * flat) / zoom
         let deskMid: Float = f.flatCentre * Self.k, mid2: Float = frameMid + (deskMid - frameMid) * flat
         let low: Float = drop + (-0.02 - drop) * full          // on the whole screen it stands a little higher, over the buttons
-        camera.position = SCNVector3(0, mid2 + sin(tilt) * far2 + low * half * far2, cos(tilt) * far2)
+        loupe.base = round + (table - round) * flat
+        loupe.yaw = turn.eulerAngles.y; loupe.tilt = tilt; loupe.rise = low * half
+        // 10 cm of the bag fill the part above the panel: near enough to count threads
+        loupe.nearest = 100 * Self.k / half
+        let desk = SIMD3<Float>(f.flatSize.x, f.flatSize.y, 0.2) * Self.k
+        loupe.half = (s + (desk - s) * flat) / 2
+        if loupe.step(dt, among: f.parts, mid: frameMid, scale: Self.k, free: flat > 0.01 || insideGoal > 0) { moving = true }
+        let eye = loupe.eye
+        camera.position = SCNVector3(eye.x, mid2 + eye.y, eye.z)
         camera.eulerAngles = SCNVector3(-tilt, 0, 0)
 
         ground.opacity = CGFloat(max(0, 1 - flat * 3))
@@ -748,6 +827,10 @@ struct BagView: UIViewRepresentable {
         v.backgroundColor = .clear; v.isOpaque = false
         v.antialiasingMode = .multisampling4X
         v.preferredFramesPerSecond = 120
+        #if DEBUG
+        // a test machine without a graphics chip has enough to do with the taps
+        if UserDefaults.standard.bool(forKey: "calm") { v.antialiasingMode = .none; v.preferredFramesPerSecond = 8; stage.calm() }
+        #endif
         v.isUserInteractionEnabled = touch
         v.rendersContinuously = true
         v.isPlaying = true
@@ -756,25 +839,54 @@ struct BagView: UIViewRepresentable {
             let h = context.coordinator
             let pan = UIPanGestureRecognizer(target: h, action: #selector(Hands.pan)); pan.maximumNumberOfTouches = 1
             let pinch = UIPinchGestureRecognizer(target: h, action: #selector(Hands.pinch))
+            let slide = UIPanGestureRecognizer(target: h, action: #selector(Hands.slide)); slide.minimumNumberOfTouches = 2; slide.maximumNumberOfTouches = 2
             let twice = UITapGestureRecognizer(target: h, action: #selector(Hands.twice)); twice.numberOfTapsRequired = 2
-            [pan, pinch, twice].forEach(v.addGestureRecognizer)
+            for g in [pan, pinch, slide, twice] { g.delegate = h; v.addGestureRecognizer(g) }
         }
         return v
     }
     func updateUIView(_ v: SCNView, context: Context) {}
 
-    final class Hands: NSObject {
+    /// One finger turns the bag, two bring it nearer and move it.
+    final class Hands: NSObject, UIGestureRecognizerDelegate {
         let stage: BagStage
+        private var pair: Set<ObjectIdentifier> = [], turning = false
         init(_ s: BagStage) { stage = s }
+
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { g.view === other.view }
+
+        /// Keeps count of the two gestures that belong together; true while both fingers are down.
+        private func held(_ g: UIGestureRecognizer) -> Bool {
+            let id = ObjectIdentifier(g)
+            switch g.state {
+            case .began:
+                if pair.isEmpty { stage.takeHold(of: stage.hit(g.location(in: g.view))) }
+                pair.insert(id)
+            case .changed: break
+            default:
+                if pair.remove(id) != nil, pair.isEmpty { stage.letGo(still: turning) }
+                return false
+            }
+            return g.numberOfTouches > 1 && pair.contains(id)
+        }
         @objc func pan(_ g: UIPanGestureRecognizer) {
+            turning = g.state == .began || g.state == .changed
+            guard pair.isEmpty else { g.setTranslation(.zero, in: g.view); return }
             switch g.state {
             case .began: stage.grab()
             case .changed: let t = g.translation(in: g.view); g.setTranslation(.zero, in: g.view); stage.drag(Float(t.x), Float(t.y))
             default: let v = g.velocity(in: g.view); stage.release(Float(v.x), Float(v.y))
             }
         }
-        @objc func pinch(_ g: UIPinchGestureRecognizer) { stage.pinch(Float(g.scale)); g.scale = 1 }
-        @objc func twice() { stage.reset() }
+        @objc func pinch(_ g: UIPinchGestureRecognizer) {
+            if held(g), let v = g.view { let p = g.location(in: v); stage.pinch(Float(g.scale), p, p, in: v.bounds.size) }
+            g.scale = 1
+        }
+        @objc func slide(_ g: UIPanGestureRecognizer) {
+            if held(g), let v = g.view { let p = g.location(in: v), t = g.translation(in: v); stage.pinch(1, CGPoint(x: p.x - t.x, y: p.y - t.y), p, in: v.bounds.size) }
+            g.setTranslation(.zero, in: g.view)
+        }
+        @objc func twice(_ g: UITapGestureRecognizer) { stage.visit(stage.hit(g.location(in: g.view))) }
     }
 }
 

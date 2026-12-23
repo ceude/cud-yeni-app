@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
-      scenes: { type: string, default: 'scenes-all', description: 'scenes or scenes-all' }
+      scenes: { type: string, default: 'scenes-all', description: 'scenes, scenes-all or scenes-near' }
   push:
     branches: [main]
     paths: ['Bagsmith/**', 'Bagsmith.xcodeproj/**', 'Tests/**', '.github/workflows/screens.yml']
-concurrency: { group: "screens-${{ inputs.runner || 'macos-26' }}", cancel-in-progress: true }
+concurrency: { group: "screens-${{ inputs.runner || 'macos-26' }}-${{ inputs.scenes }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   tests:
@@ -60,7 +60,7 @@ jobs:
       - name: Publish
         if: always()
         run: |
-          B=ci-screens; [ ${{ matrix.os }} = xcode-27 ] && B=ci-screens-27
+          B=ci-screens; [ "${{ inputs.scenes }}" = scenes-near ] && B=ci-near
           cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Screens for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B

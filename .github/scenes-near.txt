@@ -1,0 +1,16 @@
+ntotebottom|-demo close -pattern tote -x 1.9 -y 0.15 -z 1.9 -zoom 4 -yaw 5.58 -pitch 0.2|9
+ntotestrap|-demo close -pattern tote -x 0.6 -y 1.2 -z 2 -zoom 4.5 -yaw 5.88 -pitch 0.45|9
+npouchzip|-demo close -pattern pouch -x 0.2 -y 1.9 -z 1.2 -zoom 4 -yaw 5.78 -pitch 0.6|9
+npouchcorner|-demo close -pattern pouch -x 1.95 -y 0.2 -z 1 -zoom 4 -yaw 5.48 -pitch 0.2|9
+ncosmetic|-demo close -pattern cosmetic -x 1.8 -y 0.2 -z 1.7 -zoom 3.5 -yaw 5.48 -pitch 0.25|9
+nboxy|-demo close -pattern boxy -x 0.1 -y 1.6 -z 1 -zoom 3.5 -yaw 1.0 -pitch 0.4|9
+ndraw|-demo close -pattern drawstring -x 0.3 -y 1.7 -z 1.2 -zoom 4 -yaw 1.0 -pitch 0.25|9
+nbasket|-demo close -pattern basket -x 0.2 -y 1.7 -z 1.5 -zoom 4 -yaw 0.6 -pitch 0.5|9
+nsleeveflap|-demo close -pattern sleeve -x 0.12 -y 1.75 -z 2 -zoom 4 -yaw 0.5 -pitch 0.3|9
+nsleevecorner|-demo close -pattern sleeve -x 1.95 -y 0.1 -z 1 -zoom 4 -yaw 5.68 -pitch 0.15|9
+ncrossring|-demo close -pattern crossbody -x 0.05 -y 0.95 -z 1 -zoom 5 -yaw 1.2 -pitch 0.3|9
+ncrossflap|-demo close -pattern crossbody -x 0.2 -y 0.5 -z 2 -zoom 4 -yaw 0.4 -pitch 0.2|9
+nbucket|-demo close -pattern bucket -x 0.1 -y 1.1 -z 1.2 -zoom 3.5 -yaw 1.1 -pitch 0.5|9
+ngymtab|-demo close -pattern gym -x 0.05 -y 0.1 -z 1 -zoom 4.5 -yaw 0.9 -pitch 0.2|9
+ngymneck|-demo close -pattern gym -x 0.6 -y 1.85 -z 1.5 -zoom 4 -yaw 0.3 -pitch 0.4|9
+nbarrel|-demo close -pattern barrel -x 0.1 -y 1.1 -z 1.6 -zoom 3.5 -yaw 0.8 -pitch 0.4|9

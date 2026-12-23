@@ -8,7 +8,7 @@ final class Taps: XCTestCase {
 
     private func start(_ more: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_DE", "-welcomed", "YES", "-units", "cm", "-paper", "a4"] + more
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_DE", "-welcomed", "YES", "-units", "cm", "-paper", "a4", "-calm", "YES"] + more
         app.launch()
     }
     private func shoot(_ name: String) {
@@ -70,7 +70,7 @@ final class Taps: XCTestCase {
     /// As the tester had it: a Turkish phone.
     func testSeamInTurkish() {
         app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-welcomed", "YES", "-units", "cm", "-paper", "a4"]
+        app.launchArguments = ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-welcomed", "YES", "-units", "cm", "-paper", "a4", "-calm", "YES"]
         app.launch()
         let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bez çanta'")).firstMatch
         XCTAssertTrue(tile.waitForExistence(timeout: 40)); tile.tap(); tap("Detaylar")
@@ -131,6 +131,18 @@ final class Taps: XCTestCase {
             XCTAssertTrue(next.isHittable, "the panel did not come back"); shoot("back-\(i)")
         }
         tap("Details"); walk(["1,5 cm", "7 mm", "1 cm"], "seam after full screen")
+    }
+    /// Two taps on a corner bring that corner near, two more bring the whole bag back; two fingers do the same.
+    func testLookingClosely() {
+        start(); openTote(); tap("Full screen"); sleep(2)
+        let whole = app.screenshot().pngRepresentation, corner = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.62))
+        shoot("near-0"); corner.doubleTap(); sleep(3)
+        XCTAssertNotEqual(app.screenshot().pngRepresentation, whole, "two taps did nothing"); shoot("near-1")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        sleep(2); shoot("near-2"); corner.doubleTap(); sleep(3); shoot("near-3")
+        app.images["Tote bag"].firstMatch.pinch(withScale: 4, velocity: 3); sleep(2); shoot("near-4")
+        app.images["Tote bag"].firstMatch.pinch(withScale: 0.2, velocity: -3); sleep(2); shoot("near-5")
+        tap("Exit full screen"); XCTAssertTrue(app.buttons["Print or save"].firstMatch.waitForExistence(timeout: 5))
     }
     /// The big button leads through every step to printing, and printing is there from the start.
     func testNextStepAndPrint() {
