@@ -81,14 +81,15 @@ struct Opening: View {
             emblem(t, s, side, go).position(at)
             name(t, s, z)
                 .frame(width: Letters.wide * z, height: Letters.tall * z)
-                .position(x: home.midX, y: home.maxY - Letters.tall * z / 2)
+                // follows close under the bag until both have arrived
+                .position(x: home.midX, y: home.maxY - Letters.tall * z / 2 + max(0, at.y + side * 0.47 - to.y - small * 0.47))
         }
         .frame(width: room.width, height: room.height)
     }
 
     private func emblem(_ t: Double, _ s: OpeningScore, _ side: CGFloat, _ go: CGFloat) -> some View {
         let sewn: CGFloat = still ? 1 : s.part(s.sew, t), tilt: Double = still ? 0 : Double(1 - s.part(s.lean, t))
-        let hide: CGFloat = curtain.full && !still ? 1 - min(1, max(0, (go - 0.2) / 0.5)) : 0
+        let hide: CGFloat = curtain.full && !still ? 1 - min(1, max(0, (go - 0.8) / 0.19)) : 0
         return ZStack {
             BagStitches(sewn: sewn).fill(Theme.thread)
             if hide > 0.001 && t > s.hide.0 { leather(t, s, side).opacity(hide) }
@@ -109,7 +110,7 @@ struct Opening: View {
         }
         return bag
             .overlay {
-                LinearGradient(stops: [.init(color: .white.opacity(0), location: 0), .init(color: .white.opacity(0.55), location: 0.5), .init(color: .white.opacity(0), location: 1)],
+                LinearGradient(stops: [.init(color: .white.opacity(0), location: 0), .init(color: .white.opacity(0.85), location: 0.5), .init(color: .white.opacity(0), location: 1)],
                                startPoint: UnitPoint(x: g - 0.2, y: g - 0.32), endPoint: UnitPoint(x: g + 0.2, y: g + 0.08))
                     .blendMode(.softLight)
                     .mask { Image("EmblemPlain").resizable() }
