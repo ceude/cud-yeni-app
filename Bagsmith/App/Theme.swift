@@ -389,8 +389,8 @@ struct RoundIcon: View {
 struct Slider3<T: Hashable>: View {
     var items: [(T, String)]
     @Binding var value: T
-    @Namespace private var space
     var body: some View {
+        let place: Int? = items.firstIndex { $0.0 == value }
         HStack(spacing: 0) {
             ForEach(items, id: \.0) { item in
                 Button {
@@ -400,18 +400,23 @@ struct Slider3<T: Hashable>: View {
                     Text(item.1).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(value == item.0 ? Theme.ink : Theme.soft)
                         .frame(maxWidth: .infinity, minHeight: 40)
-                        .background {
-                            if value == item.0 {
-                                RoundedRectangle(cornerRadius: Corner.control - 4, style: .continuous).fill(.white)
-                                    .shadow(color: Theme.ink.opacity(0.10), radius: 4, y: 1)
-                                    .matchedGeometryEffect(id: "pill", in: space)
-                            }
-                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(value == item.0 ? .isSelected : [])
             }
+        }
+        // one pill that only ever moves, so it can never be left behind
+        .background {
+            GeometryReader { g in
+                let wide: CGFloat = g.size.width / CGFloat(max(1, items.count))
+                RoundedRectangle(cornerRadius: Corner.control - 4, style: .continuous).fill(.white)
+                    .shadow(color: Theme.ink.opacity(0.10), radius: 4, y: 1)
+                    .frame(width: wide)
+                    .offset(x: wide * CGFloat(place ?? 0))
+                    .opacity(place == nil ? 0 : 1)
+            }
+            .allowsHitTesting(false)
         }
         .padding(4)
         .background(Color(hex: 0xE9E4DC), in: .control)

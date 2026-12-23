@@ -29,7 +29,28 @@ final class Taps: XCTestCase {
         for (i, n) in names.enumerated() {
             tap(n, line)
             if !chosen(n) { shoot("\(what)-\(i)-stuck"); XCTFail("\(what): tap \(i + 1) on \(n) did nothing", line: line) }
+            if let seen = marked(Array(Set(names))), seen != n { shoot("\(what)-\(i)-pill"); XCTFail("\(what): tap \(i + 1) on \(n), but the pill shows \(seen)", line: line) }
         }
+    }
+    /// Which choice the white pill really lies under, read from the picture itself.
+    private func marked(_ names: [String]) -> String? {
+        usleep(700_000)
+        let shot = app.screenshot().image, all = app.frame
+        guard let cg = shot.cgImage, all.width > 0 else { return nil }
+        let k: CGFloat = CGFloat(cg.width) / all.width
+        var best: (String, Int)?
+        for n in names {
+            let f = app.buttons[n].firstMatch.frame
+            let x = Int((f.minX + f.width * 0.1) * k), y = Int(f.midY * k)
+            guard let dot = cg.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)) else { continue }
+            var px: [UInt8] = [0, 0, 0, 0]
+            guard let c = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
+            c.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            let light = Int(px[0]) + Int(px[1]) + Int(px[2])
+            if light > (best?.1 ?? 0) { best = (n, light) }
+        }
+        return best?.0
     }
     private func openTote() {
         let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tote bag'")).firstMatch

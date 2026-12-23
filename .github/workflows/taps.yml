@@ -4,8 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       runners: { type: string, default: '["macos-26-intel","macos-15-intel"]', description: 'JSON list of machines' }
+      device: { type: string, default: '', description: 'for example iPhone-SE-3rd-generation or iPad-A16; empty: a new iPhone Pro' }
       only: { type: string, default: '', description: 'one test, for example testSeamFromHome' }
-concurrency: { group: taps, cancel-in-progress: true }
+concurrency: { group: "taps${{ inputs.device }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   taps:
@@ -22,6 +23,7 @@ jobs:
           case ${{ matrix.os }} in macos-15*) N=head;; *) N=tail;; esac
           RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | $N -n 1)
           DEV=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[678]-Pro ' | tail -n 1); [ -z "$DEV" ] && DEV=com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro
+          [ -n "${{ inputs.device }}" ] && DEV=com.apple.CoreSimulator.SimDeviceType.${{ inputs.device }}
           U=$(xcrun simctl create taps $DEV "$RT"); echo "U=$U" >> $GITHUB_ENV; xcrun simctl boot $U &
           set +e
           xcodebuild build-for-testing -project Bagsmith.xcodeproj -scheme Bagsmith -configuration Debug -destination "platform=iOS Simulator,id=$U" \
@@ -44,7 +46,7 @@ jobs:
       - name: Publish
         if: always()
         run: |
-          B=ci-taps-${{ matrix.os }}
+          B=ci-taps-${{ matrix.os }}; D="${{ inputs.device }}"; [ -n "$D" ] && B="$B-$D"
           cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Taps for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
