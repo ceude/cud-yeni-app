@@ -148,7 +148,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     private var inch = false
     var margin: Float = 1.2
     /// Moves the bag down, away from the title.
-    var drop: Float = 0.07
+    var drop: Float = 0.02
+    /// Extra room above and below, for the title and the volume.
+    var air: Float = 1.12
     private static let k: Float = 0.01
 
     override init() {
@@ -309,7 +311,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         frameSize += (s - frameSize) * slow; frameMid += (mid - frameMid) * slow
         let fov = Float(24) * .pi / 180 / 2
         let half: Float = 2 * tan(fov), shape: Float = max(aspect, 0.2)
-        func distance(_ w: Float, _ h: Float) -> Float { let tall: Float = h / half, wide: Float = w / half / shape; return max(tall, wide) * margin }
+        func distance(_ w: Float, _ h: Float) -> Float { let tall: Float = h / half * air, wide: Float = w / half / shape; return max(tall, wide) * margin }
         let seenW: Float = frameSize.x * 0.94 + frameSize.z * 0.5, seenH: Float = frameSize.y + frameSize.z * 0.25
         let round: Float = distance(seenW, seenH) + frameSize.z / 2
         let table = distance(f.flatSize.x * Self.k, f.flatSize.y * Self.k)
@@ -619,7 +621,7 @@ enum Looks {
             UIGraphicsPushContext(c)
             for i in 1..<(inch ? 40 : 100) {
                 let ten = !inch && i % 10 == 0
-                let s = NSAttributedString(string: "\(i)", attributes: [.font: UIFont.systemFont(ofSize: ten ? 104 : (inch ? 100 : 74), weight: .bold), .foregroundColor: ten ? Ink(0xD93A2B).ui : Ink(0x20243A).ui])
+                let s = NSAttributedString(string: "\(i)", attributes: [.font: UIFont.systemFont(ofSize: inch ? 100 : (ten ? 60 : 52), weight: .bold), .foregroundColor: ten ? Ink(0xD93A2B).ui : Ink(0x20243A).ui])
                 let w = s.size()
                 s.draw(at: CGPoint(x: CGFloat(i) * (inch ? 25.4 : 10) * k - w.width / 2, y: 180 - w.height))
             }
@@ -713,7 +715,7 @@ struct BagView: UIViewRepresentable {
 
     nonisolated static func render(_ d: Design, side: CGFloat) -> UIImage {
         let st = BagStage()
-        st.margin = 1.12; st.drop = 0
+        st.margin = 1.12; st.drop = 0; st.air = 1
         st.showNow(d)
         st.look(yaw: -0.48, pitch: 0.2, at: true)
         st.step(1.0 / 60, aspect: 1)

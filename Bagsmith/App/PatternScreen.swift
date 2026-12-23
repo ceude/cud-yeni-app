@@ -135,7 +135,9 @@ private struct Pieces: View {
             let fs = min(px * 14, along / (Double(t.count) * 0.62 + 1), thin * 0.42)
             if fs > px * 5 {
                 let up = box.h > box.w * 2.2
-                out.append(.label(t, up ? V2(mid.x + fs * 0.65, mid.y) : V2(mid.x, mid.y - fs * 0.65), fs, bold: true, pen, .center, angle: up ? 90 : 0))
+                // keep the name off a closure mark in the middle of the piece
+                let hit = !up && p.marks.contains { $0.kind == .cross && abs(T($0.a).y - mid.y) < fs && abs(T($0.a).x - mid.x) < fs * 4 }
+                out.append(.label(t, up ? V2(mid.x + fs * 0.65, mid.y) : V2(mid.x, mid.y - fs * (hit ? 2 : 0.65)), fs, bold: true, pen, .center, angle: up ? 90 : 0))
             }
         }
         return (size, out)
