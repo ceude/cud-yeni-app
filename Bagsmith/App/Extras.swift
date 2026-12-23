@@ -147,6 +147,7 @@ struct SettingsView: View {
                     Link(loc("set.terms"), destination: Links.terms)
                 } footer: { Text(loc("set.private")) }
             }
+            .scrollContentBackground(.hidden).background(Theme.tile)
             .navigationTitle(loc("set.title")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(loc("ok.done")) { dismiss() } } }
             .fullScreenCover(isPresented: $pay) { Paywall() }
