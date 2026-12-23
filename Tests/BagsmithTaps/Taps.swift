@@ -104,10 +104,10 @@ final class Taps: XCTestCase {
         for name in ["Inner pocket", "Webbing straps", "Lined"] {
             let s = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             XCTAssertTrue(s.waitForExistence(timeout: 5), name)
-            for _ in 0..<4 {
+            for i in 0..<4 {
                 let old = s.value as? String, place = s.frame
                 func turned() -> Bool {
-                    s.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                    s.coordinate(withNormalizedOffset: CGVector(dx: i == 2 ? 0.15 : 0.93, dy: 0.5)).tap()
                     let end = Date().addingTimeInterval(6)
                     while Date() < end, s.value as? String == old { usleep(200_000) }
                     return s.value as? String != old

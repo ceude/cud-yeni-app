@@ -452,6 +452,38 @@ struct Slider3<T: Hashable>: View {
     }
 }
 
+/// A switch as a button over the whole row. The first tap on the system's own switch can get lost inside pages that move sideways.
+struct RowSwitch: ToggleStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        Button {
+            Haptic.tick()
+            withAnimation(Theme.spring) { c.isOn.toggle() }
+        } label: { c.label }
+        .buttonStyle(Flip(on: c.isOn))
+        .accessibilityRepresentation { Toggle(isOn: c.$isOn) { c.label }.toggleStyle(.switch) }
+    }
+
+    private struct Flip: ButtonStyle {
+        var on: Bool
+        func makeBody(configuration c: Configuration) -> some View {
+            HStack(spacing: 14) {
+                c.label.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                Capsule().fill(on ? Theme.ink : Color(hex: 0xCFC7BB))
+                    .frame(width: 52, height: 31)
+                    .overlay(alignment: on ? .trailing : .leading) {
+                        // under the finger it grows towards the middle
+                        Capsule().fill(.white)
+                            .frame(width: c.isPressed ? 32 : 27, height: 27)
+                            .shadow(color: Theme.ink.opacity(0.22), radius: 3, y: 1)
+                            .padding(2)
+                    }
+            }
+            .contentShape(Rectangle().inset(by: -7))
+            .animation(Theme.snappy, value: c.isPressed)
+        }
+    }
+}
+
 @MainActor enum Haptic {
     private static let select = UISelectionFeedbackGenerator()
     private static let soft = UIImpactFeedbackGenerator(style: .soft)

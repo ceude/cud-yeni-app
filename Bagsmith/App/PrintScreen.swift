@@ -42,7 +42,7 @@ struct PrintScreen: View {
                     }
                     if !pages.isEmpty, tiles > 1 { joined }
                     if Drafter.build(design.spec).pieces.contains(where: \.ruler) {
-                        Toggle(isOn: $strips) { VStack(alignment: .leading, spacing: 2) { Text(loc("print.strips")).font(.body.weight(.medium)); Text(loc("print.strips.b")).font(.footnote).foregroundStyle(Theme.soft) } }.tint(Theme.ink)
+                        Toggle(isOn: $strips) { VStack(alignment: .leading, spacing: 2) { Text(loc("print.strips")).font(.body.weight(.medium)); Text(loc("print.strips.b")).font(.footnote).foregroundStyle(Theme.soft) } }.toggleStyle(RowSwitch())
                     }
                     Label(loc("print.hint"), systemImage: "ruler").font(.subheadline).foregroundStyle(Theme.ink)
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Theme.tile, in: .control)

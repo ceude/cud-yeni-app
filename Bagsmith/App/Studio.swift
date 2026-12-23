@@ -351,7 +351,7 @@ struct Studio: View {
             if info.canWebbing { Toggle(loc("studio.webbing"), isOn: $design.spec.webbing.animation(Theme.spring)) }
         }
         .font(.body.weight(.medium)).foregroundStyle(Theme.ink)
-        .tint(Theme.ink)
+        .toggleStyle(RowSwitch())
         .padding(.horizontal, 20)
     }
 }
