@@ -309,10 +309,10 @@ struct Tip: View {
 private struct SideStitches: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
-        let pitch: CGFloat = 9, long: CGFloat = 5.4, n = max(1, Int((r.height + pitch - long) / pitch)), start: CGFloat = r.midY - (CGFloat(n - 1) * pitch + long) / 2
+        let pitch: CGFloat = 9, long: CGFloat = 5.4, lean: CGFloat = long * tan(Emblem.lean) / 2, n = max(1, Int((r.height + pitch - long) / pitch)), start: CGFloat = r.midY - (CGFloat(n - 1) * pitch + long) / 2
         for i in 0..<n {
             let y: CGFloat = start + CGFloat(i) * pitch
-            p.move(to: CGPoint(x: r.midX - 0.7, y: y)); p.addLine(to: CGPoint(x: r.midX + 0.7, y: y + long))
+            p.move(to: CGPoint(x: r.midX + lean, y: y)); p.addLine(to: CGPoint(x: r.midX - lean, y: y + long))
         }
         return p.strokedPath(StrokeStyle(lineWidth: 1.5, lineCap: .round))
     }

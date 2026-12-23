@@ -829,7 +829,7 @@ struct BagView: UIViewRepresentable {
 @MainActor @Observable final class Gallery {
     private(set) var images: [String: UIImage] = [:]
     @ObservationIgnored private var asked: Set<String> = []
-    private static let queue = DispatchQueue(label: "gallery", qos: .userInitiated)
+    nonisolated static let queue = DispatchQueue(label: "gallery", qos: .userInitiated)
     private static let folder: URL = {
         let v = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
         let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("bags-\(v)")

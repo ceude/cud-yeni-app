@@ -120,6 +120,7 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
     private var reel: Print?
     private var faces: [SCNNode] = [], backs: [SCNNode] = [], seams: [SCNNode] = [], cords: [SCNNode] = [], things: [SCNNode] = [], tools: [Int: SCNNode] = [:]
     private var places: [[SIMD3<Float>]] = [], sewn: [Double] = [], paths: [[V3]] = []
+    private var undressed = false
     private var clock = 0.0, goal: Double?, flow = 0.0, playing = false, rate = 1.0, told = false
     private var last: TimeInterval = 0, quiet: TimeInterval = 0, drawn = -1.0
     private var yaw: Float = 0, pitch: Float = 0, zoom: Float = 1, yawSpeed: Float = 0, pitchSpeed: Float = 0, holding = false, free: Float = 0
@@ -156,7 +157,8 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
         reel = r; clock = t; goal = nil; flow = 0; playing = false; told = false; drawn = -1
         yaw = 0; pitch = 0; zoom = 1; yawSpeed = 0; pitchSpeed = 0; free = 0
         top = topGoal; bottom = bottomGoal
-        dress(r)
+        // built by whoever draws: two threads changing the same scene can undo each other's work
+        undressed = true
         lock.unlock(); wake()
     }
     func play() { lock.lock(); if let r = reel, clock >= r.film.length - 0.01 { clock = 0 }; goal = nil; playing = true; told = false; free = 0; lock.unlock(); wake() }
@@ -200,7 +202,9 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
     }
 
     private func step(_ dt: Double, aspect: Float) -> Bool {
-        guard let film = reel?.film else { return true }
+        guard let print = reel else { return true }
+        if undressed { undressed = false; dress(print) }
+        let film = print.film
         var moving = holding || playing
         // starting and stopping like a hand on a record, not like a switch
         let want: Double = playing ? rate : 0

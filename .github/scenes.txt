@@ -35,3 +35,13 @@ xcrossbody|-demo films -pattern crossbody|22
 xbucket|-demo films -pattern bucket|22
 xgym|-demo films -pattern gym|22
 xbarrel|-demo films -pattern barrel|22
+opena|-demo opening -at 0.4|6
+openb|-demo opening -at 0.8|6
+openc|-demo opening -at 0.98|6
+opend|-demo opening -at 1.22|6
+opene|-demo opening -at 1.6 -hi 1|8
+openf|-demo opening -at 1.985 -hi 1|8
+openg|-demo opening -short 1 -at 0.3|6
+openh|-demo opening -short 1 -at 0.72|8
+openi|-demo opening -short 1 -at 1.2|10
+filmiron|-demo film -pattern basket -film 1 -at 0.5|12

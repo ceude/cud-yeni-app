@@ -3,6 +3,8 @@ import SwiftUI
 struct Home: View {
     @Binding var path: [Route]
     var zoom: Namespace.ID
+    /// The first page of all: the opening ends here.
+    var leads = true
     @Environment(Library.self) private var library
     @Environment(Prefs.self) private var prefs
     @Environment(Gallery.self) private var gallery
@@ -20,16 +22,16 @@ struct Home: View {
         ScrollView {
             VStack(spacing: 0) {
                 ZStack(alignment: .top) {
-                    Wordmark().padding(.top, 6)
+                    Wordmark(leads: leads).padding(.top, 6)
                     HStack {
                         Spacer()
                         Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 19, weight: .regular)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle()) }
                             .buttonStyle(Press(scale: 0.9)).accessibilityLabel(loc("set.title"))
                     }
-                    .padding(.trailing, -10)
+                    .padding(.trailing, -10).rises(0)
                 }
-                Tabs(items: [(false, loc("home.patterns")), (true, loc("home.mine"))], value: $mine).padding(.top, 18).padding(.bottom, 14)
-                if mine { saved } else { catalog }
+                Tabs(items: [(false, loc("home.patterns")), (true, loc("home.mine"))], value: $mine).padding(.top, 18).padding(.bottom, 14).rises(1)
+                Group { if mine { saved } else { catalog } }.rises(2)
             }
             .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 48)
         }

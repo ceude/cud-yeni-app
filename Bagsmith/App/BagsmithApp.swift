@@ -5,11 +5,12 @@ import SwiftUI
     @State private var prefs = Prefs()
     @State private var shop = Shop()
     @State private var gallery = Gallery()
+    @State private var curtain = Curtain()
 
     var body: some Scene {
         WindowGroup {
             Root()
-                .environment(library).environment(prefs).environment(shop).environment(gallery)
+                .environment(library).environment(prefs).environment(shop).environment(gallery).environment(curtain)
                 .tint(Theme.ink)
                 .preferredColorScheme(.light)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -25,38 +26,42 @@ struct Root: View {
     @Environment(Shop.self) private var shop
     @State private var welcome = false
     @State private var offer = false
+    @Environment(Curtain.self) private var curtain
     @Namespace private var zoom
 
     var body: some View {
-        NavigationStack(path: $path) {
-            Home(path: $path, zoom: zoom)
-                .navigationDestination(for: Route.self) { r in
-                    switch r {
-                    case .studio(let d): Studio(design: d, path: $path).zoomed(from: d.id, in: zoom)
-                    case .pattern(let d): PatternScreen(design: d)
+        ZStack {
+            NavigationStack(path: $path) {
+                Home(path: $path, zoom: zoom, leads: !welcome)
+                    .navigationDestination(for: Route.self) { r in
+                        switch r {
+                        case .studio(let d): Studio(design: d, path: $path).zoomed(from: d.id, in: zoom)
+                        case .pattern(let d): PatternScreen(design: d)
+                        }
                     }
-                }
+            }
+            .accessibilityHidden(welcome || !curtain.over)
+            if welcome { Welcome(finish: begin).transition(.asymmetric(insertion: .identity, removal: .opacity)).zIndex(1) }
+            if !curtain.over { Opening().transition(.identity).zIndex(2) }
         }
         #if DEBUG
         .overlay { if Demo.scene == "films" { FilmSheet(design: Demo.design) } }
         #endif
         .fullScreenCover(isPresented: $offer) { Paywall(first: true) }
-        .fullScreenCover(isPresented: $welcome, onDismiss: {
-            // once, and only if the App Store has told us the price
-            if !shop.unlocked && shop.product != nil { offer = true }
-        }) {
-            Welcome { start in
-                prefs.welcomed = true
-                if start { path = [.studio(.fresh(.tote))] }
-                welcome = false
-            }
-        }
         .onAppear {
             #if DEBUG
-            if Demo.on { Demo.route(&path); welcome = Demo.scene == "welcome"; offer = Demo.scene == "offer"; return }
+            if Demo.on { Demo.route(&path); welcome = Demo.scene == "welcome" || (Demo.scene == "opening" && UserDefaults.standard.bool(forKey: "hi")); offer = Demo.scene == "offer"; return }
             #endif
-            if !prefs.welcomed { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { welcome = true } }
+            if !prefs.welcomed { welcome = true }
         }
+    }
+
+    private func begin(_ start: Bool) {
+        prefs.welcomed = true
+        if start { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { path = [.studio(.fresh(.tote))] } }
+        withAnimation(.easeInOut(duration: 0.55)) { welcome = false }
+        // once, and only if the App Store has told us the price
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if !shop.unlocked && shop.product != nil { offer = true } }
     }
 }
 

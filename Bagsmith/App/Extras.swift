@@ -73,27 +73,27 @@ enum Links {
 struct Welcome: View {
     var finish: (Bool) -> Void
     @StateObject private var box = StageBox()
-    @State private var shown = false
+    @Environment(Curtain.self) private var curtain
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
                 Theme.tile.ignoresSafeArea()
-                BagView(stage: box.stage).ignoresSafeArea(edges: .top).opacity(shown ? 1 : 0).accessibilityHidden(true)
+                BagView(stage: box.stage).ignoresSafeArea(edges: .top).rises(0).accessibilityHidden(true)
                 VStack { Wordmark(size: 21).padding(.top, 14); Spacer() }
             }
             VStack(alignment: .leading, spacing: 12) {
-                Text(loc("hi.title")).font(.display(38, .largeTitle)).fixedSize(horizontal: false, vertical: true)
-                Text(loc("hi.body")).font(.title3).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
-                MainButton(title: loc("hi.start"), icon: "arrow.right") { Haptic.tap(); finish(true) }.padding(.top, 10)
-                Button(loc("hi.browse")) { finish(false) }.font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                Text(loc("hi.title")).font(.display(38, .largeTitle)).fixedSize(horizontal: false, vertical: true).rises(1)
+                Text(loc("hi.body")).font(.title3).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true).rises(2)
+                MainButton(title: loc("hi.start"), icon: "arrow.right") { Haptic.tap(); finish(true) }.padding(.top, 10).rises(3)
+                Button(loc("hi.browse")) { finish(false) }.font(.headline).frame(maxWidth: .infinity, minHeight: 44).rises(4)
             }
             .padding(.horizontal, 24).padding(.top, 26).padding(.bottom, 4)
             .frame(maxWidth: 620).frame(maxWidth: .infinity)
             .background(.white)
         }
         .foregroundStyle(Theme.ink).background(.white)
-        .onAppear { withAnimation(.spring(response: 0.8, dampingFraction: 0.8)) { shown = true } }
-        .task {
+        .task(id: curtain.up) {
+            guard curtain.up else { return }
             // the bag tries on a few sizes, measured each time
             var d = Design.fresh(.tote)
             box.stage.air = 1.24; box.stage.drop = 0.11

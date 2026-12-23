@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -45,7 +46,7 @@ struct Stitches: Shape {
     var animatableData: CGFloat { get { sewn } set { sewn = newValue } }
     func path(in r: CGRect) -> Path {
         var p = Path()
-        let long: CGFloat = pitch * 0.62, rise: CGFloat = long * 0.13
+        let long: CGFloat = pitch * 0.62, rise: CGFloat = long * tan(Emblem.lean) / 2
         let n: Int = max(1, Int((r.width + pitch - long) / pitch))
         let start: CGFloat = r.midX - (CGFloat(n - 1) * pitch + long) / 2, done: CGFloat = sewn * CGFloat(n)
         for i in 0..<n {
@@ -60,12 +61,13 @@ struct Stitches: Shape {
 }
 
 /// The emblem: a bag drawn by the seam that holds it together. The body is sewn first, then the handle.
-struct BagStitches: Shape {
-    var sewn: CGFloat = 1
-    var animatableData: CGFloat { get { sewn } set { sewn = newValue } }
+enum Emblem {
+    /// How much every stitch in the app leans, as saddle stitches do. The icon has the same.
+    static let lean: CGFloat = 0.11
+    struct Stitch { var at: CGPoint, turn: CGFloat, half: CGFloat }
 
-    /// Body and handle in a square of 100.
-    private static let seams: [(line: [CGPoint], count: Int)] = {
+    /// All stitches in order, in a square of 100.
+    static let stitches: [Stitch] = {
         func arc(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ from: Double, _ to: Double) -> [CGPoint] {
             (0...24).map { (i: Int) -> CGPoint in
                 let a: Double = (from + (to - from) * Double(i) / 24) * Double.pi / 180
@@ -79,55 +81,111 @@ struct BagStitches: Shape {
         body += arc(20, 44, 5, 5, 180, 270)
         body.append(body[0])
         let handle: [CGPoint] = [CGPoint(x: 27, y: 35)] + arc(50, 25, 23, 22, 180, 360) + [CGPoint(x: 73, y: 35)]
-        return [(body, 26), (handle, 11)]
+        return sew(body, 26) + sew(handle, 11)
     }()
 
+    private static func sew(_ line: [CGPoint], _ count: Int) -> [Stitch] {
+        var far: [CGFloat] = [0]
+        for (a, b) in zip(line, line.dropFirst()) { far.append(far[far.count - 1] + hypot(b.x - a.x, b.y - a.y)) }
+        let pitch: CGFloat = far[far.count - 1] / CGFloat(count)
+        var j = 1
+        return (0..<count).map { (n: Int) -> Stitch in
+            let d: CGFloat = (CGFloat(n) + 0.5) * pitch
+            while j < far.count - 1 && far[j] < d { j += 1 }
+            let a = line[j - 1], b = line[j], gap: CGFloat = max(far[j] - far[j - 1], 0.001), f: CGFloat = (d - far[j - 1]) / gap
+            return Stitch(at: CGPoint(x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f), turn: atan2(b.y - a.y, b.x - a.x) - lean, half: pitch * 0.31)
+        }
+    }
+
+    /// Where the needle is when `sewn` of the seam is done, and which way it points.
+    static func head(_ sewn: CGFloat) -> (at: CGPoint, turn: CGFloat) {
+        let x: CGFloat = min(CGFloat(stitches.count - 1), max(0, sewn * CGFloat(stitches.count) - 0.5)), i = min(Int(x), stitches.count - 2), f: CGFloat = x - CGFloat(i)
+        let a = stitches[i], b = stitches[i + 1]
+        var d: CGFloat = b.turn - a.turn
+        while d > .pi { d -= 2 * .pi }
+        while d < -.pi { d += 2 * .pi }
+        return (CGPoint(x: a.at.x + (b.at.x - a.at.x) * f, y: a.at.y + (b.at.y - a.at.y) * f), a.turn + d * f)
+    }
+}
+
+struct BagStitches: Shape {
+    var sewn: CGFloat = 1
+    var animatableData: CGFloat { get { sewn } set { sewn = newValue } }
     func path(in r: CGRect) -> Path {
         var p = Path()
-        let k: CGFloat = min(r.width, r.height) / 100
-        let total = Self.seams.reduce(0) { $0 + $1.count }, done: CGFloat = sewn * CGFloat(total)
-        var i = 0
-        for seam in Self.seams {
-            var far: [CGFloat] = [0]
-            for (a, b) in zip(seam.line, seam.line.dropFirst()) { far.append(far[far.count - 1] + hypot(b.x - a.x, b.y - a.y)) }
-            let pitch: CGFloat = far[far.count - 1] / CGFloat(seam.count), half: CGFloat = pitch * 0.31
-            var j = 1
-            for n in 0..<seam.count {
-                let e: CGFloat = min(1, done - CGFloat(i))
-                i += 1
-                if e <= 0.02 { continue }
-                let d: CGFloat = (CGFloat(n) + 0.5) * pitch
-                while j < far.count - 1 && far[j] < d { j += 1 }
-                let a = seam.line[j - 1], b = seam.line[j], gap: CGFloat = max(far[j] - far[j - 1], 0.001), f: CGFloat = (d - far[j - 1]) / gap
-                let x: CGFloat = a.x + (b.x - a.x) * f, y: CGFloat = a.y + (b.y - a.y) * f
-                // every stitch leans a little, as saddle stitches do
-                let turn: CGFloat = atan2(b.y - a.y, b.x - a.x) - 0.11, ux: CGFloat = cos(turn) * half, uy: CGFloat = sin(turn) * half
-                p.move(to: CGPoint(x: r.midX + (x - ux - 50) * k, y: r.midY + (y - uy - 50) * k))
-                p.addLine(to: CGPoint(x: r.midX + (x - ux + 2 * ux * e - 50) * k, y: r.midY + (y - uy + 2 * uy * e - 50) * k))
-            }
+        let k: CGFloat = min(r.width, r.height) / 100, done: CGFloat = sewn * CGFloat(Emblem.stitches.count)
+        for (i, s) in Emblem.stitches.enumerated() {
+            let e: CGFloat = min(1, done - CGFloat(i))
+            if e <= 0.02 { break }
+            let ux: CGFloat = cos(s.turn) * s.half, uy: CGFloat = sin(s.turn) * s.half
+            let x: CGFloat = s.at.x - ux - 50, y: CGFloat = s.at.y - uy - 50
+            p.move(to: CGPoint(x: r.midX + x * k, y: r.midY + y * k))
+            p.addLine(to: CGPoint(x: r.midX + (x + 2 * ux * e) * k, y: r.midY + (y + 2 * uy * e) * k))
         }
         return p.strokedPath(StrokeStyle(lineWidth: 2.6 * k, lineCap: .round))
     }
 }
 
-/// The emblem over the name, like a maker's mark. The bag sews itself.
+/// The name as outlines, so every letter can move on its own and still end exactly where it belongs.
+struct Letters: Shape {
+    /// One letter only, or all of them.
+    var only: Int?
+    static let count = 8
+    private static let set: (glyphs: [CGPath], wide: CGFloat, tall: CGFloat) = {
+        let font: UIFont = UIFont(name: "BagsmithDisplay-Regular", size: 100) ?? .systemFont(ofSize: 100)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: "BAGSMITH", attributes: [.font: font, .tracking: 34]))
+        var out: [CGPath] = [], right: CGFloat = 0
+        for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+            let n = CTRunGetGlyphCount(run)
+            var g = [CGGlyph](repeating: 0, count: n), at = [CGPoint](repeating: .zero, count: n)
+            CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &g); CTRunGetPositions(run, CFRange(location: 0, length: 0), &at)
+            for i in 0..<n {
+                // upside down in type, the right way up on a screen
+                var m = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: at[i].x, ty: font.capHeight)
+                guard let p = CTFontCreatePathForGlyph(font as CTFont, g[i], &m) else { continue }
+                out.append(p); right = max(right, p.boundingBoxOfPath.maxX)
+            }
+        }
+        let left: CGFloat = out.first?.boundingBoxOfPath.minX ?? 0
+        var back = CGAffineTransform(translationX: -left, y: 0)
+        return (out.compactMap { $0.copy(using: &back) }, max(1, right - left), max(1, font.capHeight))
+    }()
+    /// For a size of 1.
+    static var wide: CGFloat { set.wide / 100 }
+    static var tall: CGFloat { set.tall / 100 }
+
+    func path(in r: CGRect) -> Path {
+        let k: CGFloat = r.width / Self.set.wide, m = CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: r.minX, ty: r.minY)
+        var p = Path()
+        for (i, g) in Self.set.glyphs.enumerated() where only == nil || only == i { p.addPath(Path(g), transform: m) }
+        return p
+    }
+}
+
+/// The emblem over the name, like a maker's mark. The opening sews it and sets it down here.
 struct Wordmark: View {
     var size: CGFloat = 25
-    @State private var sewn: CGFloat = 0
-    @Environment(\.accessibilityReduceMotion) private var still
+    /// The one the opening should move to.
+    var leads = true
+    @Environment(Curtain.self) private var curtain
+    static let emblem: CGFloat = 2.05, gap: CGFloat = 0.5
+
     var body: some View {
-        VStack(spacing: size * 0.3) {
-            BagStitches(sewn: sewn).fill(Theme.thread).frame(width: size * 2.05, height: size * 2.05)
-            // spaced out; the space after the last letter is evened out in front of the first
-            Text(verbatim: "BAGSMITH").font(.custom("BagsmithDisplay-Regular", fixedSize: size)).tracking(size * 0.34).padding(.leading, size * 0.34)
+        VStack(spacing: size * Self.gap) {
+            BagStitches().fill(Theme.thread).frame(width: size * Self.emblem, height: size * Self.emblem)
+            Letters().fill(Theme.ink).frame(width: Letters.wide * size, height: Letters.tall * size)
         }
         .foregroundStyle(Theme.ink)
-        .onAppear {
-            if still { sewn = 1; return }
-            withAnimation(.timingCurve(0.35, 0, 0.2, 1, duration: 2.2).delay(0.25)) { sewn = 1 }
+        .background {
+            GeometryReader { g in
+                let f = g.frame(in: .global)
+                Color.clear.onAppear { tell(f) }.onChange(of: f) { _, n in tell(n) }.onChange(of: leads) { _, _ in tell(f) }
+            }
         }
+        .opacity(curtain.over ? 1 : 0)
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: "Bagsmith")).accessibilityAddTraits(.isHeader)
     }
+    private func tell(_ f: CGRect) { if leads && !curtain.over { curtain.place = f; curtain.size = size } }
 }
 
 /// What stands at the foot of a page: the page fades out behind it.
