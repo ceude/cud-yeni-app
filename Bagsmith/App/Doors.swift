@@ -129,7 +129,9 @@ struct DoorsScore {
     private(set) var shut = false
     @ObservationIgnored private var t = 0.0
     @ObservationIgnored private var last: Date?
-    @ObservationIgnored private var closed = false, turned = false, ended = false
+    @ObservationIgnored private var closed = false
+    @ObservationIgnored private var turned = false
+    @ObservationIgnored private var ended = false
 
     func tick(_ now: Date, runs: Bool, _ still: Bool, _ stage: BagStage, _ end: @escaping @MainActor () -> Void) -> Double {
         if let l = last, runs { t += min(1.0 / 30, max(0, now.timeIntervalSince(l))) }
