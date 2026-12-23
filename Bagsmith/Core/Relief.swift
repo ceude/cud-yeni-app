@@ -10,6 +10,10 @@ enum Relief {
         var out: [[SIMD4<Float>]], inside: [[SIMD4<Float>]]
         /// How far it is to the next layer of cloth, behind and in front of every point.
         var room: [[SIMD2<Float>]]
+        /// How many entries of every part's index are the cloth itself; the strips along its edges follow.
+        var cloth: [Int]
+        /// From every point of the cloth to the lining behind it. The same on both sides of a seam, so the lining is closed there too.
+        var back: [[F3]]
         var ground: Ground
     }
     /// The shade a bag leaves on the table in soft light from everywhere, seen from above: 0 none, 255 black. Row 0 is the back.
@@ -24,10 +28,15 @@ enum Relief {
     static func finish(_ m: inout BagMesh, _ bag: BagPattern, quick: Bool = false) -> Light {
         var sheets: [Sheet] = m.parts.map { Sheet($0) }
         let thin = bag.solid.size.z < 0.3 * min(bag.solid.size.x, bag.solid.size.y)
+        for i in sheets.indices where sheets[i].fabric { sheets[i].findRim() }
+        sort(&sheets, bag)
         join(&sheets)
         // a strap is sewn in between the layers, so it takes no room from the lining
-        let rays = Rays(sheets), walls = Rays(sheets.filter { $0.fabric }), size: Float = Float(max(bag.solid.size.x, bag.solid.size.y, bag.solid.size.z))
+        let rays = Rays(sheets), walls = Rays(sheets.filter { $0.fabric && !$0.over }), size: Float = Float(max(bag.solid.size.x, bag.solid.size.y, bag.solid.size.z))
         for i in sheets.indices {
+            // metal shines by itself; around a strap or a cord a few points of every second ring are enough
+            if sheets[i].metal { continue }
+            if let ring = sheets[i].ring { sheets[i].out = around(sheets[i], ring, rays, size); continue }
             let q = sheets[i], cloth = q.cloth != nil, count = q.pos.count, slice = 64
             var seen = [Seen](repeating: Seen(), count: count)
             seen.withUnsafeMutableBufferPointer { (out: inout UnsafeMutableBufferPointer<Seen>) in
@@ -52,12 +61,19 @@ enum Relief {
             }
             sheets[i].room = room
         }
+        if bag.solid.pinch != nil {
+            // the lining of a narrow neck is folded as tightly as the outside
+            let neck = Float(ClothSim.neck(bag.solid.size)), half = Float(bag.solid.size.y) * 0.5
+            for i in sheets.indices where sheets[i].fabric { for k in sheets[i].pos.indices where sheets[i].pos[k].y > half { sheets[i].room[k].x = min(sheets[i].room[k].x, neck * 0.09) } }
+        }
         for i in sheets.indices where sheets[i].fabric {
-            sheets[i].split()
-            if !quick { sheets[i].split() }
+            sheets[i].split(bag.solid)
+            if !quick { sheets[i].split(bag.solid) }
             if let c = sheets[i].cloth, let piece = bag.piece(c) { sheets[i].crease(Seams(piece), min(1, max(0.45, size / 380)), thin: thin) }
         }
         join(&sheets, own: 0.18)
+        let cloth = sheets.map(\.index.count), back = backs(sheets)
+        for i in sheets.indices { if sheets[i].cloth != nil { sheets[i].trimEdges() } else if sheets[i].fabric { sheets[i].deepen() } }
         for i in sheets.indices where sheets[i].fabric {
             m.parts[i].positions = sheets[i].pos.map { V3(Double($0.x), Double($0.y), Double($0.z)) }
             m.parts[i].normals = sheets[i].nrm.map { V3(Double($0.x), Double($0.y), Double($0.z)) }
@@ -66,36 +82,82 @@ enum Relief {
             m.parts[i].indices = sheets[i].index
         }
         func grey(_ a: [Float], _ low: Float) -> [SIMD4<Float>] { a.map { (o: Float) -> SIMD4<Float> in let v: Float = low + (1 - low) * o; return SIMD4<Float>(v, v, v, 1) } }
-        return Light(out: sheets.map { grey($0.out, 0.12) }, inside: sheets.map { grey($0.inside, 0.3) }, room: sheets.map(\.room), ground: ground(sheets))
+        return Light(out: sheets.map { grey($0.out, 0.12) }, inside: sheets.map { grey($0.inside, 0.3) }, room: sheets.map(\.room), cloth: cloth, back: back, ground: ground(sheets))
+    }
+
+    private static func backs(_ s: [Sheet]) -> [[F3]] {
+        func key(_ p: F3) -> SIMD3<Int32> { SIMD3(Int32((p.x * 8).rounded()), Int32((p.y * 8).rounded()), Int32((p.z * 8).rounded())) }
+        // only points near an edge can meet another
+        var sum: [SIMD3<Int32>: SIMD4<Float>] = [:]
+        for q in s where q.cloth != nil && !q.over { for i in q.pos.indices where q.far[i] < 1 { sum[key(q.pos[i]), default: SIMD4(0, 0, 0, 0)] += SIMD4(-q.nrm[i] * thick(q.room[i].x), 1) } }
+        return s.map { (q: Sheet) -> [F3] in
+            guard q.cloth != nil else { return [] }
+            return q.pos.indices.map { (i: Int) -> F3 in
+                if q.far[i] < 1, !q.over, let t = sum[key(q.pos[i])], t.w > 1 { return F3(t.x, t.y, t.z) / t.w }
+                return -q.nrm[i] * thick(q.room[i].x)
+            }
+        }
+    }
+
+    /// The light on a strap or a cord, looked up at a few points of every second ring and spread between them.
+    private static func around(_ q: Sheet, _ ring: Int, _ rays: Rays, _ size: Float) -> [Float] {
+        let rings = q.pos.count / ring, spots = 5, rows = (rings + 1) / 2 + 1
+        var seen = [Float](repeating: 1, count: rows * spots)
+        seen.withUnsafeMutableBufferPointer { (out: inout UnsafeMutableBufferPointer<Float>) in
+            let o = out
+            DispatchQueue.concurrentPerform(iterations: rows) { (r: Int) in
+                for s in 0..<spots {
+                    let k = min(rings - 1, r * 2) * ring + s * (ring - 1) / (spots - 1)
+                    o[r * spots + s] = rays.open(q.pos[k], q.nrm[k], reach: size * 0.4)
+                }
+            }
+        }
+        return q.pos.indices.map { (i: Int) -> Float in
+            let r = i / ring, a = min(rows - 1, r / 2), b = min(rows - 1, a + r % 2), f: Float = Float(i % ring) / Float(ring - 1) * Float(spots - 1), s = min(spots - 2, Int(f)), t: Float = f - Float(s)
+            func at(_ x: Int) -> Float { seen[x * spots + s] * (1 - t) + seen[x * spots + s + 1] * t }
+            return (at(a) + at(b)) * 0.5
+        }
     }
 
     // MARK: Cloth
 
     private struct Seen { var out: Float = 1, inside: Float = 1, room = SIMD2<Float>(60, 60) }
 
-    private struct Sheet {
+    struct Sheet {
         var pos: [F3], nrm: [F3], uv: [SIMD2<Float>], flat: [F3], index: [Int32]
         var out: [Float], inside: [Float]
         /// How far it is to the next layer of cloth behind and in front.
         var room: [SIMD2<Float>]
         var cloth: PieceID?, fabric: Bool
+        /// A cuff: lining turned to the outside, lying over the wall.
+        var over = false, metal = false
+        var ring: Int?
+        /// Open borders, how far every point is from the outline, and how deep its seam sinks in.
+        var rim: [Edge] = [], far: [Float], dip: [Float]
+        /// Where the points are before a cord pulls the bag together.
+        var loose: [F3]
 
         init(_ p: MeshPart) {
             func f(_ v: V3) -> F3 { F3(Float(v.x), Float(v.y), Float(v.z)) }
             pos = p.positions.map(f); nrm = p.normals.map(f); flat = p.flat.map(f); uv = p.uv.map { SIMD2(Float($0.x), Float($0.y)) }; index = p.indices
             out = Array(repeating: 1, count: pos.count); inside = out; room = Array(repeating: SIMD2(60, 60), count: pos.count)
+            far = Array(repeating: 60, count: pos.count); dip = Array(repeating: 0, count: pos.count); loose = p.loose.map(f)
+            if case .cloth(_, .lining) = p.material { over = true }
+            metal = p.material == .metal
+            if p.ring > 0 && !metal { ring = p.ring }
             if case .cloth(let id, _) = p.material { cloth = id; fabric = true } else { cloth = nil; fabric = p.material == .zip }
             if fabric { weld() }
         }
 
         /// The middle of a round piece is one point, though the mesh counts it once for every slice. Left apart, the lining tears open there.
         private mutating func weld() {
-            struct Spot: Hashable { var p: SIMD3<Int32>, u: SIMD2<Int32> }
+            struct Spot: Hashable { var p: SIMD3<Int32>, u: SIMD2<Int32>, f: SIMD2<Int32> }
             var first: [Spot: Int32] = [:], same: [Int32] = [], twins = false
             first.reserveCapacity(pos.count); same.reserveCapacity(pos.count)
             for i in pos.indices {
-                let p: F3 = pos[i] * 64, u: SIMD2<Float> = uv[i] * 64
-                let spot = Spot(p: SIMD3(Int32(p.x.rounded()), Int32(p.y.rounded()), Int32(p.z.rounded())), u: SIMD2(Int32(u.x.rounded()), Int32(u.y.rounded())))
+                // two equal pieces can meet in the same spot of both: their places on the table tell them apart
+                let p: F3 = pos[i] * 64, u: SIMD2<Float> = uv[i] * 64, f: F3 = flat[i] * 8
+                let spot = Spot(p: SIMD3(Int32(p.x.rounded()), Int32(p.y.rounded()), Int32(p.z.rounded())), u: SIMD2(Int32(u.x.rounded()), Int32(u.y.rounded())), f: SIMD2(Int32(f.x.rounded()), Int32(f.y.rounded())))
                 if let k = first[spot] { same.append(k); twins = true } else { first[spot] = Int32(i); same.append(Int32(i)) }
             }
             guard twins else { return }
@@ -109,7 +171,8 @@ enum Relief {
         }
 
         /// Every triangle becomes four; the new points lie on the curve the normals describe.
-        mutating func split() {
+        mutating func split(_ bag: BagSolid) {
+            let tight = bag.pinch != nil && !loose.isEmpty
             var made: [UInt64: Int32] = [:], next: [Int32] = []
             made.reserveCapacity(index.count); next.reserveCapacity(index.count * 4)
             func middle(_ a: Int32, _ b: Int32) -> Int32 {
@@ -117,9 +180,18 @@ enum Relief {
                 if let k = made[key] { return k }
                 let i = Int(a), j = Int(b), k = Int32(pos.count), way: F3 = pos[j] - pos[i]
                 let bend: F3 = nrm[i] * dot(way, nrm[i]) - nrm[j] * dot(way, nrm[j])
-                pos.append((pos[i] + pos[j]) * 0.5 - bend * 0.125)
+                var at: F3 = (pos[i] + pos[j]) * 0.5 - bend * 0.125
+                if tight, let pinch = bag.pinch {
+                    // the folds at the cord are finer than the mesh was
+                    let l: F3 = (loose[i] + loose[j]) * 0.5, g = ClothSim.gather(V3(Double(l.x), Double(l.y), Double(l.z)), pinch, bag.size)
+                    let share: Float = min(1, max(0, (l.y / Float(bag.size.y) - 0.5) / 0.12))
+                    at += (F3(Float(g.x), Float(g.y), Float(g.z)) - at) * share
+                    loose.append(l)
+                }
+                pos.append(at)
                 nrm.append(unit(nrm[i] + nrm[j])); uv.append((uv[i] + uv[j]) * 0.5); flat.append((flat[i] + flat[j]) * 0.5)
                 out.append((out[i] + out[j]) * 0.5); inside.append((inside[i] + inside[j]) * 0.5); room.append(SIMD2(min(room[i].x, room[j].x), min(room[i].y, room[j].y)))
+                far.append(60); dip.append(0)
                 made[key] = k
                 return k
             }
@@ -128,13 +200,25 @@ enum Relief {
                 next += [a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]
             }
             index = next
+            rim = rim.flatMap { (e: Edge) -> [Edge] in
+                guard let m = made[Self.key(e.a, e.b)] else { return [] }
+                return [Edge(a: e.a, b: m, kind: e.kind), Edge(a: m, b: e.b, kind: e.kind)]
+            }
         }
 
-        mutating func crease(_ seams: Seams, _ size: Float, thin: Bool) {
+        /// A zip lies deeper than the cloth beside it.
+        mutating func deepen() {
+            let wide: Float = uv.map { abs($0.y) }.max() ?? 0
+            for i in pos.indices { out[i] *= 1 - 0.5 * exp(-(wide - abs(uv[i].y)) / 1.6) }
+        }
+
+        fileprivate mutating func crease(_ seams: Seams, _ size: Float, thin: Bool) {
+            let tight = !loose.isEmpty
             for i in pos.indices {
                 // the two layers lie on each other in the corners of a flat bag
-                if thin && seams.corner(uv[i]) < 15 { room[i].x = 0 }
+                if thin && seams.corner(uv[i]) < 15 { room[i].x = 0 } else if !thin && tight == false { room[i].x = max(room[i].x, 1) }
                 let (far, along, hem) = seams.near(uv[i]), p = pos[i]
+                self.far[i] = far
                 // a seam pulls the cloth in and leaves short folds that run away from it
                 let valley: Float = exp(-(far * far) / 14)
                 let rise: Float = min(1, far / 7)
@@ -145,21 +229,22 @@ enum Relief {
                 let line: Float = 1 - abs(noise(F3(p.x + p.y * 0.3, p.y * 0.17, p.z - p.y * 0.2) / (44 * size) + F3(7, 3, 11)) * 2)
                 let sharp: Float = max(0, line - 0.45) / 0.55
                 let place: Float = max(0, noise(p / (130 * size) + F3(19, 5, 2)) + 0.2)
-                let calm: Float = min(1, far / 26)
-                let wish: Float = (pucker + (dent - sharp * sharp * place * 4.5) * calm) * size - valley * (hem ? 0 : 1.2)
+                let calm: Float = min(1, min(far, seams.crest(uv[i])) / 26)
+                let wish: Float = (pucker + (dent - sharp * sharp * place * 4.5) * calm) * size * (over ? 0.3 : 1)
                 // never into the next layer
-                let move: Float = max(-room[i].x * 0.3, min(room[i].y * 0.3, wish))
-                pos[i] += nrm[i] * move
+                let move: Float = max(-room[i].x * 0.2, min(room[i].y * 0.2, wish)), sink: Float = hem ? 0 : min(1.2, room[i].x * 0.2) * valley
+                pos[i] += nrm[i] * (move - sink)
+                dip[i] = sink
                 if pos[i].y < 0 { pos[i].y = 0 }
-                let dark: Float = 1 - (hem ? 0.12 : 0.42) * exp(-far / 2.4) - max(0, -pucker) * 0.05 - sharp * sharp * place * calm * 0.2
+                let dark: Float = 1 - max(0, -pucker) * 0.05 - sharp * sharp * place * calm * 0.2
                 out[i] *= dark; inside[i] *= 1 - 0.3 * exp(-far / 2.4)
             }
         }
     }
 
     /// The sewn outline of a flat piece.
-    private struct Seams {
-        var a: [SIMD2<Float>] = [], way: [SIMD2<Float>] = [], long: [Float] = [], start: [Float] = [], hem: [Bool] = [], corners: [SIMD2<Float>] = []
+    fileprivate struct Seams {
+        var a: [SIMD2<Float>] = [], way: [SIMD2<Float>] = [], long: [Float] = [], start: [Float] = [], hem: [Bool] = [], corners: [SIMD2<Float>] = [], folds: [Float] = []
         init(_ p: CutPiece) {
             var run: Float = 0
             let n = p.stitch.count
@@ -167,14 +252,17 @@ enum Relief {
                 let a = p.stitch[(i + n - 1) % n], b = p.stitch[i], c = p.stitch[(i + 1) % n], from = (b - a).unit, to = (c - b).unit
                 if from.x * to.x + from.y * to.y < 0.5 { corners.append(SIMD2(Float(b.x), Float(b.y))) }
             }
+            if p.id == .panel || p.id == .back { folds = p.marks.filter { $0.kind == .fold && abs($0.a.y - $0.b.y) < 0.01 && $0.a.y > 0 }.map { Float($0.a.y) } }
             for i in p.stitch.indices {
                 let s = p.stitch[i], e = p.stitch[(i + 1) % p.stitch.count]
                 let from = SIMD2(Float(s.x), Float(s.y)), d: SIMD2<Float> = SIMD2(Float(e.x), Float(e.y)) - from, l: Float = (d * d).sum().squareRoot()
                 if l < 0.01 { continue }
-                if p.tags[i] != .fold { a.append(from); way.append(d / l); long.append(l); start.append(run); hem.append(p.tags[i] == .top) }
+                if p.tags[i] != .fold { a.append(from); way.append(d / l); long.append(l); start.append(run); hem.append(p.tags[i] == .top || p.tags[i] == .zip) }
                 run += l
             }
         }
+        /// The line where a cuff is turned down.
+        func crest(_ q: SIMD2<Float>) -> Float { folds.reduce(.infinity) { min($0, abs(q.y - $1)) } }
         func corner(_ q: SIMD2<Float>) -> Float {
             var best: Float = .infinity
             for c in corners { let g: SIMD2<Float> = q - c; best = min(best, (g * g).sum()) }

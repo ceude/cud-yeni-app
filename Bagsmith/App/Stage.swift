@@ -39,7 +39,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
 
     private let lock = NSLock()
     private let sewer = Sewer()
-    private let turn = SCNNode(), bag = SCNNode(), trims = SCNNode(), ground = SCNNode(), tapes = SCNNode()
+    private let turn = SCNNode(), bag = SCNNode(), ground = SCNNode(), tapes = SCNNode()
     private var nodes: [String: SCNNode] = [:], materials: [String: SCNMaterial] = [:]
     private var target: StageFrame?
     private var pos: [String: [SIMD3<Float>]] = [:], nrm: [String: [SIMD3<Float>]] = [:]
@@ -70,7 +70,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     override init() {
         super.init()
         scene.rootNode.addChildNode(turn)
-        turn.addChildNode(bag); turn.addChildNode(trims); turn.addChildNode(tapes); turn.addChildNode(ground)
+        turn.addChildNode(bag); turn.addChildNode(tapes); turn.addChildNode(ground)
         let c = SCNCamera()
         c.fieldOfView = 24; c.projectionDirection = .vertical; c.zNear = 0.5; c.zFar = 200
         camera.camera = c
@@ -286,7 +286,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         camera.eulerAngles = SCNVector3(-tilt, 0, 0)
 
         ground.opacity = CGFloat(max(0, 1 - flat * 3))
-        trims.opacity = CGFloat(max(0, 1 - flat * 6))
+        for p in f.parts where p.material == .metal { nodes[p.key]?.opacity = CGFloat(max(0, 1 - flat * 6)) }
 
         // glass: only the outside facing the viewer fades, the inside of the far walls stays
         let gapI: Float = insideGoal - inside
@@ -298,7 +298,6 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             nodes[p.key + "/sew"]?.opacity = CGFloat(1 - glass)
             for k in [p.key, p.key + "/in"] { nodes[k]?.castsShadow = glass < 0.4 }
         }
-        snap.opacity = CGFloat(1 - glass)
         if f.pocket != nil {
             let gapP: Float = 1 - pocketShown
             if gapP > 0.003 { moving = true; pocketShown += gapP * (1 - exp(-dt * 6)) } else { pocketShown = 1 }
@@ -345,7 +344,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             if !p.stitches.isEmpty { put(p.key + "/sew", threads(p.stitches, v, n)) }
             if case .cloth(_, .outer) = p.material {
                 var inside = v
-                for i in inside.indices { let back: SIMD3<Float> = n[i] * p.depth[i]; inside[i] = (v[i] - back) * k }
+                let still = open <= 0.0005
+                for i in inside.indices { let back: SIMD3<Float> = still && i < p.back.count ? p.back[i] : n[i] * -p.depth[i]; inside[i] = (v[i] + back) * k }
                 put(p.key + "/in", geometry(inside, n.map { (q: SIMD3<Float>) -> SIMD3<Float> in -q }, p, inside: true))
             }
         }
@@ -365,7 +365,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let wide: Float = f.ground.reach * 2 * k
         ground.scale = SCNVector3(wide, wide, 1)
         ground.position = SCNVector3(f.ground.middle.x * k, -0.015, f.ground.middle.y * k)
-        trim(f); layTapes(f)
+        layTapes(f)
     }
 
     /// A round block of pale stone, its edge softly broken. It goes on beyond the picture.
@@ -444,7 +444,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             let i = Int(s.tri.x), j = Int(s.tri.y), l = Int(s.tri.z)
             func at(_ w: SIMD3<Float>, _ x: [SIMD3<Float>]) -> SIMD3<Float> { let a: SIMD3<Float> = x[i] * w.x, b: SIMD3<Float> = x[j] * w.y, c: SIMD3<Float> = x[l] * w.z; return a + b + c }
             let up: SIMD3<Float> = simd_normalize(at(SIMD3<Float>(repeating: 1.0 / 3), n))
-            let lift: SIMD3<Float> = up * 0.7
+            let lift: SIMD3<Float> = up * 0.5
             let a: SIMD3<Float> = at(s.a, v) + lift, b: SIMD3<Float> = at(s.b, v) + lift
             let side: SIMD3<Float> = simd_normalize(simd_cross(up, b - a)) * 0.55
             let base = Int32(p.count)
@@ -461,10 +461,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         var idx = p.index, shade = inside ? p.inner : p.shade
         if inside {
             idx.removeAll(keepingCapacity: true)
-            // nobody sees the inside where the bag is as thin as its cloth, and there it could show through
             for i in stride(from: 0, to: p.index.count, by: 3) {
                 let a = p.index[i], b = p.index[i + 1], c = p.index[i + 2]
-                if max(p.depth[Int(a)], p.depth[Int(b)], p.depth[Int(c)]) > 0.9 { idx += [a, c, b] }
+                if max(p.depth[Int(a)], p.depth[Int(b)], p.depth[Int(c)]) > StageFrame.Part.least { idx += [a, c, b] }
             }
         }
         // cut pieces lie flat and in full light
@@ -479,29 +478,32 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         if target?.pocket != nil {
             keys.insert("pocket")
             cloth("pocket", lining); material("pocket").isDoubleSided = true
-            let m = material("pocket/sew"), light = lining.base.r * 0.3 + lining.base.g * 0.59 + lining.base.b * 0.11 > 0.7
-            m.diffuse.contents = (light ? Ink.mix(lining.base, Ink(0x7A6A50), 0.55) : Ink.mix(lining.base, Ink(0xFFFFFF), 0.72)).ui
-            m.roughness.contents = 0.7; m.isDoubleSided = true; m.multiply.contents = Looks.dim
+            thread("pocket", on: lining.base)
         }
         for p in target?.parts ?? [] {
             switch p.material {
             case .cloth(_, let c):
                 cloth(p.key, c == .lining ? lining : outer)
-                if !p.stitches.isEmpty {
-                    let m = material(p.key + "/sew"), light = outer.base.r * 0.3 + outer.base.g * 0.59 + outer.base.b * 0.11 > 0.7
-                    m.diffuse.contents = (light ? Ink.mix(outer.base, Ink(0x7A6A50), 0.55) : Ink.mix(outer.base, Ink(0xFFFFFF), 0.72)).ui
-                    m.roughness.contents = 0.7; m.isDoubleSided = true; m.multiply.contents = Looks.dim
-                }
-                material(p.key).isDoubleSided = true
+                if !p.stitches.isEmpty { thread(p.key, on: outer.base) }
+                material(p.key).isDoubleSided = c == .lining || !p.backed
                 if c == .outer { cloth(p.key + "/in", lined ? lining : outer, wrong: !lined) }
             case .zip: plain(p.key, Looks.zip(Ink.mix(outer.base, Ink(0x1E1C1A), 0.35)), mm: CGSize(width: 10, height: 10), rough: 0.75, shiftY: 0.5)
             case .strap:
+                if !p.stitches.isEmpty { thread(p.key, on: webbing ? Ink(0xE6DCC6) : outer.base) }
                 if webbing { plain(p.key, Looks.webbing, mm: CGSize(width: 8, height: 8), rough: 0.9) } else { cloth(p.key, outer) }
+            case .metal: materials[p.key] = Looks.brass
             case .cord: plain(p.key, Looks.cord, mm: CGSize(width: 10, height: 12), rough: 0.9)
             }
         }
         materials = materials.filter { k, _ in keys.contains(Self.part(k)) }
         for (k, n) in nodes { if let m = materials[k] { n.geometry?.materials = [m] } }
+    }
+
+    /// Thread that shows on this cloth.
+    private func thread(_ key: String, on c: Ink) {
+        let m = material(key + "/sew"), light: Bool = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.7
+        m.diffuse.contents = (light ? Ink.mix(c, Ink(0x7A6A50), 0.55) : Ink.mix(c, Ink(0xFFFFFF), 0.72)).ui
+        m.roughness.contents = 0.7; m.isDoubleSided = true; m.multiply.contents = Looks.dim
     }
 
     private func material(_ key: String) -> SCNMaterial {
@@ -532,41 +534,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         m.isDoubleSided = true
     }
 
-    // MARK: Hardware
-
-    private lazy var puller: SCNNode = {
-        let n = SCNNode(), slide = SCNNode(geometry: SCNBox(width: 0.10, height: 0.03, length: 0.09, chamferRadius: 0.015)), tag = SCNNode(geometry: SCNBox(width: 0.21, height: 0.013, length: 0.05, chamferRadius: 0.0065))
-        // lies on the zip, towards the middle
-        tag.position = SCNVector3(0.13, -0.002, 0); tag.eulerAngles.z = -0.06
-        for c in [slide, tag] { c.geometry?.materials = [Looks.brass]; n.addChildNode(c) }
-        return n
-    }()
-    private lazy var snap: SCNNode = {
-        let g = SCNCylinder(radius: 0.075, height: 0.025); g.materials = [Looks.brass]
-        return SCNNode(geometry: g)
-    }()
-
-    private func trim(_ f: StageFrame) {
-        let k = Self.k
-        func stand(_ n: SCNNode, _ at: SIMD3<Float>, _ up: SIMD3<Float>, _ along: SIMD3<Float>) {
-            let y = simd_normalize(up), z = simd_normalize(simd_cross(along, y)), x = simd_cross(y, z)
-            let place: SIMD3<Float> = at * k + y * 0.02
-            n.simdTransform = simd_float4x4(SIMD4<Float>(x, 0), SIMD4<Float>(y, 0), SIMD4<Float>(z, 0), SIMD4<Float>(place, 1))
-            if n.parent == nil { trims.addChildNode(n) }
-        }
-        if let p = f.pull { stand(puller, p.0, p.2, p.1) } else { puller.removeFromParentNode() }
-        if let b = f.button { stand(snap, b.0, b.1, SIMD3(1, 0, 0)) } else { snap.removeFromParentNode() }
-        let old = trims.childNodes.filter { $0.name == "knot" }
-        for (i, q) in f.knots.enumerated() {
-            let n = i < old.count ? old[i] : {
-                let g = SCNSphere(radius: 0.065); g.segmentCount = 20
-                let m = SCNMaterial(); m.lightingModel = .physicallyBased; m.diffuse.contents = UIColor(red: 0.93, green: 0.91, blue: 0.86, alpha: 1); m.roughness.contents = 0.9; m.multiply.contents = Looks.dim; g.materials = [m]
-                let n = SCNNode(geometry: g); n.name = "knot"; trims.addChildNode(n); return n
-            }()
-            n.simdPosition = q * k
-        }
-        for n in old.dropFirst(f.knots.count) { n.removeFromParentNode() }
-    }
+    // MARK: Tapes
 
     /// Real tapes laid along the bag, printed in true centimetres or inches.
     private func layTapes(_ f: StageFrame) {

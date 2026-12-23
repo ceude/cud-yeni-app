@@ -3,7 +3,7 @@ import Foundation
 /// One drawable part of the finished bag. `uv` is the position on the flat piece in millimetres, so a print on the
 /// fabric shows up at its true size and place.
 struct MeshPart {
-    enum Material: Hashable { case cloth(PieceID, Cloth), zip, strap, cord }
+    enum Material: Hashable { case cloth(PieceID, Cloth), zip, strap, cord, metal }
     var material: Material
     var positions: [V3] = []
     var normals: [V3] = []
@@ -11,14 +11,16 @@ struct MeshPart {
     /// The same points when the bag is unfolded into its pieces, laid out side by side facing the viewer.
     var flat: [V3] = []
     var indices: [Int32] = []
+    /// The same points before a cord pulls the bag together; empty without one.
+    var loose: [V3] = []
+    /// Rows of stitches on a strap, from and to on the flat piece.
+    var rows: [(V2, V2)] = []
+    /// Straps and cords are made of rings with this many points.
+    var ring = 0
 }
 
 struct BagMesh {
     var parts: [MeshPart]
-    /// Zip pull: where it sits, along the zip, and away from the bag.
-    var pull: (at: V3, along: V3, up: V3)?
-    var button: (at: V3, up: V3)?
-    var knots: [V3] = []
     var low: V3, high: V3
     /// Size of the unfolded layout, centred on (0, flatCentre).
     var flatSize = V2(0, 0)
@@ -57,7 +59,13 @@ enum ClothSim {
             let a = space[mv * nu + mu], b = space[mv * nu + mu + 1], c = space[(mv + 1) * nu + mu]
             let n = V3.cross(b - a, c - a)
             let ref = p.draped ? V3(a.x * 0.2, (a.y - centre.y) * 0.4, a.z) : a - centre
-            grids.append(Grid(ids: ids, flat: flat, nu: nu, nv: nv, flip: V3.dot(n, ref) < 0))
+            var flip = V3.dot(n, ref) < 0
+            if p.draped, case .flap = p.hang {
+                // seen from the front it lies as on paper, or turned half around
+                let e: V2 = flat[mv * nu + mu + 1] - flat[mv * nu + mu], f: V2 = flat[(mv + 1) * nu + mu] - flat[mv * nu + mu]
+                flip = e.x * f.y - e.y * f.x > 0
+            }
+            grids.append(Grid(ids: ids, flat: flat, nu: nu, nv: nv, flip: flip))
         }
 
         // springs
@@ -130,15 +138,22 @@ enum ClothSim {
         }
 
         // things on top follow the cloth below them
-        let bodyIDs = (0..<n).filter { free[$0] }
-        func moved(_ p: V3) -> V3 {
-            var near = Double.infinity, d = V3(0, 0, 0)
-            for i in bodyIDs { let q = start[i] - p, l = V3.dot(q, q); if l < near { near = l; d = pos[i] - start[i] } }
-            return p + d
+        var borders: [(Int, Int)] = []
+        for (g, p) in zip(grids, solid.patches) where !p.draped {
+            for u in 0..<(g.nu - 1) { for v in [0, g.nv - 1] { borders.append((g.ids[v * g.nu + u], g.ids[v * g.nu + u + 1])) } }
+            for v in 0..<(g.nv - 1) { for u in [0, g.nu - 1] { borders.append((g.ids[v * g.nu + u], g.ids[(v + 1) * g.nu + u])) } }
         }
-        for i in 0..<n where !free[i] { pos[i] = moved(start[i]) }
-        for (g, p) in zip(grids, solid.patches) where p.draped { smooth(&pos, g.ids, g.nu, g.nv) }
+        let drape = Drape(pos: pos, start: start, tris: tris, edges: borders)
+        for (i, p) in solid.patches.enumerated() where p.draped {
+            let g = grids[i], laid: [V3]
+            switch p.hang {
+            case .flap: laid = drape.flap(flat: g.flat, space: g.ids.map { start[$0] }, nu: g.nu)
+            case .cuff(let back): laid = drape.cuff(flat: g.flat, nu: g.nu, wall: grids[i - back].ids)
+            }
+            for (k, id) in g.ids.enumerated() { pos[id] = laid[k] }
+        }
 
+        let loose = pos
         if let pinch = solid.pinch { for i in 0..<n { pos[i] = gather(pos[i], pinch, solid.size) } }
 
         // shared normals so seams read as bent cloth, with a hint of the crease
@@ -165,6 +180,7 @@ enum ClothSim {
             }
             for i in g.ids.indices {
                 part.positions.append(pos[g.ids[i]])
+                if solid.pinch != nil { part.loose.append(loose[g.ids[i]]) }
                 part.normals.append((shared[g.ids[i]].unit * 0.7 + own[i].unit * 0.3).unit)
                 part.uv.append(g.flat[i])
                 part.flat.append(table.place(p, g.flat[i]))
@@ -173,18 +189,17 @@ enum ClothSim {
         }
 
         var out = BagMesh(parts: order.map { parts[$0]! }, low: V3(0, 0, 0), high: V3(0, 0, 0), strain: worst)
-        for s in solid.straps { out.parts.append(strap(s, moved(s.a), moved(s.b))) }
-        if let pinch = solid.pinch { cords(solid, pinch, &out) }
-        table.layStrips(&out)
+        let trims = Trims(bag: Drape(pos: pos, start: start, tris: tris, edges: borders), tris: tris, loose: loose)
+        var brass: [MeshPart] = []
+        for s in solid.straps { for p in trims.strap(s) { if p.material == .metal { brass.append(p) } else { out.parts.append(p) } } }
+        if let pinch = solid.pinch { out.parts += trims.cords(solid, pinch) }
         if let gz = zip(grids, solid.patches).filter({ $0.1.surface == .zip }).max(by: { $0.0.nu < $1.0.nu })?.0 {
-            let j = 1 * gz.nu + max(1, gz.nu / 7), at = pos[gz.ids[j]]
-            out.pull = (at, (pos[gz.ids[j + 1]] - at).unit, shared[gz.ids[j]].unit)
+            // near one end, the pull towards the middle
+            let j = 1 * gz.nu + max(1, gz.nu / 7), at = pos[gz.ids[j]], up = shared[gz.ids[j]].unit, way = pos[gz.ids[j + 1]] - pos[gz.ids[j - 1]]
+            brass.append(Trims.slider(at, along: (way - up * V3.dot(way, up)).unit, up: up))
         }
-        if let b = solid.button {
-            var near = Double.infinity, at = b, up = V3(0, 0, 1)
-            for (g, p) in zip(grids, solid.patches) where p.draped { for i in g.ids { let q = start[i] - b, l = V3.dot(q, q); if l < near { near = l; at = pos[i]; up = shared[i].unit } } }
-            out.button = (at, up)
-        }
+        if !brass.isEmpty { out.parts.append(Trims.merge(brass)) }
+        table.layStrips(&out)
         let all = out.parts.flatMap(\.positions)
         out.low = V3(all.map(\.x).min()!, all.map(\.y).min()!, all.map(\.z).min()!)
         out.high = V3(all.map(\.x).max()!, all.map(\.y).max()!, all.map(\.z).max()!)
@@ -198,20 +213,8 @@ enum ClothSim {
         } }
     }
 
-    private static func smooth(_ pos: inout [V3], _ ids: [Int], _ nu: Int, _ nv: Int) {
-        for _ in 0..<2 {
-            let old = ids.map { pos[$0] }
-            for v in 0..<nv { for u in 0..<nu {
-                var s = V3(0, 0, 0), c = 0.0
-                for (du, dv) in [(1, 0), (-1, 0), (0, 1), (0, -1)] where (0..<nu).contains(u + du) && (0..<nv).contains(v + dv) {
-                    if (u == 0 || u == nu - 1) && du != 0 { continue }
-                    if (v == 0 || v == nv - 1) && dv != 0 { continue }
-                    s = s + old[(v + dv) * nu + u + du]; c += 1
-                }
-                if c > 0 { pos[ids[v * nu + u]] = V3.lerp(old[v * nu + u], s * (1 / c), 0.35) }
-            } }
-        }
-    }
+    /// How wide the opening stays, from the middle.
+    static func neck(_ size: V3) -> Double { min(size.x, max(size.z, size.x * 0.25)) * 0.32 }
 
     /// Pulls the top of the bag together at the cord, with folds running down from it.
     static func gather(_ p: V3, _ k: Pinch, _ size: V3) -> V3 {
@@ -221,114 +224,17 @@ enum ClothSim {
         let t: Double
         if p.y <= k.y { let q = (p.y - from) / (k.y - from); t = q * q * (3 - 2 * q) } else { t = 1 - 0.32 * min(1, (p.y - k.y) / max(1, top - k.y)) }
         let scale = 1 - k.amount * t
-        let ang = atan2(p.z / max(size.z, 1), p.x / size.x)
-        let neck = min(size.x, max(size.z, size.x * 0.25)) * 0.32
-        let ripple = 1 + 0.17 * t * sin(ang * 15) + 0.05 * t * sin(ang * 7 + 1)
+        // folds are equally wide all the way round: counted along the edge, from one side seam to the other
+        let w = size.x, d = max(size.z, 1), around: Double
+        let far = max(abs(p.x) / w, abs(p.z) / d, 1e-6) * 2, x0 = p.x / far, z0 = p.z / far
+        if abs(p.x) / w > abs(p.z) / d { around = p.x > 0 ? z0 : d + w - z0 } else { around = p.z > 0 ? (d + w) / 2 - x0 : 1.5 * (d + w) + x0 }
+        let ang = around / (w + d) * .pi
+        let neck = Self.neck(size)
+        let ripple = 1 + 0.15 * t * sin(ang * 13) + 0.05 * t * sin(ang * 6 + 1)
         // the opening becomes round as it closes
         let tx = cos(atan2(p.z, p.x)) * neck, tz = sin(atan2(p.z, p.x)) * neck
         let x = p.x * scale + (tx - p.x * scale) * t * 0.55, z = p.z * scale + (tz - p.z * scale) * t * 0.55
         return V3(x * ripple, p.y - t * size.y * 0.035, z * ripple)
-    }
-
-    // MARK: Straps and cords
-
-    private static func arch(_ s: StrapSpec, _ a: V3, _ b: V3) -> [V3] {
-        let mid = (a + b) * 0.5, half = (b - a) * 0.5
-        let lean = (V3(0, 1, 0) + s.out.unit * (s.style == .planar ? 0.22 : 0)).unit
-        func curve(_ h: Double) -> [V3] {
-            (0...40).map { i in
-                let t = Double(i) / 40 * .pi, c = cos(t), si = sin(t)
-                let cx = c < 0 ? -pow(-c, 0.8) : pow(c, 0.8)
-                return mid - half * cx + lean * (h * pow(max(0, si), 0.8))
-            }
-        }
-        func len(_ p: [V3]) -> Double { zip(p, p.dropFirst()).reduce(0) { $0 + ($1.1 - $1.0).length } }
-        var lo = 1.0, hi = s.length
-        for _ in 0..<24 { let m = (lo + hi) / 2; if len(curve(m)) < s.length { lo = m } else { hi = m } }
-        return curve(lo)
-    }
-
-    private static func strap(_ s: StrapSpec, _ a: V3, _ b: V3) -> MeshPart {
-        let path = arch(s, a, b), thick = 3.0
-        var part = MeshPart(material: .strap)
-        var run = 0.0
-        var rings: [[V3]] = [], lens: [Double] = []
-        for i in path.indices {
-            if i > 0 { run += (path[i] - path[i - 1]).length }
-            let t = (path[min(i + 1, path.count - 1)] - path[max(i - 1, 0)]).unit
-            let across: V3, face: V3
-            if s.style == .planar { face = V3.cross(t, V3.cross(s.out.unit + V3(0, -0.22, 0), t)).unit; across = V3.cross(t, face).unit } else { across = V3(0, 0, 1); face = V3.cross(across, t).unit }
-            let w = across * (s.width / 2), h = face * (thick / 2)
-            rings.append([path[i] - w + h, path[i] + w + h, path[i] + w - h, path[i] - w - h]); lens.append(run)
-        }
-        // four faces, each with its own flat normals
-        for f in 0..<4 {
-            let base = Int32(part.positions.count)
-            for i in rings.indices {
-                let p = rings[i][f], q = rings[i][(f + 1) % 4], c = path[i], n = ((p + q) * 0.5 - c).unit
-                let wide = f % 2 == 0
-                part.positions += [p, q]; part.normals += [n, n]
-                part.uv += [V2(lens[i], wide ? 0 : 1), V2(lens[i], wide ? s.width : 3)]
-            }
-            for i in 0..<(rings.count - 1) {
-                let a = base + Int32(i * 2), b = a + 1, c = a + 2, d = a + 3
-                let n = V3.cross(part.positions[Int(b)] - part.positions[Int(a)], part.positions[Int(c)] - part.positions[Int(a)])
-                if V3.dot(n, part.normals[Int(a)]) > 0 { part.indices += [a, b, c, b, d, c] } else { part.indices += [a, c, b, b, c, d] }
-            }
-        }
-        return part
-    }
-
-    private static func tube(_ path: [V3], _ r: Double) -> MeshPart {
-        var part = MeshPart(material: .cord)
-        let sides = 8
-        var run = 0.0
-        var before: V3?
-        for i in path.indices {
-            if i > 0 { run += (path[i] - path[i - 1]).length }
-            let t = (path[min(i + 1, path.count - 1)] - path[max(i - 1, 0)]).unit
-            // carried along the cord, so it never twists
-            let u: V3 = before.map { ($0 - t * V3.dot($0, t)).unit } ?? V3.cross(t, abs(t.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0)).unit
-            let w = V3.cross(t, u)
-            before = u
-            for j in 0...sides {
-                let a = Double(j) / Double(sides) * 2 * .pi, n = u * cos(a) + w * sin(a)
-                part.positions.append(path[i] + n * r); part.normals.append(n); part.uv.append(V2(run, Double(j) / Double(sides) * 12))
-            }
-        }
-        let m = Int32(sides + 1)
-        for i in 0..<Int32(path.count - 1) { for j in 0..<Int32(sides) {
-            let a = i * m + j, b = a + 1, c = a + m, d = c + 1
-            part.indices += [a, c, b, b, c, d]
-        } }
-        return part
-    }
-
-    private static func bezier(_ a: V3, _ b: V3, _ c: V3, _ d: V3) -> [V3] {
-        (0...26).map { i in
-            let t = Double(i) / 26, m = 1 - t
-            return a * (m * m * m) + b * (3 * m * m * t) + c * (3 * m * t * t) + d * (t * t * t)
-        }
-    }
-
-    private static func cords(_ s: BagSolid, _ k: Pinch, _ out: inout BagMesh) {
-        let y = k.y - s.size.y * 0.035
-        let edge = gather(V3(s.size.x / 2, k.y, 0), k, s.size).x
-        for side in [1.0, -1.0] {
-            let from = V3(side * (edge - 4), y, 0)
-            if s.backpack {
-                let end = V3(side * s.size.x * 0.47, 34, -4), drop = s.size.y
-                out.parts.append(tube(bezier(from, V3(side * (s.size.x * 0.62), y + 8, -30), V3(side * s.size.x * 0.72, drop * 0.45, -60), end), 3.2))
-                out.knots.append(end)
-            } else {
-                let reach = s.size.x * 0.2 + 18, drop = min(s.size.y * 0.42, 120)
-                for (n, q) in [(1.0, 0.0), (0.82, 9.0)] {
-                    let end = V3(side * (edge + reach * n), y - drop * n, 10 + q * 1.6)
-                    out.parts.append(tube(bezier(from, V3(side * (edge + reach * 0.8), y + 14, 4 + q), V3(side * (edge + reach * n), y - drop * 0.35, 8 + q), end), 2.4))
-                    out.knots.append(end)
-                }
-            }
-        }
     }
 }
 
@@ -374,6 +280,7 @@ private struct Table {
         for i in m.parts.indices {
             switch m.parts[i].material {
             case .cloth: continue
+            case .metal: m.parts[i].flat = m.parts[i].positions
             case .zip, .strap, .cord:
                 let b = Box2(m.parts[i].uv), k = min(1, size.x / max(b.w, 1))
                 m.parts[i].flat = m.parts[i].uv.map { V3(($0.x - b.minX - b.w / 2) * k, y - ($0.y - b.minY), 1) }

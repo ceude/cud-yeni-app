@@ -259,7 +259,11 @@ private struct TabLine: View {
 }
 
 /// How far the pages have been pulled, counted in pages.
-@MainActor @Observable final class PageFlow { var at: CGFloat = 0 }
+@MainActor @Observable final class PageFlow {
+    var at: CGFloat = 0
+    /// The page was changed by pulling, so the line is already on its way.
+    @ObservationIgnored var byHand = false
+}
 
 private struct Pulled: PreferenceKey {
     static let defaultValue: CGFloat = 0
@@ -290,14 +294,39 @@ struct Pager<T: Hashable, Page: View>: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: Binding(get: { Optional(value) }, set: { pulled($0) }))
             .coordinateSpace(.named("pager"))
-            .onPreferenceChange(Pulled.self) { p in MainActor.assumeIsolated { flow.at = p } }
+            .modifier(Follow(flow: flow))
+        }
+        .onChange(of: value, initial: true) { old, now in
+            // the line may not wait for the pages: opened on a later page, there is nothing to scroll
+            guard let i = items.firstIndex(of: now) else { return }
+            if flow.byHand { flow.byHand = false } else if old == now { flow.at = CGFloat(i) } else { withAnimation(Theme.spring) { flow.at = CGFloat(i) } }
         }
     }
 
     private func pulled(_ to: T?) {
         guard let to, to != value else { return }
         Haptic.tick()
+        flow.byHand = true
         withAnimation(Theme.snappy) { value = to }
+    }
+}
+
+/// Tells the line under the words where the pages are.
+private struct Follow: ViewModifier {
+    var flow: PageFlow
+    func body(content: Content) -> some View {
+        #if compiler(>=6.0)
+        if #available(iOS 18.0, *) {
+            content.onScrollGeometryChange(for: CGFloat.self) { g in
+                g.containerSize.width > 1 ? (g.contentOffset.x + g.contentInsets.leading) / g.containerSize.width : 0
+            } action: { _, now in flow.at = now }
+        } else { older(content) }
+        #else
+        older(content)
+        #endif
+    }
+    private func older(_ content: Content) -> some View {
+        content.onPreferenceChange(Pulled.self) { p in MainActor.assumeIsolated { flow.at = p } }
     }
 }
 

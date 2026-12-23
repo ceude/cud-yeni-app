@@ -9,6 +9,9 @@ struct Patch {
     var map: (Double, Double) -> (V2, V3)
     /// Lies on top of the bag (flap, turned-down cuff): follows the cloth underneath instead of being simulated.
     var draped = false
+    enum Hang { case flap, cuff(Int) }
+    /// How a draped part hangs: over the opening, or folded down over the wall that many patches before it.
+    var hang = Hang.flap
     /// Starts from a guessed shape, so only the simulated result is true to the flat size.
     var guessed = false
     /// Which of several equal pieces this belongs to (front 0, back 1).
@@ -33,6 +36,12 @@ struct StrapSpec {
     var out: V3
     var length: Double, width: Double
     var style: Style
+    /// Between the layers of the top seam, under the hem on the inside, or sewn on the cloth: its place for a distance across and a distance up from the end.
+    enum Seat { case between, hem(Double), cloth((V3, Double, Double) -> V3) }
+    var seat = Seat.between
+    /// Hangs in two rings on tabs instead, with a slider.
+    var rings = false
+    var webbing = false
 }
 
 /// A drawstring pulled tight at height `y`; `amount` is how much of the width disappears.
@@ -41,11 +50,11 @@ struct Pinch { var y: Double; var amount: Double }
 struct BagSolid {
     var patches: [Patch]
     var straps: [StrapSpec] = []
+    /// Where the squares that hold the straps come through to the outside, as the middle of the strap at the top edge.
+    var squares: [(piece: PieceID, at: V2)] = []
     var pinch: Pinch?
     var pressure = 1.0
     var backpack = false
-    /// Flap button: where it sits before the cloth settles.
-    var button: V3?
     var openTop = false
     var size: V3
 }
@@ -82,7 +91,9 @@ enum Solids {
                 quad(L, nc, nq, [V2(0, y0), V2(c, y0), V2(c, 0), V2(0, 0)], [V3(-hw, t, 0), V3(-hw, t, hc), V3(-hw, b, hc), V3(-hw, b, 0)]),
                 quad(L, nc, nq, [V2(c + w, y0), V2(2 * c + w, y0), V2(2 * c + w, 0), V2(c + w, 0)], [V3(hw, t, hc), V3(hw, t, 0), V3(hw, b, 0), V3(hw, b, hc)]),
             ]
-            for i in cuffs.indices { cuffs[i].draped = true }
+            // around the edge in small steps, then down
+            let round = [0, 1.5, 3, 4.5, 6, 7.5].map { $0 / cuff }, rows = round + Patch.steps(nq).filter { $0 > round.last! + 3 / cuff }
+            for i in cuffs.indices { cuffs[i].draped = true; cuffs[i].hang = .cuff(4); cuffs[i].vs = rows }
             half += cuffs
         }
         return BagSolid(patches: half + half.map(\.turned), openTop: true, size: V3(w, h, d))
@@ -158,6 +169,14 @@ enum Solids {
         return BagSolid(patches: half + half.map(\.turned) + zips, pressure: 1.2, size: V3(w, h, d))
     }
 
+    /// Short steps along a flap, and around its rounded corners the very points of the pattern.
+    private static func flapRows(_ long: Double, _ r: Double) -> [Double] {
+        let plain = max(1, div(long - r, 7))
+        var out: [Double] = (0...plain).map { (i: Int) -> Double in Double(i) / Double(plain) * (long - r) / long }
+        for i in 1...10 { let a: Double = Double(i) / 10 * Double.pi / 2; out.append((long - r + r * sin(a)) / long) }
+        return out
+    }
+
     // MARK: Sleeve
 
     static func sleeve(w: Double, h: Double, t: Double, flap f: Double, r: Double) -> BagSolid {
@@ -166,17 +185,15 @@ enum Solids {
         var front = Patch(surface: .cloth(.front, .outer), us: Patch.steps(nu), vs: Patch.steps(nv), map: { u, v in (V2(u * w, v * h), V3((u - 0.5) * w, h * (1 - v), depth(u, v))) })
         var back = Patch(surface: .cloth(.back, .outer), us: Patch.steps(nu), vs: Patch.steps(nv), map: { u, v in (V2(u * w, f + v * h), V3((0.5 - u) * w, h * (1 - v), -depth(u, v))) })
         front.guessed = true; back.guessed = true
-        let over = 2 * bulge
-        var lid = Patch(surface: .cloth(.back, .outer), us: Patch.steps(nu), vs: Patch.steps(max(10, div(f, k * 0.7))), map: { u, v in
-            let y = f * (1 - v), inset = y < r ? r - (r * r - (r - y) * (r - y)).squareRoot() : 0
-            let x = inset + u * (w - 2 * inset), q = x / w, s = f - y
-            let dz = depth(q, 0)
-            if s < over { let a = s / over; return (V2(x, y), V3(w / 2 - x, h + 3 * sin(a * .pi) + 1, -dz + (2 * dz + 3) * a)) }
-            let down = s - over
-            return (V2(x, y), V3(w / 2 - x, h - down, depth(q, min(1, down / h)) + 3.5))
+        // across the opening in short steps, then down the front; the rounded corners keep the points of the pattern
+        let rows = flapRows(f, r)
+        var lid = Patch(surface: .cloth(.back, .outer), us: Patch.steps(nu), vs: rows, map: { u, v in
+            let y = f * (1 - v), inset = y < r ? r - max(0, r * r - (r - y) * (r - y)).squareRoot() : 0
+            let x = inset + u * (w - 2 * inset)
+            return (V2(x, y), V3(w / 2 - x, h, -depth(x / w, 0)))
         })
         lid.draped = true
-        return BagSolid(patches: [front, back, lid], pressure: 0.35, button: V3(0, h - (f - 20 - over), bulge + 5), openTop: true, size: V3(w, h, bulge * 2))
+        return BagSolid(patches: [front, back, lid], pressure: 0.35, openTop: true, size: V3(w, h, bulge * 2))
     }
 
     // MARK: Gusseted bag with flap
@@ -205,20 +222,14 @@ enum Solids {
         let right = Patch(surface: G, us: samples, vs: Patch.steps(nd), map: { u, v in let l = edge(u * run); return (V2(total - u * run, v * d), V3(w / 2 - l.x, h - l.y, c - v * d)) })
         let bottom = Patch(surface: G, us: Patch.steps(nb), vs: Patch.steps(nd), map: { u, v in (V2(run + u * (w - 2 * r), v * d), V3(r - w / 2 + u * (w - 2 * r), 0, c - v * d)) })
         let len = f + d
-        var lid = Patch(surface: .cloth(.flap, .outer), us: Patch.steps(div(fw, k)), vs: Patch.steps(max(14, div(len, k * 0.6))), map: { u, v in
-            let y = v * len, from = len - y, inset = from < fr ? fr - (fr * fr - (fr - from) * (fr - from)).squareRoot() : 0
+        let rows = flapRows(len, fr)
+        var lid = Patch(surface: .cloth(.flap, .outer), us: Patch.steps(div(fw, k)), vs: rows, map: { u, v in
+            let y = v * len, from = len - y, inset = from < fr ? fr - max(0, fr * fr - (fr - from) * (fr - from)).squareRoot() : 0
             let x = inset + u * (fw - 2 * inset)
-            // over the top of the bag, then down the front, with a soft bend in between
-            let bend = min(10, d * 0.3), o = 4.0
-            var p = V3(x - fw / 2, h + o, -c + y)
-            if y > d + bend { p = V3(p.x, h - (y - d), c + o) } else if y > d - bend {
-                let a = (y - d + bend) / (2 * bend) * .pi / 2
-                p = V3(p.x, h + o - bend * (1 - cos(a)) - 0.0, c + o - bend + bend * sin(a))
-            }
-            return (V2(x, y), p)
+            return (V2(x, y), V3(x - fw / 2, h, -c))
         })
         lid.draped = true
-        return BagSolid(patches: [front, front.turned, left, bottom, right, lid], pressure: 1.0, button: V3(0, h - f + 25, c + 6), openTop: true, size: V3(w, h, d))
+        return BagSolid(patches: [front, front.turned, left, bottom, right, lid], pressure: 1.0, openTop: true, size: V3(w, h, d))
     }
 
     // MARK: Round bags

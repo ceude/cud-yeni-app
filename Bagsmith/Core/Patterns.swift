@@ -117,8 +117,9 @@ enum Drafter {
             steps.append(SewStep(key: "strapCross", show: [.strap], sew: [.short]))
         }
         var solid = Solids.openBox(w: s.w, h: s.h, d: s.d)
+        if !s.lined { solid.squares = [-half, half].map { (.panel, V2((s.w + s.d) / 2 + $0, 0)) } }
         for z in [1.0, -1.0] {
-            solid.straps.append(StrapSpec(a: V3(-half, s.h, z * s.d / 2), b: V3(half, s.h, z * s.d / 2), out: V3(0, 0, z), length: s.extra, width: sw, style: .planar))
+            solid.straps.append(StrapSpec(a: V3(-half, s.h, z * s.d / 2), b: V3(half, s.h, z * s.d / 2), out: V3(0, 0, z), length: s.extra, width: sw, style: .planar, seat: s.lined ? .between : .hem(29), webbing: s.webbing))
         }
         return BagPattern(spec: s, pieces: pieces, notions: [], steps: steps, solid: solid,
                           litres: s.d < 1 ? flatLitres(s.w, s.h) : s.w * s.h * s.d / 1_000_000)
@@ -277,7 +278,7 @@ enum Drafter {
                      SewStep(key: "turnClose", args: [.len(3)], show: [.panel], cloth: .lining, sew: [.curve]),
                      SewStep(key: "strapLong", args: [.len(25)], show: [.strap], sew: [.long, .short])]
         var solid = Solids.gusseted(w: w, h: h, d: s.d, r: r, flap: f, flapW: fw, flapR: fr)
-        solid.straps = [StrapSpec(a: V3(-w / 2, h - 4, 0), b: V3(w / 2, h - 4, 0), out: V3(0, 0, 1), length: max(w, h) * 3.0, width: 25, style: .sling)]
+        solid.straps = [StrapSpec(a: V3(-w / 2, h - 4, 0), b: V3(w / 2, h - 4, 0), out: V3(0, 0, 1), length: max(w, h) * 3.0, width: 25, style: .sling, rings: true, webbing: s.webbing)]
         return BagPattern(spec: s, pieces: [panel, gusset, flap, strap, tab],
                           notions: [Notion(kind: .batting), Notion(kind: .closure), Notion(kind: .rings, count: 2, length: 25), Notion(kind: .slider, length: 25)],
                           steps: steps, solid: solid, litres: (w * h - (4 - .pi) * r * r / 2) * s.d / 1_000_000)
@@ -314,7 +315,8 @@ enum Drafter {
             steps += [SewStep(key: "neaten"), SewStep(key: "hemTop", show: [.side], sew: [.top]), SewStep(key: "strapCross", show: [.strap], sew: [.short])]
         }
         var solid = Solids.cylinder(d: d, h: s.h, halves: halves)
-        solid.straps = [StrapSpec(a: V3(-d / 2, s.h, 0), b: V3(d / 2, s.h, 0), out: V3(0, 0, 1), length: s.extra, width: sw, style: .sling)]
+        if !s.lined { solid.squares = (halves == 1 ? [0, len / 2, len] : [0, len]).map { (.side, V2($0, 0)) } }
+        solid.straps = [StrapSpec(a: V3(-d / 2, s.h, 0), b: V3(d / 2, s.h, 0), out: V3(0, 0, 1), length: s.extra, width: sw, style: .sling, seat: s.lined ? .between : .hem(29), webbing: s.webbing)]
         return BagPattern(spec: s, pieces: pieces, notions: [], steps: steps, solid: solid, litres: .pi * d * d / 4 * s.h / 1_000_000)
     }
 
@@ -368,8 +370,9 @@ enum Drafter {
         var solid = Solids.barrel(w: w, d: d, zip: zipGap)
         let ang = Double.pi * 0.3
         for z in [1.0, -1.0] {
-            let y = r + r * cos(ang), zz = z * r * sin(ang)
-            solid.straps.append(StrapSpec(a: V3(-grip, y, zz), b: V3(grip, y, zz), out: V3(0, 0.35, z), length: s.extra, width: sw, style: .planar))
+            // 2 cm lie on the body, from the cross upwards
+            func place(_ p: V3, _ x: Double, _ up: Double) -> V3 { let a = ang - (up + 22) / r; return V3(p.x + x, r + r * cos(a), z * r * sin(a)) }
+            solid.straps.append(StrapSpec(a: V3(-grip, 0, 0), b: V3(grip, 0, 0), out: V3(0, 0, z), length: s.extra, width: sw, style: .planar, seat: .cloth(place), webbing: s.webbing))
         }
         return BagPattern(spec: s, pieces: pieces, notions: notions, steps: steps, solid: solid, litres: .pi * r * r * w / 1_000_000)
     }

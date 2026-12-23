@@ -87,17 +87,23 @@ if args.count > 3, args[1] == "film" {
 
 // `bagtool look <dir>` writes every bag as the app shows it: finer cloth, shade, stitches and the shade on the table.
 if args.count > 1, args[1] == "look" {
-    for info in Catalog.all {
-        let t = Date(), f = StageFrame.make(info.base), took = -t.timeIntervalSinceNow * 1000, q = Date()
-        _ = StageFrame.make(info.base, quick: true)
+    for info in Catalog.all where args.count < 4 || args[3...].contains(info.id.rawValue) {
+        var spec = info.base
+        // UNLINED=1 and SIZE=min, max or "w,h,d,extra" as for the films
+        if ProcessInfo.processInfo.environment["UNLINED"] != nil { spec.lined = false; spec.pocket = false }
+        if let z = ProcessInfo.processInfo.environment["SIZE"] {
+            for (i, d) in info.dims.enumerated() { spec[d.field] = z == "min" ? d.min : (z == "max" ? d.max : Double(z.split(separator: ",")[i])!) }
+            spec = Limits.valid(spec)
+        }
+        let t = Date(), f = StageFrame.make(spec), took = -t.timeIntervalSinceNow * 1000, q = Date()
+        _ = StageFrame.make(spec, quick: true)
         print(info.id.rawValue, "verts", f.parts.reduce(0) { $0 + $1.pos.count }, String(format: "%.0f ms, quick %.0f ms", took, -q.timeIntervalSinceNow * 1000))
+        let open = ProcessInfo.processInfo.environment["FLAT"] != nil
         func flat(_ a: [SIMD3<Float>]) -> [Double] { a.flatMap { [Double($0.x), Double($0.y), Double($0.z)] } }
         let parts = f.parts.map { (p: StageFrame.Part) -> [String: Any] in
-            ["m": "\(p.material)", "p": flat(p.pos), "n": flat(p.nrm), "uv": p.uv.flatMap { [Double($0.x), Double($0.y)] }, "i": p.index.map { Int($0) }, "s": p.shade.map { Double($0.x) }, "in": p.inner.map { Double($0.x) }, "d": p.depth.map { Double($0) },
+            ["m": "\(p.material)", "b": p.backed, "bk": flat(p.back), "p": flat(open ? p.flat : p.pos), "n": flat(open ? p.pos.map { _ in SIMD3(0, 0, 1) } : p.nrm), "uv": p.uv.flatMap { [Double($0.x), Double($0.y)] }, "i": p.index.map { Int($0) }, "s": p.shade.map { Double($0.x) }, "in": p.inner.map { Double($0.x) }, "d": p.depth.map { Double($0) },
              "t": p.stitches.flatMap { [Double($0.tri.x), Double($0.tri.y), Double($0.tri.z), Double($0.a.x), Double($0.a.y), Double($0.a.z), Double($0.b.x), Double($0.b.y), Double($0.b.z)] }] }
-        var o: [String: Any] = ["low": flat([f.low]), "high": flat([f.high]), "parts": parts, "ground": f.ground.dark.map { Int($0) }, "reach": Double(f.ground.reach), "mid": [Double(f.ground.middle.x), Double(f.ground.middle.y)]]
-        if let p = f.pull { o["pull"] = flat([p.0, p.1, p.2]) }
-        if let b = f.button { o["button"] = flat([b.0, b.1]) }
+        let o: [String: Any] = ["low": flat([f.low]), "high": flat([f.high]), "parts": parts, "ground": f.ground.dark.map { Int($0) }, "reach": Double(f.ground.reach), "mid": [Double(f.ground.middle.x), Double(f.ground.middle.y)]]
         write(info.id.rawValue + ".json", o)
     }
 }
