@@ -11,7 +11,7 @@ concurrency: { group: testflight, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   upload:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -42,14 +42,14 @@ jobs:
           openssl pkey -in "$RUNNER_TEMP/key.p8" -noout 2> /dev/null || { echo "::error::ASC_KEY_P8 is incomplete or damaged"; exit 1; }
       - name: Archive
         run: |
-          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          X=$(ls -d /Applications/Xcode_27*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
           # unsigned here: the export below signs for distribution, so no registered device is needed
           xcodebuild archive -project Bagsmith.xcodeproj -scheme Bagsmith -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Bagsmith.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} > a.log 2>&1 \
             || { grep -E "error:" a.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
           P="$RUNNER_TEMP/Bagsmith.xcarchive/Products/Applications/Bagsmith.app/Info.plist"
-          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion ITSAppUsesNonExemptEncryption; do
+          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTSDKName ITSAppUsesNonExemptEncryption; do
             echo "::notice::$k $(/usr/libexec/PlistBuddy -c "Print $k" "$P")"; done
       - name: Upload
         if: github.event_name == 'workflow_dispatch'
