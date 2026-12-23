@@ -33,3 +33,19 @@ The tote bag is free, printing included. One payment unlocks everything else. No
 **Name:** Bagsmith: Çanta Dikiş Kalıbı
 **Subtitle:** Her ölçüde, gerçek boyut PDF
 **Keywords:** dikiş,kalıp,çanta,bez çanta,kumaş,pdf,terzi,makyaj çantası,fermuar,hobi,el işi,laptop kılıfı
+
+## Fiyatlar (com.ceude.bagsmith.full)
+Temel ülke: Almanya, 12,99 €. Aşağıdakiler elle girilir, kalan ülkeler Apple'ın otomatik çevirisinde kalır.
+
+| Ülke | Fiyat |
+|---|---|
+| ABD | $12.99 |
+| Birleşik Krallık | £10.99 |
+| İspanya, İtalya, Portekiz, Yunanistan | 9,99 € |
+| Polonya | 39,99 zł |
+| Türkiye | ₺249,99 |
+| Brezilya | R$ 34,90 |
+| Meksika | $129 |
+| Hindistan | ₹499 |
+| Japonya | ¥1,500 |
+| Güney Kore | ₩15,000 |
