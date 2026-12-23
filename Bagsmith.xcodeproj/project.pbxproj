@@ -24,6 +24,7 @@
 		7B3D142783EAAC62644B9C86 /* BagsmithDisplay-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */; };
 		8DF23C3A4DF59F74300C83EF /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BA98300E0D440EBA5B5E70 /* Extras.swift */; };
 		945EC6EEE2F16E006EB0CFF2 /* Patterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA1F846082FCEBB905A056A /* Patterns.swift */; };
+		9DDB6CDE6BC281BCE9359F9E /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */; };
 		AA948F2BBA855D664CCE75D3 /* Tape.swift in Sources */ = {isa = PBXBuildFile; fileRef = A43775CA8F1403556713D990 /* Tape.swift */; };
 		AE80EC5BAA6E02584CB26738 /* PrintScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B43E2836546C186363B6ED7 /* PrintScreen.swift */; };
 		B58AB4498C4E816363E123E8 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A25E96C96A9ECDC5260E25B /* Model.swift */; };
@@ -37,6 +38,7 @@
 
 /* Begin PBXFileReference section */
 		02FF9E76EC7A80238B0B2264 /* PatternScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PatternScreen.swift"; sourceTree = "<group>"; };
+		0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
 		1377EB8EECA75AEBAF9BF17E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BagsmithDisplay-Regular.ttf"; sourceTree = "<group>"; };
 		250C55F7E00CA1BC1752E491 /* Geometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Geometry.swift"; sourceTree = "<group>"; };
@@ -135,6 +137,7 @@
 				699F35EB2B333B648BFA1964 /* Core */,
 				A33BDC5D9C30F22CC08ACCE1 /* Fonts */,
 				1377EB8EECA75AEBAF9BF17E /* Assets.xcassets */,
+				0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */,
 				5C6958332EC99A4EECCBE1F7 /* Localizable.xcstrings */,
 				D8506050F9CE066D72C49EAD /* PrivacyInfo.xcprivacy */,
 			);
@@ -216,6 +219,7 @@
 				7B3D142783EAAC62644B9C86 /* BagsmithDisplay-Regular.ttf in Resources */,
 				2E8AFD09E6AB8465D98B0445 /* OFL.txt in Resources */,
 				00DC9B1F351AD71C7933DCCC /* Assets.xcassets in Resources */,
+				9DDB6CDE6BC281BCE9359F9E /* InfoPlist.xcstrings in Resources */,
 				C08DFEA114FC210ED7D40A85 /* Localizable.xcstrings in Resources */,
 				72912C1BEE197457EC617815 /* PrivacyInfo.xcprivacy in Resources */,
 			);

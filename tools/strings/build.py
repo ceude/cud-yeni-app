@@ -21,6 +21,9 @@ for k, t in table.items():
 if bad: sys.exit("\n".join(bad))
 cat = {"sourceLanguage": "en", "version": "1.0", "strings": {k: {"extractionState": "manual", "localizations": {l: {"stringUnit": {"state": "translated", "value": s}} for l, s in sorted(t.items())}} for k, t in sorted(table.items())}}
 with open(os.path.join(root, "Bagsmith/Localizable.xcstrings"), "w") as f: json.dump(cat, f, ensure_ascii=False, indent=2, separators=(",", " : ")); f.write("\n")
+CAMERA = ("Take a photo of your fabric to see it on the bag.", "Fotografiere deinen Stoff, um ihn auf der Tasche zu sehen.", "Photographiez votre tissu pour le voir sur le sac.", "Haz una foto de tu tela para verla en el bolso.", "Kumaşını çantanın üzerinde görmek için fotoğrafını çek.", "布を撮影して、バッグに合わせて表示します。", "원단을 촬영해 가방에 입혀 볼 수 있습니다.")
+info = {"sourceLanguage": "en", "version": "1.0", "strings": {"NSCameraUsageDescription": {"extractionState": "manual", "localizations": {l: {"stringUnit": {"state": "translated", "value": s}} for l, s in sorted(zip(ORDER, CAMERA))}}}}
+with open(os.path.join(root, "Bagsmith/InfoPlist.xcstrings"), "w") as f: json.dump(info, f, ensure_ascii=False, indent=2, separators=(",", " : ")); f.write("\n")
 os.makedirs(os.path.join(root, "out"), exist_ok=True)
 for l in ORDER: json.dump({k: t[l] for k, t in table.items()}, open(os.path.join(root, f"out/strings-{l}.json"), "w"), ensure_ascii=False)
 print(len(table), "keys x", len(ORDER), "languages")

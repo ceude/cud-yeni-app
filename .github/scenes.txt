@@ -16,3 +16,7 @@ mine|-demo mine|8
 settings|-demo settings|5
 tr|-demo studio -pattern cosmetic -AppleLanguages (tr) -AppleLocale tr_TR|7
 trplan|-demo plan -pattern crossbody -AppleLanguages (tr) -AppleLocale tr_TR|6
+inside|-demo inside|8
+insidezip|-demo inside -pattern crossbody|8
+insidebucket|-demo inside -pattern bucket -AppleLanguages (de) -AppleLocale de_DE|8
+offer|-demo offer -AppleLanguages (tr) -AppleLocale tr_TR|9

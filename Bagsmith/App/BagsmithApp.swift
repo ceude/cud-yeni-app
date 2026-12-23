@@ -22,7 +22,9 @@ enum Route: Hashable { case studio(Design), pattern(Design) }
 struct Root: View {
     @Environment(Prefs.self) private var prefs
     @State private var path: [Route] = []
+    @Environment(Shop.self) private var shop
     @State private var welcome = false
+    @State private var offer = false
     @Namespace private var zoom
 
     var body: some View {
@@ -35,7 +37,11 @@ struct Root: View {
                     }
                 }
         }
-        .fullScreenCover(isPresented: $welcome) {
+        .fullScreenCover(isPresented: $offer) { Paywall(first: true) }
+        .fullScreenCover(isPresented: $welcome, onDismiss: {
+            // once, and only if the App Store has told us the price
+            if !shop.unlocked && shop.product != nil { offer = true }
+        }) {
             Welcome { start in
                 prefs.welcomed = true
                 if start { path = [.studio(.fresh(.tote))] }
@@ -44,7 +50,7 @@ struct Root: View {
         }
         .onAppear {
             #if DEBUG
-            if Demo.on { Demo.route(&path); welcome = Demo.scene == "welcome"; return }
+            if Demo.on { Demo.route(&path); welcome = Demo.scene == "welcome"; offer = Demo.scene == "offer"; return }
             #endif
             if !prefs.welcomed { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { welcome = true } }
         }
@@ -77,7 +83,7 @@ extension View {
     static var design: Design { .fresh(UserDefaults.standard.string(forKey: "pattern").flatMap(PatternID.init) ?? .tote) }
     static func route(_ path: inout [Route]) {
         switch scene {
-        case "studio", "fabric", "details", "open": path = [.studio(design)]
+        case "studio", "fabric", "details", "open", "inside": path = [.studio(design)]
         case "pieces", "plan", "steps", "print", "pay": path = [.pattern(design)]
         default: break
         }

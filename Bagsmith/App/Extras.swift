@@ -2,6 +2,8 @@ import StoreKit
 import SwiftUI
 
 struct Paywall: View {
+    /// Shown once at the first start, with the free way on spelled out.
+    var first = false
     @Environment(Shop.self) private var shop
     @Environment(Gallery.self) private var gallery
     @Environment(\.dismiss) private var dismiss
@@ -38,6 +40,7 @@ struct Paywall: View {
                 if let n = shop.note { Text(n).font(.subheadline.weight(.medium)).foregroundStyle(Theme.red).transition(.opacity) }
                 MainButton(title: shop.product.map { loc("pay.buy", $0.displayPrice) } ?? loc("sheet.unlock"), busy: shop.busy) { Task { await shop.buy() } }.padding(.top, 2)
                 Text(loc("pay.once")).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity)
+                if first { Button(loc("pay.skip")) { dismiss() }.font(.headline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44) }
                 HStack(spacing: 18) {
                     Button(loc("pay.restore")) { Task { await shop.restore() } }
                     Link(loc("set.terms"), destination: Links.terms)

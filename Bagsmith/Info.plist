@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleLocalizations</key>
 	<array><string>en</string><string>de</string><string>fr</string><string>es</string><string>tr</string><string>ja</string><string>ko</string></array>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of your fabric to see it on the bag.</string>
 	<key>UIAppFonts</key>
 	<array><string>BagsmithDisplay-Regular.ttf</string></array>
 	<key>UIUserInterfaceStyle</key>

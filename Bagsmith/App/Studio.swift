@@ -1,3 +1,4 @@
+import AVFoundation
 import PhotosUI
 import SwiftUI
 
@@ -17,6 +18,9 @@ struct Studio: View {
     @State private var inside = false        // choosing the lining
     @State private var photo: PhotosPickerItem?
     @State private var measuring: FabricPhoto?
+    @State private var peek = false          // looking into the bag
+    @State private var choosing = false, shooting = false, denied = false
+    @State private var shot: UIImage?
 
     private var info: PatternInfo { Catalog.info(design.spec.pattern) }
     private var look: Envelope { Envelope.of(design.spec.pattern) }
@@ -31,14 +35,13 @@ struct Studio: View {
                 HStack(alignment: .bottom) {
                     if litres > 0.05 { Text(loc("studio.holds", litres.formatted(.number.precision(.fractionLength(litres < 10 ? 1 : 0))))).font(.subheadline.weight(.semibold)).foregroundStyle(look.text.color).contentTransition(.numericText()) }
                     Spacer()
-                    Button {
-                        Haptic.tap(); open.toggle(); box.stage.unfold(open)
-                    } label: {
-                        Label(loc(open ? "studio.fold" : "studio.unfold"), systemImage: open ? "handbag" : "square.on.square.dashed").contentTransition(.symbolEffect(.replace))
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                            .padding(.horizontal, 14).frame(height: 44).background(.white, in: Capsule())
+                    VStack(alignment: .trailing, spacing: 8) {
+                        pill(loc(peek ? "studio.outside" : "studio.inside"), peek ? "eye.slash" : "eye") { see(!peek) }
+                        pill(loc(open ? "studio.fold" : "studio.unfold"), open ? "handbag" : "square.on.square.dashed") {
+                            if peek { see(false) }
+                            open.toggle(); box.stage.unfold(open)
+                        }
                     }
-                    .buttonStyle(Press())
                 }
                 .padding(.horizontal, 18).padding(.bottom, 32)
             }
@@ -61,13 +64,26 @@ struct Studio: View {
             box.stage.show(design, inch: prefs.units == .inch)
             box.stage.measure(tab == .size ? field : nil)
             #if DEBUG
-            switch Demo.scene { case "fabric": tab = .fabric; case "details": tab = .details; case "open": open = true; box.stage.unfold(true); default: break }
+            switch Demo.scene { case "fabric": tab = .fabric; case "details": tab = .details; case "open": open = true; box.stage.unfold(true)
+            case "inside": tab = .details; if info.canPocket { design.spec.pocket = true }; see(true)
+            default: break }
             #endif
         }
         .onChange(of: design) { old, new in
-            box.stage.show(new, quick: old.spec != new.spec && old.spec.lined == new.spec.lined, inch: prefs.units == .inch)
+            box.stage.show(new, quick: old.spec != new.spec && old.spec.lined == new.spec.lined && old.spec.pocket == new.spec.pocket, inch: prefs.units == .inch)
             if library.has(new) { library.save(new) }
         }
+        // a pocket nobody can see looks like a switch that does nothing
+        .onChange(of: design.spec.pocket) { _, on in if on && !peek { see(true) } }
+        .photosPicker(isPresented: $choosing, selection: $photo, matching: .images)
+        .fullScreenCover(isPresented: $shooting, onDismiss: {
+            if let s = shot, let p = FabricPhoto.keep(s) { measuring = p }
+            shot = nil
+        }) { Camera { shot = $0; shooting = false }.ignoresSafeArea() }
+        .alert(loc("photo.denied.t"), isPresented: $denied) {
+            Button(loc("photo.settings")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+            Button(loc("photo.later"), role: .cancel) {}
+        } message: { Text(loc("photo.denied.b")) }
         .onChange(of: tab) { _, t in box.stage.measure(t == .size ? field : nil) }
         .onChange(of: field) { _, f in box.stage.measure(tab == .size ? f : nil) }
         .onChange(of: photo) { _, item in
@@ -83,6 +99,28 @@ struct Studio: View {
                 f.photo = p.id; f.photoWidth = mm
                 if inside { design.lining = f } else { design.outer = f }
             }
+        }
+    }
+
+    private func see(_ on: Bool) {
+        if on && open { open = false; box.stage.unfold(false) }
+        peek = on; box.stage.lookInside(on)
+    }
+
+    private func pill(_ title: String, _ icon: String, _ act: @escaping () -> Void) -> some View {
+        Button { Haptic.tap(); act() } label: {
+            Label(title, systemImage: icon).contentTransition(.symbolEffect(.replace))
+                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                .padding(.horizontal, 14).frame(height: 44).background(.white, in: Capsule())
+        }
+        .buttonStyle(Press())
+    }
+
+    private func shoot() {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .denied, .restricted: denied = true
+        case .notDetermined: Task { if await AVCaptureDevice.requestAccess(for: .video) { shooting = true } }
+        default: shooting = true
         }
     }
 
@@ -179,7 +217,10 @@ struct Studio: View {
             if design.spec.lined { Slider3(items: [(false, loc("cloth.outer")), (true, loc("studio.lining"))], value: $inside).padding(.horizontal, 18) }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    PhotosPicker(selection: $photo, matching: .images) {
+                    Menu {
+                        if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { shoot() } label: { Label(loc("photo.take"), systemImage: "camera") } }
+                        Button { choosing = true } label: { Label(loc("photo.choose"), systemImage: "photo.on.rectangle") }
+                    } label: {
                         ZStack {
                             if current.photo != nil { Swatch(fabric: current, size: 76, on: true) } else {
                                 Pinked().stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.4, dash: [4, 3])).frame(width: 66, height: 66)
@@ -224,6 +265,12 @@ struct Studio: View {
         prefs.units == .cm ? [(7, "7 mm"), (10, "1 cm"), (15, prefs.comma ? "1,5 cm" : "1.5 cm")] : [(6.35, "1/4″"), (9.525, "3/8″"), (12.7, "1/2″")]
     }
 
+    private var pocketSize: String? {
+        guard let p = Drafter.build(design.spec).piece(.pocket) else { return nil }
+        let b = Box2(p.stitch)
+        return prefs.units.text(b.w, comma: prefs.comma, unit: false) + " × " + prefs.len(b.h)
+    }
+
     private var details: some View {
         VStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
@@ -231,12 +278,38 @@ struct Studio: View {
                 Slider3(items: seams, value: Binding(get: { seams.map(\.0).min { abs($0 - design.spec.seam) < abs($1 - design.spec.seam) } ?? 10 }, set: { design.spec.seam = $0 }))
             }
             if info.canUnline { Toggle(loc("studio.lined"), isOn: $design.spec.lined.animation(Theme.spring)) }
-            if info.canPocket && design.spec.lined { Toggle(loc("studio.pocket"), isOn: $design.spec.pocket.animation(Theme.spring)) }
+            if info.canPocket && design.spec.lined { 
+                Toggle(isOn: $design.spec.pocket.animation(Theme.spring)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(loc("studio.pocket"))
+                        if let size = pocketSize { Text(size).font(.footnote).foregroundStyle(Theme.soft).transition(.opacity) }
+                    }
+                }
+            }
             if info.canWebbing { Toggle(loc("studio.webbing"), isOn: $design.spec.webbing.animation(Theme.spring)) }
         }
         .font(.body.weight(.medium)).foregroundStyle(Theme.ink)
         .tint(Color(hex: 0x1B7F79))
         .padding(.horizontal, 20)
+    }
+}
+
+/// The system camera, for photographing a fabric on the spot.
+struct Camera: UIViewControllerRepresentable {
+    var done: (UIImage?) -> Void
+    func makeCoordinator() -> Hand { Hand(done) }
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let c = UIImagePickerController()
+        c.sourceType = .camera; c.cameraCaptureMode = .photo; c.delegate = context.coordinator
+        return c
+    }
+    func updateUIViewController(_ c: UIImagePickerController, context: Context) {}
+
+    final class Hand: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let done: (UIImage?) -> Void
+        init(_ d: @escaping (UIImage?) -> Void) { done = d }
+        func imagePickerController(_ c: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) { done(info[.originalImage] as? UIImage) }
+        func imagePickerControllerDidCancel(_ c: UIImagePickerController) { done(nil) }
     }
 }
 
