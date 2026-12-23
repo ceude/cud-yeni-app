@@ -16,7 +16,10 @@ struct Home: View {
 
     @Environment(\.horizontalSizeClass) private var width
 
-    private let columns = [GridItem(.adaptive(minimum: 158, maximum: 280), spacing: 14, alignment: .top)]
+    private var edge: CGFloat { width == .compact ? 18 : 40 }
+    private var gap: CGFloat { width == .compact ? 14 : 24 }
+    /// Eleven bags, one of them twice as wide: they fill three or four columns to the last place.
+    private func columns(_ n: Int) -> [GridItem] { Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: n) }
 
     var body: some View {
         GeometryReader { page in
@@ -27,9 +30,9 @@ struct Home: View {
                         // stays above the page and folds up while it runs underneath
                         head(fold).zIndex(1)
                         Tabs(items: [(false, loc("home.patterns")), (true, loc("home.mine"))], value: $mine).padding(.bottom, 14).rises(1)
-                        Group { if mine { saved } else { catalog } }.rises(2)
+                        Group { if mine { saved } else if width == .compact { catalog } else { wall(page.size.width) } }.rises(2)
                     }
-                    .padding(.horizontal, 18).padding(.bottom, 48)
+                    .padding(.horizontal, edge).padding(.bottom, 48)
                     #if DEBUG
                     .overlay(alignment: .top) { Color.clear.frame(width: 1, height: 1).id("demo").padding(.top, CGFloat(UserDefaults.standard.double(forKey: "down"))) }
                     #endif
@@ -59,10 +62,10 @@ struct Home: View {
     private func head(_ f: Fold) -> some View {
         ZStack(alignment: .top) {
             // reaches up behind the clock
-            Theme.page.frame(height: f.open + 300).padding(.horizontal, -18).frame(height: f.open, alignment: .bottom)
+            Theme.page.frame(height: f.open + 300).padding(.horizontal, -edge).frame(height: f.open, alignment: .bottom)
                 .visualEffect { c, g in c.offset(y: f.held(g)) }
             LinearGradient(colors: [Theme.page, Theme.page.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 16).padding(.horizontal, -18).frame(height: f.open, alignment: .bottom).offset(y: 16)
+                .frame(height: 16).padding(.horizontal, -edge).frame(height: f.open, alignment: .bottom).offset(y: 16)
                 .visualEffect { c, g in c.offset(y: f.held(g)).opacity(f.veil(g)) }
                 .allowsHitTesting(false)
             Wordmark(size: Fold.size, leads: leads).padding(.top, Fold.top).frame(height: f.open, alignment: .top)
@@ -81,16 +84,28 @@ struct Home: View {
     private var catalog: some View {
         VStack(spacing: 30) {
             // one bag gets the stage, the others stand beside each other
-            if width == .compact { tile(fresh[0], large: true) }
-            LazyVGrid(columns: columns, spacing: 30) {
-                ForEach(width == .compact ? Array(fresh.dropFirst()) : fresh) { d in tile(d) }
-            }
+            tile(fresh[0], large: true)
+            LazyVGrid(columns: columns(2), spacing: 30) { ForEach(fresh.dropFirst()) { d in tile(d) } }
         }
         .transition(.opacity)
     }
 
-    private func tile(_ d: Design, large: Bool = false) -> some View {
-        Button { open(d) } label: { BagTile(design: d, large: large) }
+    /// The same on a wide screen: the first bag takes two places.
+    private func wall(_ room: CGFloat) -> some View {
+        let n = room > 1150 ? 4 : 3
+        let one: CGFloat = max(80, (room - edge * 2 - gap * CGFloat(n - 1)) / CGFloat(n)), two: CGFloat = one * 2 + gap
+        return VStack(spacing: 36) {
+            HStack(alignment: .top, spacing: gap) {
+                tile(fresh[0], large: true, shape: two / one * 0.94).frame(width: two)
+                ForEach(fresh[1..<(n - 1)]) { d in tile(d) }
+            }
+            LazyVGrid(columns: columns(n), spacing: 36) { ForEach(fresh[(n - 1)...]) { d in tile(d) } }
+        }
+        .transition(.opacity)
+    }
+
+    private func tile(_ d: Design, large: Bool = false, shape: CGFloat? = nil) -> some View {
+        Button { open(d) } label: { BagTile(design: d, large: large, shape: shape) }
             .buttonStyle(Press(scale: 0.985))
             .zoomSource(d.id, in: zoom)
     }
@@ -106,7 +121,7 @@ struct Home: View {
             .frame(maxWidth: .infinity).padding(.top, 30).padding(.horizontal, 20)
             .transition(.opacity)
         } else {
-            LazyVStack(spacing: 18) {
+            LazyVGrid(columns: columns(width == .compact ? 1 : 2), spacing: 18) {
                 ForEach(library.bags) { d in
                     Button { open(d) } label: { SavedRow(design: d) }
                         .buttonStyle(Press())
@@ -154,6 +169,8 @@ struct Fold: Sendable {
 struct BagTile: View {
     var design: Design
     var large = false
+    /// Width by height of the picture, if not the usual one.
+    var shape: CGFloat?
     @Environment(Gallery.self) private var gallery
     @Environment(Shop.self) private var shop
 
@@ -161,7 +178,7 @@ struct BagTile: View {
         let info = Catalog.info(design.spec.pattern)
         VStack(alignment: .leading, spacing: 0) {
             Theme.tile
-                .aspectRatio(large ? 1.02 : 0.94, contentMode: .fit)
+                .aspectRatio(shape ?? (large ? 1.02 : 0.94), contentMode: .fit)
                 .overlay {
                     if let i = gallery.picture(design, large: large) {
                         Image(uiImage: i).resizable().scaledToFit().padding(large ? 2 : 3)

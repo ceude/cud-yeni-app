@@ -46,4 +46,18 @@ final class ReliefTests: XCTestCase {
             for i in 0..<n { XCTAssertEqual(max(g.dark[i], g.dark[(n - 1) * n + i], g.dark[i * n], g.dark[i * n + n - 1]), 0, "\(info.id)") }
         }
     }
+
+    /// The lining of a round bag is whole: no slit in the middle of the base, no hole where the strap is sewn in.
+    func testRoundLiningIsWhole() {
+        let f = StageFrame.make(Catalog.info(.bucket).base, quick: true)
+        for p in f.parts {
+            guard case .cloth(_, .outer) = p.material else { continue }
+            var seen: Set<[Int]> = []
+            for i in Set(p.index.map { Int($0) }) {
+                let a = p.pos[i] * 50, u = p.uv[i] * 50
+                XCTAssertTrue(seen.insert([a.x, a.y, a.z, u.x, u.y].map { Int($0.rounded()) }).inserted, "\(p.key) has two points in one place")
+                XCTAssertGreaterThan(p.depth[i], 0.9, "\(p.key) loses its lining")
+            }
+        }
+    }
 }

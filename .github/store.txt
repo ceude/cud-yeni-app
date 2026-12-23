@@ -7,8 +7,13 @@ fabric2|-demo fabric -pattern tote -weave stripe -tint 15|9
 inside|-demo inside -pattern bucket|9
 open|-demo open -pattern crossbody|9
 pieces|-demo pieces -pattern crossbody|8
-plan|-demo plan -pattern crossbody|8
+plan|-demo plan -pattern crossbody -width 1524|8
 steps|-demo steps -pattern crossbody -done 4|16
 film|-demo film -pattern crossbody -film 5 -at 0.5|14
-print|-demo print -pattern crossbody|10
+print|-demo print -pattern crossbody -width 1524|10
 mine|-demo mine|10
+size|-demo studio -pattern crossbody|9
+xdoors|-demo doors -at 6 -pattern crossbody|10
+xdoorsb|-demo doors -at 2.6 -pattern crossbody|9
+xoffer|-demo offer -owner 0|10
+xsettings|-demo settings|8

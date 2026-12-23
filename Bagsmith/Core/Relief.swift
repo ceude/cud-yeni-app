@@ -25,7 +25,8 @@ enum Relief {
         var sheets: [Sheet] = m.parts.map { Sheet($0) }
         let thin = bag.solid.size.z < 0.3 * min(bag.solid.size.x, bag.solid.size.y)
         join(&sheets)
-        let rays = Rays(sheets), size: Float = Float(max(bag.solid.size.x, bag.solid.size.y, bag.solid.size.z))
+        // a strap is sewn in between the layers, so it takes no room from the lining
+        let rays = Rays(sheets), walls = Rays(sheets.filter { $0.fabric }), size: Float = Float(max(bag.solid.size.x, bag.solid.size.y, bag.solid.size.z))
         for i in sheets.indices {
             let q = sheets[i], cloth = q.cloth != nil, count = q.pos.count, slice = 64
             var seen = [Seen](repeating: Seen(), count: count)
@@ -36,7 +37,7 @@ enum Relief {
                         let p = q.pos[k], n = q.nrm[k]
                         var s = Seen()
                         s.out = rays.open(p, n, reach: size * 0.4)
-                        if cloth { s.inside = rays.open(p, -n, reach: size * 0.9); s.room = SIMD2(rays.free(p, -n), rays.free(p, n)) }
+                        if cloth { s.inside = rays.open(p, -n, reach: size * 0.9); s.room = SIMD2(walls.free(p, -n), rays.free(p, n)) }
                         o[k] = s
                     }
                 }
@@ -84,6 +85,27 @@ enum Relief {
             pos = p.positions.map(f); nrm = p.normals.map(f); flat = p.flat.map(f); uv = p.uv.map { SIMD2(Float($0.x), Float($0.y)) }; index = p.indices
             out = Array(repeating: 1, count: pos.count); inside = out; room = Array(repeating: SIMD2(60, 60), count: pos.count)
             if case .cloth(let id, _) = p.material { cloth = id; fabric = true } else { cloth = nil; fabric = p.material == .zip }
+            if fabric { weld() }
+        }
+
+        /// The middle of a round piece is one point, though the mesh counts it once for every slice. Left apart, the lining tears open there.
+        private mutating func weld() {
+            struct Spot: Hashable { var p: SIMD3<Int32>, u: SIMD2<Int32> }
+            var first: [Spot: Int32] = [:], same: [Int32] = [], twins = false
+            first.reserveCapacity(pos.count); same.reserveCapacity(pos.count)
+            for i in pos.indices {
+                let p: F3 = pos[i] * 64, u: SIMD2<Float> = uv[i] * 64
+                let spot = Spot(p: SIMD3(Int32(p.x.rounded()), Int32(p.y.rounded()), Int32(p.z.rounded())), u: SIMD2(Int32(u.x.rounded()), Int32(u.y.rounded())))
+                if let k = first[spot] { same.append(k); twins = true } else { first[spot] = Int32(i); same.append(Int32(i)) }
+            }
+            guard twins else { return }
+            var kept: [Int32] = []
+            kept.reserveCapacity(index.count)
+            for t in stride(from: 0, to: index.count, by: 3) {
+                let a = same[Int(index[t])], b = same[Int(index[t + 1])], c = same[Int(index[t + 2])]
+                if a != b && b != c && c != a { kept += [a, b, c] }
+            }
+            index = kept
         }
 
         /// Every triangle becomes four; the new points lie on the curve the normals describe.

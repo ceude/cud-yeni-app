@@ -36,7 +36,7 @@ jobs:
           while read -r L LOC R; do
             while IFS='|' read -r N A W; do
               [ -z "$N" ] && continue
-              xcrun simctl launch $U $ID $A -owner 1 -round $R -AppleLanguages "($L)" -AppleLocale $LOC < /dev/null > /dev/null; sleep $W
+              xcrun simctl launch $U $ID -owner 1 -round $R $A -AppleLanguages "($L)" -AppleLocale $LOC < /dev/null > /dev/null; sleep $W
               xcrun simctl io $U screenshot shots/$L-$N.png < /dev/null > /dev/null 2>&1
               xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$L-$N: not running" >> shots/build.txt
               xcrun simctl terminate $U $ID < /dev/null

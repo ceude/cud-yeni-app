@@ -55,7 +55,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     var air: Float = 1.25
     private static let k: Float = 0.01
     /// Stands on a plinth in a shop window and waits to be turned in (`enter`).
-    private var window = false, entry: Float = 0, entering = false, arrived = false, posed = false, plinth: SCNNode?
+    private var window = false, entry: Float = 0, entering = false, arrived = false, posed = false, plinth: SCNNode?, plinthReach: Float?
     /// How fast bag and plinth go round while nobody touches them, in radians per second.
     private var drift: Float = 0, cruise: Float = 0.15
 
@@ -327,16 +327,22 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
                 put(p.key + "/in", geometry(inside, n.map { (q: SIMD3<Float>) -> SIMD3<Float> in -q }, p, inside: true))
             }
         }
-        if let shade = f.ground.picture { ground.geometry?.firstMaterial?.diffuse.contents = shade }
+        if window && plinth == nil {
+            // as wide as the bag needs to turn on it
+            var far: Float = 0
+            for p in f.parts {
+                guard case .cloth(_, .outer) = p.material else { continue }
+                for q in p.pos { far = max(far, q.x * q.x + q.z * q.z) }
+            }
+            let r: Float = far.squareRoot() * 1.08 + 10
+            let n = SCNNode(geometry: Self.stone(r * k))
+            n.position.y = -0.03; n.castsShadow = false; n.renderingOrder = -20
+            turn.addChildNode(n); plinth = n; plinthReach = r
+        }
+        if let shade = f.ground.picture(within: plinthReach) { ground.geometry?.firstMaterial?.diffuse.contents = shade }
         let wide: Float = f.ground.reach * 2 * k
         ground.scale = SCNVector3(wide, wide, 1)
         ground.position = SCNVector3(f.ground.middle.x * k, -0.015, f.ground.middle.y * k)
-        if window && plinth == nil {
-            let r: Float = max((f.high.x - f.low.x) * 0.6, (f.high.z - f.low.z) * 1.5) + 14
-            let n = SCNNode(geometry: Self.stone(r * k))
-            n.position.y = -0.02; n.castsShadow = false
-            turn.addChildNode(n); plinth = n
-        }
         trim(f); layTapes(f)
     }
 
@@ -350,12 +356,15 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         }
         line.append((SIMD2<Float>(r, -soft), SIMD2<Float>(1, 0)))
         line.append((SIMD2<Float>(r, -9), SIMD2<Float>(1, 0)))
-        var v: [SCNVector3] = [], n: [SCNVector3] = [], uv: [CGPoint] = [], idx: [Int32] = []
+        var v: [SCNVector3] = [], n: [SCNVector3] = [], uv: [CGPoint] = [], idx: [Int32] = [], tone: [SIMD4<Float>] = []
         // one repeat of the stone is 6 units wide; the side takes a whole number of them
         let tile: Float = 6, times: Float = max(1, (2 * Float.pi * r / tile).rounded())
         for (j, p) in line.enumerated() { for i in 0...around {
             let a: Float = Float(i) / Float(around) * 2 * Float.pi, s: Float = sin(a), c: Float = cos(a)
             v.append(SCNVector3(p.at.x * s, p.at.y, p.at.x * c)); n.append(SCNVector3(p.up.x * s, p.up.y, p.up.x * c))
+            // the top faces the lamp: a little less of it, or the stone burns out
+            let less: SIMD4<Float> = SIMD4<Float>(0.24, 0.22, 0.16, 0) * p.up.y
+            tone.append(SIMD4<Float>(1, 1, 1, 1) - less)
             let flat: Bool = j < line.count - 2
             uv.append(flat ? CGPoint(x: Double(p.at.x * s / tile), y: Double(p.at.x * c / tile)) : CGPoint(x: Double(Float(i) / Float(around) * times), y: Double(-p.at.y / tile)))
         } }
@@ -364,7 +373,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             let a: Int32 = j * row + i, b: Int32 = a + row
             idx += [a, b, b + 1, a, b + 1, a + 1]
         } }
-        let g = SCNGeometry(sources: [SCNGeometrySource(vertices: v), SCNGeometrySource(normals: n), SCNGeometrySource(textureCoordinates: uv)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)])
+        let paint = SCNGeometrySource(data: tone.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: .color, vectorCount: tone.count, usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<SIMD4<Float>>.stride)
+        let g = SCNGeometry(sources: [SCNGeometrySource(vertices: v), SCNGeometrySource(normals: n), SCNGeometrySource(textureCoordinates: uv), paint], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)])
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased; m.metalness.contents = 0.0; m.roughness.contents = 0.95; m.isDoubleSided = true
         m.diffuse.contents = UIImage(named: "Stone") ?? UIColor(red: 0.89, green: 0.855, blue: 0.804, alpha: 1)
@@ -541,13 +551,18 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let s = f.solid, k = Self.k, wide: Float = 22, slope: Float = 0.7071
         guard f.spec.pattern != .sleeve else { tapes.childNodes.forEach { $0.removeFromParentNode() }; return }
         func strip(_ id: DimField, _ a: SIMD3<Float>, _ along: SIMD3<Float>, _ across: SIMD3<Float>, _ up: SIMD3<Float>, _ len: Float) {
-            let run: SIMD3<Float> = along * len, side: SIMD3<Float> = across * wide
-            let b: SIMD3<Float> = a + run, c: SIMD3<Float> = b + side, d: SIMD3<Float> = a + side
-            let corners: [SIMD3<Float>] = [a, b, c, d]
-            let p: [SCNVector3] = corners.map { (q: SIMD3<Float>) -> SCNVector3 in SCNVector3(q.x * k, q.y * k, q.z * k) }
-            let u = CGFloat(len / 1000), t: [CGPoint] = [CGPoint(x: 0, y: 1), CGPoint(x: u, y: 1), CGPoint(x: u, y: 0), CGPoint(x: 0, y: 0)]
-            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(normals: Array(repeating: SCNVector3(up.x, up.y, up.z), count: 4)), SCNGeometrySource(textureCoordinates: t)],
-                                elements: [SCNGeometryElement(indices: [0, 1, 2, 0, 2, 3] as [Int32], primitiveType: .triangles)])
+            let side: SIMD3<Float> = across * wide
+            // a number the end would cut in two is left out: the strip under the lines stays plain there
+            let step: Float = inch ? 25.4 : 10, room: Float = inch ? 9 : 4.4
+            let last: Float = ((len + room) / step).rounded(.down) * step, stop: Float = last > step && last + room > len ? min(len, last - room) : len
+            func at(_ x: Float, _ y: Float) -> SCNVector3 { let q: SIMD3<Float> = (a + along * x + side * y) * k; return SCNVector3(q.x, q.y, q.z) }
+            let line: Float = inch ? 0.36 : 0.4
+            let p: [SCNVector3] = [at(0, 0), at(stop, 0), at(stop, 1), at(0, 1), at(stop, 1 - line), at(len, 1 - line), at(len, 1), at(stop, 1), at(stop, 0), at(len, 0), at(len, 1 - line), at(stop, 1 - line)]
+            let u = CGFloat(len / 1000), v = CGFloat(stop / 1000), l = CGFloat(line)
+            let t: [CGPoint] = [CGPoint(x: 0, y: 1), CGPoint(x: v, y: 1), CGPoint(x: v, y: 0), CGPoint(x: 0, y: 0), CGPoint(x: v, y: l), CGPoint(x: u, y: l), CGPoint(x: u, y: 0), CGPoint(x: v, y: 0),
+                                CGPoint(x: v, y: l), CGPoint(x: v, y: l), CGPoint(x: v, y: l), CGPoint(x: v, y: l)]
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(normals: Array(repeating: SCNVector3(up.x, up.y, up.z), count: 12)), SCNGeometrySource(textureCoordinates: t)],
+                                elements: [SCNGeometryElement(indices: [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11] as [Int32], primitiveType: .triangles)])
             g.materials = [inch ? Looks.tapeInch : Looks.tapeCm]
             let n = tapes.childNodes.first { $0.name == id.rawValue } ?? { let n = SCNNode(); n.name = id.rawValue; n.opacity = 0; n.castsShadow = false; tapes.addChildNode(n); return n }()
             n.geometry = g
@@ -563,12 +578,16 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
 }
 
 extension Relief.Ground {
-    /// The shade as a picture, warm grey on nothing.
-    var picture: UIImage? {
+    /// The shade as a picture, warm grey on nothing. On a plinth it ends with the stone.
+    func picture(within edge: Float? = nil) -> UIImage? {
         let n = Relief.Ground.side
         var px = [UInt8](repeating: 0, count: n * n * 4)
         for i in 0..<(n * n) {
-            let a: Float = Float(dark[i]) / 255 * 0.86
+            var a: Float = Float(dark[i]) / 255 * 0.86
+            if let e = edge {
+                let x: Float = middle.x - reach + (Float(i % n) + 0.5) * 2 * reach / Float(n), z: Float = middle.y - reach + (Float(i / n) + 0.5) * 2 * reach / Float(n)
+                a *= min(1, max(0, (e - 5 - (x * x + z * z).squareRoot()) / 14))
+            }
             px[i * 4] = UInt8(38 * a); px[i * 4 + 1] = UInt8(30 * a); px[i * 4 + 2] = UInt8(24 * a); px[i * 4 + 3] = UInt8(255 * a)
         }
         guard let bytes = CGDataProvider(data: Data(px) as CFData) else { return nil }

@@ -136,3 +136,14 @@ struct ShareSheet: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
     func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
 }
+
+extension View {
+    /// As large as a page on iPad, where the usual sheet leaves no room for the drawings.
+    @ViewBuilder func wideSheet() -> some View {
+        #if compiler(>=6.0)
+        if #available(iOS 18.0, *) { presentationSizing(.page) } else { self }
+        #else
+        self
+        #endif
+    }
+}
