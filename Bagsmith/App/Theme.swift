@@ -131,9 +131,9 @@ struct Letters: Shape {
     /// One letter only, or all of them.
     var only: Int?
     static let count = 8
-    private static let set: (glyphs: [CGPath], wide: CGFloat, tall: CGFloat) = {
+    private static let cut: (glyphs: [CGPath], wide: CGFloat, tall: CGFloat) = {
         let font: UIFont = UIFont(name: "BagsmithDisplay-Regular", size: 100) ?? .systemFont(ofSize: 100)
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: "BAGSMITH", attributes: [.font: font, .tracking: 34]))
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: "BAGSMITH", attributes: [.font: font, NSAttributedString.Key(kCTTrackingAttributeName as String): 34]))
         var out: [CGPath] = [], right: CGFloat = 0
         for run in CTLineGetGlyphRuns(line) as! [CTRun] {
             let n = CTRunGetGlyphCount(run)
@@ -151,13 +151,13 @@ struct Letters: Shape {
         return (out.compactMap { $0.copy(using: &back) }, max(1, right - left), max(1, font.capHeight))
     }()
     /// For a size of 1.
-    static var wide: CGFloat { set.wide / 100 }
-    static var tall: CGFloat { set.tall / 100 }
+    static var wide: CGFloat { cut.wide / 100 }
+    static var tall: CGFloat { cut.tall / 100 }
 
     func path(in r: CGRect) -> Path {
-        let k: CGFloat = r.width / Self.set.wide, m = CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: r.minX, ty: r.minY)
+        let k: CGFloat = r.width / Self.cut.wide, m = CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: r.minX, ty: r.minY)
         var p = Path()
-        for (i, g) in Self.set.glyphs.enumerated() where only == nil || only == i { p.addPath(Path(g), transform: m) }
+        for (i, g) in Self.cut.glyphs.enumerated() where only == nil || only == i { p.addPath(Path(g), transform: m) }
         return p
     }
 }
