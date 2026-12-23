@@ -5,7 +5,11 @@ import SwiftUI
 @MainActor @Observable final class Shop {
     static let id = "com.ceude.bagsmith.full"
     private(set) var product: Product?
+    #if DEBUG
+    private(set) var unlocked = Demo.owner || UserDefaults.standard.bool(forKey: "full")
+    #else
     private(set) var unlocked = UserDefaults.standard.bool(forKey: "full")
+    #endif
     private(set) var busy = false
     var note: String?
     @ObservationIgnored private var updates: Task<Void, Never>?
@@ -25,6 +29,9 @@ import SwiftUI
         set(has)
     }
     private func set(_ on: Bool) {
+        #if DEBUG
+        if Demo.owner { return }
+        #endif
         UserDefaults.standard.set(on, forKey: "full")
         if on != unlocked { withAnimation(Theme.spring) { unlocked = on } }
     }

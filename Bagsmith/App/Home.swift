@@ -50,7 +50,7 @@ struct Home: View {
         .onAppear {
             #if DEBUG
             if Demo.scene == "settings" { settings = true }
-            if Demo.scene == "mine" { mine = true; if library.bags.isEmpty { for i in [PatternID.crossbody, .tote, .drawstring] { library.save(.fresh(i)) } } }
+            if Demo.scene == "mine" { mine = true; if Demo.owner { Demo.fill(library) } else if library.bags.isEmpty { for i in [PatternID.crossbody, .tote, .drawstring] { library.save(.fresh(i)) } } }
             #endif
         }
     }
@@ -155,6 +155,7 @@ struct BagTile: View {
     var design: Design
     var large = false
     @Environment(Gallery.self) private var gallery
+    @Environment(Shop.self) private var shop
 
     var body: some View {
         let info = Catalog.info(design.spec.pattern)
@@ -176,7 +177,7 @@ struct BagTile: View {
                     Text(loc("level.\(info.level)") + " · " + duration(info.minutes)).font(.footnote).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)
-                if info.free { Text(loc("home.free")).font(.footnote.weight(.medium)).foregroundStyle(Theme.thread) }
+                if info.free && !shop.unlocked { Text(loc("home.free")).font(.footnote.weight(.medium)).foregroundStyle(Theme.thread) }
             }
             .padding(.top, large ? 14 : 11).padding(.horizontal, 4)
         }

@@ -84,11 +84,33 @@ extension View {
 }
 
 #if DEBUG
-/// Launch arguments that open a given screen, for screenshots: -demo <scene> [-pattern <id>].
+/// Launch arguments that open a given screen, for screenshots: -demo <scene> [-pattern <id>] [-weave <id> -tint <n>] [-round <mm>] [-done <steps>].
+/// With -owner 1 everything has been bought.
 @MainActor enum Demo {
     static var scene: String { UserDefaults.standard.string(forKey: "demo") ?? "" }
     static var on: Bool { !scene.isEmpty }
-    static var design: Design { .fresh(UserDefaults.standard.string(forKey: "pattern").flatMap(PatternID.init) ?? .tote) }
+    static var owner: Bool { UserDefaults.standard.bool(forKey: "owner") }
+    static var design: Design {
+        let d = UserDefaults.standard
+        var b = bag(d.string(forKey: "pattern").flatMap(PatternID.init) ?? .tote)
+        if let w = d.string(forKey: "weave").flatMap(Weave.init) { b.outer = FabricChoice(w, d.integer(forKey: "tint")) }
+        let steps = Drafter.build(b.spec).steps.prefix(d.integer(forKey: "done"))
+        b.done = Set(steps.map { $0.key })
+        return b
+    }
+    /// Sizes that are round in inches too.
+    static func bag(_ id: PatternID) -> Design {
+        var b = Design.fresh(id)
+        let step: Double = UserDefaults.standard.double(forKey: "round")
+        if step > 0 { for f in [DimField.w, .h, .d, .extra] { b.spec[f] = (b.spec[f] / step).rounded() * step } }
+        return b
+    }
+    /// The shelf of somebody who sews a lot.
+    static func fill(_ library: Library) {
+        for b in library.bags { library.remove(b) }
+        let shelf: [(PatternID, Weave, Int)] = [(.gym, .wide, 10), (.basket, .check, 16), (.sleeve, .plain, 14), (.bucket, .plain, 13), (.cosmetic, .gingham, 14), (.tote, .stripe, 10), (.crossbody, .plain, 12)]
+        for s in shelf { var b = bag(s.0); b.outer = FabricChoice(s.1, s.2); library.save(b) }
+    }
     static func route(_ path: inout [Route]) {
         switch scene {
         case "studio", "fabric", "details", "open", "inside": path = [.studio(design)]
