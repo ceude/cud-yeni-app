@@ -87,7 +87,7 @@ ADIM 6: "Product Page Information" altındaki "Header and Search Results" sekmes
 - Preview'a bas, iPhone ve iPad'de çantaların ve yazının kesilmediğini kontrol et, bana ekran görüntüsünü göster.
 
 ADIM 7: Build ve satın alma
-- Build: listede en yeni sürümü seç (7 ya da daha yenisi). Henüz yoksa atla ve söyle.
+- Build: listede en yeni sürümü seç (8 ya da daha yenisi). Henüz yoksa atla ve söyle.
 - "In-App Purchases and Subscriptions" bölümünde com.ceude.bagsmith.full ürününü bu sürüme ekle.
 - Ürün hiç yoksa oluştur: In-App Purchases > +, tür Non-Consumable, Reference Name "Full version", Product ID com.ceude.bagsmith.full, Family Sharing KAPALI (açılırsa bir daha kapatılamaz). Product ID sonradan değişmez, harfi harfine yaz ve kaydetmeden önce bana göster.
 - Ürünün görünen adı ve açıklaması:
