@@ -112,3 +112,30 @@ if args.count > 1, args[1] == "look" {
 if args.count > 1, args[1] == "cut" {
     for info in Catalog.all { try! PatternBook.cutFile(Drafter.build(info.base)).write(toFile: dir + "/" + info.id.rawValue + ".svg", atomically: true, encoding: .utf8) }
 }
+// How far every small piece of cloth is pulled or squeezed: before and after the fine work on the surface. `bagtool stretch [pattern…]`
+if args.count > 1, args[1] == "stretch" {
+    func tell(_ name: String, _ pos: [SIMD3<Float>], _ uv: [SIMD2<Float>], _ index: ArraySlice<Int32>, _ flat: Bool) {
+        var all: [(Float, SIMD2<Float>, String)] = []
+        let idx = Array(index)
+        for t in stride(from: 0, to: idx.count, by: 3) {
+            let i = Int(idx[t]), j = Int(idx[t + 1]), k = Int(idx[t + 2])
+            let a = uv[j] - uv[i], b = uv[k] - uv[i], e = pos[j] - pos[i], f = pos[k] - pos[i], det = a.x * b.y - a.y * b.x
+            if abs(det) < 0.5 { continue }
+            let du = (e * b.y - f * a.y) / det, dv = (f * a.x - e * b.x) / det, at = (uv[i] + uv[j] + uv[k]) / 3
+            all.append(((du * du).sum().squareRoot(), at, "u")); all.append(((dv * dv).sum().squareRoot(), at, "v"))
+        }
+        all.sort { $0.0 < $1.0 }
+        func p(_ f: Double) -> String { String(format: "%.2f", all[min(all.count - 1, Int(f * Double(all.count)))].0) }
+        func w(_ a: (Float, SIMD2<Float>, String)) -> String { String(format: "%.2f", a.0) + a.2 + "@\(Int(a.1.x)),\(Int(a.1.y))" }
+        let off = Double(all.filter { abs($0.0 - 1) > 0.1 }.count) / Double(all.count) * 100
+        print(name, "1%", p(0.01), "10%", p(0.1), "90%", p(0.9), "99%", p(0.99), "off", String(format: "%.1f%%", off), "low", all.prefix(3).map(w), "high", all.suffix(3).map(w))
+    }
+    for info in Catalog.all where args.count < 3 || args.dropFirst(2).contains(info.id.rawValue) {
+        let bag = Drafter.build(info.base), m = ClothSim.settle(bag.solid), f = StageFrame.make(info.base)
+        for (a, b) in zip(m.parts, f.parts) {
+            guard case .cloth(let id, .outer) = a.material else { continue }
+            tell("\(info.id) \(id) sim ", a.positions.map(StageFrame.f), a.uv.map { SIMD2(Float($0.x), Float($0.y)) }, a.indices[...], true)
+            tell("\(info.id) \(id) fine", b.pos, b.uv, b.index.prefix(b.cloth), true)
+        }
+    }
+}

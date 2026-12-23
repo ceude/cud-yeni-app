@@ -85,6 +85,9 @@ enum Relief {
         return Light(out: sheets.map { grey($0.out, 0.12) }, inside: sheets.map { grey($0.inside, 0.3) }, room: sheets.map(\.room), cloth: cloth, back: back, ground: ground(sheets))
     }
 
+    /// How steep a fold in lying or hanging cloth may be.
+    fileprivate static let steep: Float = 0.17
+
     private static func backs(_ s: [Sheet]) -> [[F3]] {
         func key(_ p: F3) -> SIMD3<Int32> { SIMD3(Int32((p.x * 8).rounded()), Int32((p.y * 8).rounded()), Int32((p.z * 8).rounded())) }
         // only points near an edge can meet another
@@ -214,6 +217,7 @@ enum Relief {
 
         fileprivate mutating func crease(_ seams: Seams, _ size: Float, thin: Bool) {
             let tight = !loose.isEmpty
+            var moves = [Float](repeating: 0, count: pos.count), sinks = moves
             for i in pos.indices {
                 // the two layers lie on each other in the corners of a flat bag
                 if thin && seams.corner(uv[i]) < 15 { room[i].x = 0 } else if !thin && tight == false { room[i].x = max(room[i].x, 1) }
@@ -227,17 +231,44 @@ enum Relief {
                 // soft dents everywhere, and long faint folds where the cloth hangs
                 let dent: Float = noise(p / (105 * size)) * 4.2
                 let line: Float = 1 - abs(noise(F3(p.x + p.y * 0.3, p.y * 0.17, p.z - p.y * 0.2) / (44 * size) + F3(7, 3, 11)) * 2)
-                let sharp: Float = max(0, line - 0.45) / 0.55
+                let sharp: Float = max(0, line - 0.2) / 0.8
                 let place: Float = max(0, noise(p / (130 * size) + F3(19, 5, 2)) + 0.2)
                 let calm: Float = min(1, min(far, seams.crest(uv[i])) / 26)
-                let wish: Float = (pucker + (dent - sharp * sharp * place * 4.5) * calm) * size * (over ? 0.3 : 1)
+                let wish: Float = (pucker + (dent - sharp * sharp * place * 3.2) * calm) * size * (over ? 0.3 : 1)
                 // never into the next layer
                 let move: Float = max(-room[i].x * 0.2, min(room[i].y * 0.2, wish)), sink: Float = hem ? 0 : min(1.2, room[i].x * 0.2) * valley
-                pos[i] += nrm[i] * (move - sink)
+                moves[i] = move; sinks[i] = sink
                 dip[i] = sink
-                if pos[i].y < 0 { pos[i].y = 0 }
                 let dark: Float = 1 - max(0, -pucker) * 0.05 - sharp * sharp * place * calm * 0.2
                 out[i] *= dark; inside[i] *= 1 - 0.3 * exp(-far / 2.4)
+            }
+            ease(&moves)
+            for i in pos.indices {
+                pos[i] += nrm[i] * (moves[i] - sinks[i])
+                if pos[i].y < 0 { pos[i].y = 0 }
+            }
+        }
+
+        /// Woven cloth does not stretch, so its folds cannot be steep: a stripe has to stay as wide as it is. Only takes away, so seams stay where they are.
+        private func ease(_ m: inout [Float]) {
+            struct Side { var a: Int32, b: Int32, most: Float }
+            var sides: [Side] = []
+            sides.reserveCapacity(index.count)
+            for t in stride(from: 0, to: index.count, by: 3) { for k in 0..<3 {
+                let a = index[t + k], b = index[t + (k + 1) % 3], d: F3 = pos[Int(a)] - pos[Int(b)]
+                sides.append(Side(a: a, b: b, most: dot(d, d).squareRoot() * Relief.steep))
+            } }
+            m.withUnsafeMutableBufferPointer { m in
+                for turn in 0..<8 {
+                    var calm = true
+                    for k in sides.indices {
+                        let s = sides[turn % 2 == 0 ? k : sides.count - 1 - k], x = m[Int(s.a)], y = m[Int(s.b)], over: Float = abs(x - y) - s.most
+                        if over <= 0.02 { continue }
+                        calm = false
+                        if abs(x) > abs(y) { m[Int(s.a)] = x > 0 ? max(0, x - over) : min(0, x + over) } else { m[Int(s.b)] = y > 0 ? max(0, y - over) : min(0, y + over) }
+                    }
+                    if calm { break }
+                }
             }
         }
     }

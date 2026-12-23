@@ -25,15 +25,15 @@ final class Taps: XCTestCase {
         return b.isSelected
     }
     /// Taps through a row of choices in an order that visits each of them more than once.
-    private func walk(_ names: [String], _ what: String, _ line: UInt = #line) {
+    private func walk(_ names: [String], _ what: String, words: Bool = false, _ line: UInt = #line) {
         for (i, n) in names.enumerated() {
             tap(n, line)
             if !chosen(n) { shoot("\(what)-\(i)-stuck"); XCTFail("\(what): tap \(i + 1) on \(n) did nothing", line: line) }
-            if let seen = marked(Array(Set(names))), seen != n { shoot("\(what)-\(i)-pill"); XCTFail("\(what): tap \(i + 1) on \(n), but the pill shows \(seen)", line: line) }
+            if let seen = marked(Array(Set(names)), words), seen != n { shoot("\(what)-\(i)-pill"); XCTFail("\(what): tap \(i + 1) on \(n), but the mark is at \(seen)", line: line) }
         }
     }
-    /// Which choice the white pill really lies under, read from the picture itself.
-    private func marked(_ names: [String]) -> String? {
+    /// Which choice the white pill really lies under, or which word has the line, read from the picture itself.
+    private func marked(_ names: [String], _ words: Bool) -> String? {
         usleep(700_000)
         let shot = app.screenshot().image, all = app.frame
         guard let cg = shot.cgImage, all.width > 0 else { return nil }
@@ -41,14 +41,15 @@ final class Taps: XCTestCase {
         var best: (String, Int)?
         for n in names {
             let f = app.buttons[n].firstMatch.frame
-            let x = Int((f.minX + f.width * 0.1) * k), y = Int(f.midY * k)
-            guard let dot = cg.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)) else { continue }
+            // the line is thin: a tall narrow piece below the word is squeezed into one dot
+            let x = Int((words ? f.midX : f.minX + f.width * 0.1) * k), y = Int((words ? f.midY + 11 : f.midY) * k)
+            guard let dot = cg.cropping(to: CGRect(x: x, y: y, width: 1, height: words ? Int(9 * k) : 1)) else { continue }
             var px: [UInt8] = [0, 0, 0, 0]
             guard let c = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
             c.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-            let light = Int(px[0]) + Int(px[1]) + Int(px[2])
-            if light > (best?.1 ?? 0) { best = (n, light) }
+            let light = Int(px[0]) + Int(px[1]) + Int(px[2]), mark = words ? 766 - light : light
+            if mark > (best?.1 ?? 0) { best = (n, mark) }
         }
         return best?.0
     }
@@ -184,14 +185,14 @@ final class Taps: XCTestCase {
         let seg = words + 0.05
         pull(from: 0.9, to: 0.15, at: seg); XCTAssertTrue(chosen("Details"), "no swipe to the details"); shoot("swipe-2")
         pull(from: 0.15, to: 0.9, at: seg); XCTAssertTrue(chosen("Fabric"), "no swipe back")
-        walk(["Details", "Size", "Details", "Fabric", "Size"], "tabs")
+        walk(["Details", "Size", "Details", "Fabric", "Size"], "tabs", words: true)
         tap("Details"); walk(["1,5 cm", "7 mm", "1 cm"], "seam after swiping")
         tap("See the pieces"); XCTAssertTrue(chosen("Pieces")); sleep(1); shoot("swipe-3")
         pull(from: 0.9, to: 0.15, at: 0.45); XCTAssertTrue(chosen("Fabric"), "no swipe to the fabric needed"); shoot("swipe-4")
         pull(from: 0.9, to: 0.15, at: 0.6); XCTAssertTrue(chosen("Sewing"), "no swipe to the sewing"); sleep(2); shoot("swipe-5")
         app.swipeUp(); shoot("swipe-6")
         pull(from: 0.15, to: 0.9, at: 0.5); XCTAssertTrue(chosen("Fabric"), "no swipe back from the sewing")
-        walk(["Sewing", "Pieces", "Fabric", "Pieces"], "sheets")
+        walk(["Sewing", "Pieces", "Fabric", "Pieces"], "sheets", words: true)
     }
     /// A bag that is not free shows the offer instead of the print sheet.
     func testPrintingLockedBag() {
@@ -215,7 +216,7 @@ final class Taps: XCTestCase {
         start(); openTote(); tap("Fabric")
         walk(["Lining", "Outer fabric", "Lining", "Outer fabric"], "cloth")
         tap("Add details"); tap("See the pieces")
-        walk(["Fabric", "Sewing", "Pieces", "Fabric"], "sheets")
+        walk(["Fabric", "Sewing", "Pieces", "Fabric"], "sheets", words: true)
         walk(["110 cm", "150 cm", "140 cm", "110 cm"], "fabric width")
         tap("Print or save")
         walk(["Letter", "A3", "A4", "Letter"], "paper")

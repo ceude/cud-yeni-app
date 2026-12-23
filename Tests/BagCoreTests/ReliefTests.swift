@@ -96,4 +96,35 @@ final class ReliefTests: XCTestCase {
             XCTAssertEqual(brass, [PatternID.pouch, .cosmetic, .boxy, .crossbody, .barrel].contains(info.id), "\(info.id)")
         } }
     }
+
+    /// Woven cloth does not give: away from the seams a stripe stays as wide as it is.
+    func testStripesKeepTheirWidth() {
+        for info in Catalog.all {
+            let bag = Drafter.build(info.base)
+            guard bag.solid.pinch == nil else { continue }
+            for p in StageFrame.make(info.base).parts {
+                guard case .cloth(let id, .outer) = p.material, let line = bag.piece(id)?.stitch else { continue }
+                func far(_ q: SIMD2<Float>) -> Double {
+                    let at = V2(Double(q.x), Double(q.y))
+                    return line.indices.reduce(Double.infinity) { (least: Double, i: Int) -> Double in
+                        let a = line[i], d = line[(i + 1) % line.count] - a, l = max(1e-9, d.x * d.x + d.y * d.y), w = at - a
+                        return min(least, (w - d * min(1, max(0, (w.x * d.x + w.y * d.y) / l))).length)
+                    }
+                }
+                var wide: [Float] = []
+                for t in stride(from: 0, to: p.cloth, by: 3) {
+                    let i = Int(p.index[t]), j = Int(p.index[t + 1]), k = Int(p.index[t + 2])
+                    let a = p.uv[j] - p.uv[i], b = p.uv[k] - p.uv[i], det = a.x * b.y - a.y * b.x
+                    if abs(det) < 0.5 || far(p.uv[i]) < 30 { continue }
+                    let du = ((p.pos[j] - p.pos[i]) * b.y - (p.pos[k] - p.pos[i]) * a.y) / det
+                    wide.append((du * du).sum().squareRoot())
+                }
+                if wide.count < 50 { continue }
+                wide.sort()
+                XCTAssertGreaterThan(wide[wide.count / 200], 0.9, "\(info.id) \(id)")
+                XCTAssertLessThan(wide[wide.count - 1 - wide.count / 200], 1.1, "\(info.id) \(id)")
+                XCTAssertLessThan(wide[wide.count - 1], 1.2, "\(info.id) \(id)")
+            }
+        }
+    }
 }

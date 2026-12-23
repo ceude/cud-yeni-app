@@ -114,7 +114,8 @@ struct Drape {
         for i in 0..<nu {
             func way(_ k: Int) -> V3 { let n = skin[wall[k * nu + i]]; return V3(n.x, 0, n.z).unit }
             let top = pos[wall[i]], n = way(0), r = (o + inside) / 2
-            var p = [top - n * inside - V3(0, 4, 0)]
+            // it is one cloth with the lining: its beginning hides behind it, so no edge shows inside
+            var p = [top - n * 0.3 - V3(0, 1.8, 0)]
             for q in 0...8 { let a = Double(q) / 8 * Double.pi; p.append(top + n * ((o - inside) / 2 - cos(a) * r) + V3(0, sin(a) * r, 0)) }
             for k in 1..<rows { p.append(pos[wall[k * nu + i]] + way(k) * o) }
             let line = Line(p)

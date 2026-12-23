@@ -110,7 +110,7 @@ enum ClothSim {
                 last[i] = pos[i]
                 var q = pos[i] + v + force[i].unit * push
                 q.y -= 0.16 * unit
-                pos[i] = V3.lerp(q, start[i], 0.012)
+                pos[i] = V3.lerp(q, start[i], solid.hold)
             }
             pos.withUnsafeMutableBufferPointer { p in
                 for _ in 0..<iterations {

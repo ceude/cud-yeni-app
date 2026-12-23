@@ -54,6 +54,8 @@ struct BagSolid {
     var squares: [(piece: PieceID, at: V2)] = []
     var pinch: Pinch?
     var pressure = 1.0
+    /// How firmly the bag keeps the shape it is sewn to. A bound seam around a circle stays round, a plain wall may sink.
+    var hold = 0.024
     var backpack = false
     var openTop = false
     var size: V3
@@ -193,7 +195,9 @@ enum Solids {
             return (V2(x, y), V3(w / 2 - x, h, -depth(x / w, 0)))
         })
         lid.draped = true
-        return BagSolid(patches: [front, back, lid], pressure: 0.35, openTop: true, size: V3(w, h, bulge * 2))
+        var out = BagSolid(patches: [front, back, lid], pressure: 0.35, openTop: true, size: V3(w, h, bulge * 2))
+        out.hold = 0.04
+        return out
     }
 
     // MARK: Gusseted bag with flap
@@ -274,6 +278,8 @@ enum Solids {
             let place: (Double, Double) -> V3 = { (a: Double, b: Double) -> V3 in V3(x, r + b, a) }
             return disc(.cloth(.end, .outer), r, us, div(r, k), mirror: right, copy: right ? 0 : 1, angle, place)
         }
-        return BagSolid(patches: [body, zip] + ends, pressure: 1.0, size: V3(w, d, d))
+        var out = BagSolid(patches: [body, zip] + ends, pressure: 1.0, size: V3(w, d, d))
+        out.hold = 0.07
+        return out
     }
 }
