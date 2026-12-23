@@ -15,3 +15,4 @@ pay|-demo pay -pattern boxy|9
 mine|-demo mine|8
 settings|-demo settings|5
 tr|-demo studio -pattern cosmetic -AppleLanguages (tr) -AppleLocale tr_TR|7
+trplan|-demo plan -pattern crossbody -AppleLanguages (tr) -AppleLocale tr_TR|6

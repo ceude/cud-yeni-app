@@ -754,6 +754,53 @@
         }
       }
     },
+    "cloth.lining.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Innenseite der Tasche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The inside of the bag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El interior del bolso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’intérieur du sac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バッグの内側の布"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가방 안쪽 천"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çantanın iç yüzü"
+          }
+        }
+      }
+    },
     "cloth.outer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -801,6 +848,53 @@
         }
       }
     },
+    "cloth.outer.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Seite, die man sieht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The side everyone sees"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cara que se ve"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le côté visible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外から見える布"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "겉으로 보이는 천"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çantanın dıştan görünen yüzü"
+          }
+        }
+      }
+    },
     "cloth.padding" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -844,6 +938,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elyaf veya tela"
+          }
+        }
+      }
+    },
+    "cloth.padding.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liegt dazwischen und gibt Form"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goes between the two, for shape"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va entre las dos, para dar cuerpo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre les deux, pour la tenue"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "間にはさんで形を保ちます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 천 사이에 넣어 형태를 잡아 줍니다"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İkisinin arasında, çantaya form verir"
           }
         }
       }
@@ -7189,6 +7330,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Açık. Teşekkürler!"
+          }
+        }
+      }
+    },
+    "sheet.buy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaufen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À acheter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入する長さ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구매 길이"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alınacak"
+          }
+        }
+      }
+    },
+    "sheet.buy.about" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoff wird in Länge von der Rolle verkauft. Wähle die Breite der Rolle, dann siehst du, wie viel du kaufen musst. Die Zeichnung zeigt, wie die Teile liegen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fabric is sold by length from a roll. Choose the width of the roll and you’ll see how much to buy. The drawing shows how to lay out the pieces."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tela se vende por largo, del rollo. Elige el ancho del rollo y verás cuánto comprar. El dibujo muestra cómo colocar las piezas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tissu se vend à la longueur, au rouleau. Choisissez la largeur du rouleau pour voir combien acheter. Le dessin montre comment placer les pièces."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布はロールから長さで切り売りされます。布幅を選ぶと、必要な長さがわかります。図はパーツの配置です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원단은 롤에서 길이 단위로 잘라 판매합니다. 원단 폭을 고르면 필요한 길이가 나옵니다. 그림은 조각 배치입니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kumaş rulodan metreyle kesilip satılır. Rulonun enini seç, ne kadar alacağını gör. Çizim, parçaların kumaşa nasıl yerleşeceğini gösterir."
           }
         }
       }

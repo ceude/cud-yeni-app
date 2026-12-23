@@ -154,15 +154,25 @@ private struct FabricNeeds: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(loc("sheet.width")).font(.subheadline.weight(.semibold))
                 Slider3(items: prefs.widths.map { ($0, prefs.widthText($0)) }, value: Binding(get: { width }, set: { prefs.width = $0 }))
+                Text(loc("sheet.buy.about")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
             }
             ForEach(Cloth.allCases, id: \.self) { c in
                 if let p = bag.fabricPlan(c, width: width) {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(PatternBook.clothName(c, bag, voice)).font(.headline)
-                            Spacer()
-                            Text(voice.units.fabric(p.length, comma: voice.comma)).font(.display(22)).contentTransition(.numericText())
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(PatternBook.clothName(c, bag, voice)).font(.headline)
+                                Text(loc("cloth.\(c.rawValue).about")).font(.footnote).foregroundStyle(Theme.soft)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            VStack(alignment: .trailing, spacing: 1) {
+                                Text(loc("sheet.buy")).font(.footnote).foregroundStyle(Theme.soft)
+                                Text(voice.units.fabric(p.length, comma: voice.comma)).font(.display(22)).contentTransition(.numericText())
+                            }
+                            .fixedSize()
                         }
+                        .accessibilityElement(children: .combine)
                         if !p.slots.isEmpty { InkView(size: V2(p.width, p.length), items: plan(p)) }
                     }
                     .padding(16).background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
