@@ -225,7 +225,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         guard let f = target else { return true }
         var moving = holding
         // unfolding: a critically damped spring
-        let w: Float = 7.5, acc = (openGoal - open) * w * w - 2 * w * openSpeed
+        let w: Float = 7.5, acc: Float = (openGoal - open) * w * w - 2 * w * openSpeed
         openSpeed += acc * dt; open += openSpeed * dt
         if abs(openGoal - open) > 0.0005 || abs(openSpeed) > 0.001 { moving = true; dirty = true } else if open != openGoal { open = openGoal; openSpeed = 0; dirty = true }
 
@@ -259,19 +259,24 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         // camera distance follows the bag
         let (s, mid) = extent(f)
         let slow = 1 - exp(-dt * 6)
-        if abs(s.x - frameSize.x) + abs(s.y - frameSize.y) + abs(mid - frameMid) > 0.003 { moving = true }
+        let gapX: Float = abs(s.x - frameSize.x), gapY: Float = abs(s.y - frameSize.y), gapM: Float = abs(mid - frameMid)
+        if max(gapX, gapY, gapM) > 0.002 { moving = true }
         frameSize += (s - frameSize) * slow; frameMid += (mid - frameMid) * slow
         let fov = Float(24) * .pi / 180 / 2
-        func distance(_ w: Float, _ h: Float) -> Float { max(h / 2 / tan(fov), w / 2 / tan(fov) / max(aspect, 0.2)) * margin }
-        let round = distance(frameSize.x * 0.94 + frameSize.z * 0.5, frameSize.y + frameSize.z * 0.25) + frameSize.z / 2
+        let half: Float = 2 * tan(fov), shape: Float = max(aspect, 0.2)
+        func distance(_ w: Float, _ h: Float) -> Float { let tall: Float = h / half, wide: Float = w / half / shape; return max(tall, wide) * margin }
+        let seenW: Float = frameSize.x * 0.94 + frameSize.z * 0.5, seenH: Float = frameSize.y + frameSize.z * 0.25
+        let round: Float = distance(seenW, seenH) + frameSize.z / 2
         let table = distance(f.flatSize.x * Self.k, f.flatSize.y * Self.k)
-        let far2 = (round + (table - round) * flat) / zoom, mid2 = frameMid + (f.flatCentre * Self.k - frameMid) * flat
+        let far2: Float = (round + (table - round) * flat) / zoom
+        let deskMid: Float = f.flatCentre * Self.k, mid2: Float = frameMid + (deskMid - frameMid) * flat
         camera.position = SCNVector3(0, mid2 + sin(tilt) * far2, cos(tilt) * far2)
         camera.eulerAngles = SCNVector3(-tilt, 0, 0)
 
         let g = f.solid * Self.k
         let around = max(g.x, g.z)
-        ground.scale = SCNVector3((g.x * 0.5 + around * 0.5) * 1.75, (g.z * 0.5 + around * 0.5) * 1.75, 1)
+        let gx: Float = (g.x + around) * 0.875, gz: Float = (g.z + around) * 0.875
+        ground.scale = SCNVector3(gx, gz, 1)
         ground.position.y = -0.015
         ground.opacity = CGFloat(max(0, 1 - flat * 3))
         trims.opacity = CGFloat(max(0, 1 - flat * 6))
@@ -279,7 +284,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         // tapes fade in and out
         for n in tapes.childNodes {
             guard let id = n.name.flatMap(DimField.init) else { continue }
-            let want: Float = measured == id ? 1 - min(1, flat * 5) : 0, now = tapeAlpha[id] ?? 0, next = now + (want - now) * (1 - exp(-dt * 11))
+            let want: Float = measured == id ? 1 - min(1, flat * 5) : 0, now: Float = tapeAlpha[id] ?? 0, pull: Float = 1 - exp(-dt * 11), next: Float = now + (want - now) * pull
             if abs(want - now) > 0.004 { moving = true }
             tapeAlpha[id] = next
             n.opacity = CGFloat(next); n.isHidden = next < 0.01
@@ -298,19 +303,23 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             var v = a, n = b
             if open > 0.0005 {
                 // pieces peel off from the top down, swinging out on the way
-                let h = max(f.solid.y, 1)
+                let h: Float = max(f.solid.y, 1), front = SIMD3<Float>(0, 0, 1)
                 for i in v.indices {
-                    let lag = min(1, max(0, 1 - a[i].y / h)) * 0.35, t = smooth((open * 1.35 - lag))
-                    v[i] = a[i] + (p.flat[i] - a[i]) * t
-                    v[i].z += sin(t * .pi) * h * 0.35
-                    n[i] = b[i] + (SIMD3(0, 0, 1) - b[i]) * t
+                    let lag: Float = min(1, max(0, 1 - a[i].y / h)) * 0.35
+                    let t: Float = smooth(open * 1.35 - lag)
+                    let way: SIMD3<Float> = p.flat[i] - a[i], turn: SIMD3<Float> = front - b[i]
+                    v[i] = a[i] + way * t
+                    let swing: Float = sin(t * Float.pi) * h * 0.35
+                    v[i].z += swing
+                    n[i] = b[i] + turn * t
                 }
             }
-            let geo = geometry(v.map { $0 * k }, n, p)
+            let geo = geometry(v.map { (q: SIMD3<Float>) -> SIMD3<Float> in q * k }, n, p)
             put(p.key, geo)
             if case .cloth(_, .outer) = p.material {
-                let inside = zip(v, n).map { ($0 - $1 * 1.6) * k }
-                put(p.key + "/in", geometry(inside, n.map { -$0 }, p, inside: true))
+                var inside = v
+                for i in inside.indices { let back: SIMD3<Float> = n[i] * 1.6; inside[i] = (v[i] - back) * k }
+                put(p.key + "/in", geometry(inside, n.map { (q: SIMD3<Float>) -> SIMD3<Float> in -q }, p, inside: true))
             }
         }
         trim(f); layTapes(f)
@@ -411,7 +420,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let k = Self.k
         func stand(_ n: SCNNode, _ at: SIMD3<Float>, _ up: SIMD3<Float>, _ along: SIMD3<Float>) {
             let y = simd_normalize(up), z = simd_normalize(simd_cross(along, y)), x = simd_cross(y, z)
-            n.simdTransform = simd_float4x4(columns: (SIMD4(x, 0), SIMD4(y, 0), SIMD4(z, 0), SIMD4(at * k + y * 0.02, 1)))
+            let place: SIMD3<Float> = at * k + y * 0.02
+            n.simdTransform = simd_float4x4(SIMD4<Float>(x, 0), SIMD4<Float>(y, 0), SIMD4<Float>(z, 0), SIMD4<Float>(place, 1))
             if n.parent == nil { trims.addChildNode(n) }
         }
         if let p = f.pull { stand(puller, p.0, p.2, p.1) } else { puller.removeFromParentNode() }
@@ -433,8 +443,11 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let s = f.solid, k = Self.k, wide: Float = 15
         guard f.spec.pattern != .sleeve else { tapes.childNodes.forEach { $0.removeFromParentNode() }; return }
         func strip(_ id: DimField, _ a: SIMD3<Float>, _ along: SIMD3<Float>, _ across: SIMD3<Float>, _ up: SIMD3<Float>, _ len: Float) {
-            let p = [a, a + along * len, a + along * len + across * wide, a + across * wide].map { SCNVector3($0.x * k, $0.y * k, $0.z * k) }
-            let u = CGFloat(len / 1000), t = [CGPoint(x: 0, y: 1), CGPoint(x: u, y: 1), CGPoint(x: u, y: 0), CGPoint(x: 0, y: 0)]
+            let run: SIMD3<Float> = along * len, side: SIMD3<Float> = across * wide
+            let b: SIMD3<Float> = a + run, c: SIMD3<Float> = b + side, d: SIMD3<Float> = a + side
+            let corners: [SIMD3<Float>] = [a, b, c, d]
+            let p: [SCNVector3] = corners.map { (q: SIMD3<Float>) -> SCNVector3 in SCNVector3(q.x * k, q.y * k, q.z * k) }
+            let u = CGFloat(len / 1000), t: [CGPoint] = [CGPoint(x: 0, y: 1), CGPoint(x: u, y: 1), CGPoint(x: u, y: 0), CGPoint(x: 0, y: 0)]
             let g = SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(normals: Array(repeating: SCNVector3(up.x, up.y, up.z), count: 4)), SCNGeometrySource(textureCoordinates: t)],
                                 elements: [SCNGeometryElement(indices: [0, 1, 2, 0, 2, 3] as [Int32], primitiveType: .triangles)])
             g.materials = [inch ? Looks.tapeInch : Looks.tapeCm]
@@ -442,9 +455,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             n.geometry = g
         }
         let base = f.spec.pattern == .cosmetic ? Float(f.spec.w) : s.x, z = s.z / 2 + 18, x = base / 2
-        let round = f.spec.pattern == .barrel || f.spec.pattern == .bucket
         strip(.w, SIMD3(-x, 0.6, z + wide), SIMD3(1, 0, 0), SIMD3(0, 0, -1), SIMD3(0, 1, 0), base)
-        strip(.h, SIMD3(-s.x / 2 - 14, 0, round && f.spec.pattern == .bucket ? 0 : s.z / 2 * 0.6), SIMD3(0, 1, 0), SIMD3(-1, 0, 0), SIMD3(0, 0, 1), s.y)
+        let left: Float = -s.x / 2 - 14, deep: Float = f.spec.pattern == .bucket ? 0 : s.z * 0.3
+        strip(.h, SIMD3(left, 0, deep), SIMD3(0, 1, 0), SIMD3(-1, 0, 0), SIMD3(0, 0, 1), s.y)
         if Catalog.info(f.spec.pattern).dims.contains(where: { $0.field == .d }) {
             strip(.d, SIMD3(x + 14 + wide, 0.6, s.z / 2), SIMD3(0, 0, -1), SIMD3(-1, 0, 0), SIMD3(0, 1, 0), s.z)
         }
