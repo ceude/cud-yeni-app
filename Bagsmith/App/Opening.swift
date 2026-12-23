@@ -113,12 +113,14 @@ struct Opening: View {
             .overlay {
                 LinearGradient(stops: [.init(color: .white.opacity(0), location: 0), .init(color: .white.opacity(0.85), location: 0.5), .init(color: .white.opacity(0), location: 1)],
                                startPoint: UnitPoint(x: g - 0.2, y: g - 0.32), endPoint: UnitPoint(x: g + 0.2, y: g + 0.08))
-                    .blendMode(.softLight)
                     .mask { Image("EmblemPlain").resizable() }
+                    .blendMode(.softLight)
             }
             .compositingGroup()
             .mask { LinearGradient(colors: edge, startPoint: UnitPoint(x: x, y: x), endPoint: UnitPoint(x: x + 0.35, y: x + 0.35)) }
             .frame(width: w, height: w)
+            // larger than the emblem because of its shadow, but it must not make the stitches larger too
+            .frame(width: side, height: side)
             .offset(y: side * 0.005)
     }
 
