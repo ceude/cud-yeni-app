@@ -19,25 +19,27 @@ struct Home: View {
     private let columns = [GridItem(.adaptive(minimum: 158, maximum: 280), spacing: 14, alignment: .top)]
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                ZStack(alignment: .top) {
-                    Wordmark(leads: leads).padding(.top, 6)
-                    HStack {
-                        Spacer()
-                        Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 19, weight: .regular)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                            .buttonStyle(Press(scale: 0.9)).accessibilityLabel(loc("set.title"))
+        GeometryReader { page in
+            let fold = Fold(rest: page.frame(in: .global).minY, mark: Wordmark.high(Fold.size))
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        // stays above the page and folds up while it runs underneath
+                        head(fold).zIndex(1)
+                        Tabs(items: [(false, loc("home.patterns")), (true, loc("home.mine"))], value: $mine).padding(.bottom, 14).rises(1)
+                        Group { if mine { saved } else { catalog } }.rises(2)
                     }
-                    .padding(.trailing, -10).rises(0)
+                    .padding(.horizontal, 18).padding(.bottom, 48)
+                    #if DEBUG
+                    .overlay(alignment: .top) { Color.clear.frame(width: 1, height: 1).id("demo").padding(.top, CGFloat(UserDefaults.standard.double(forKey: "down"))) }
+                    #endif
                 }
-                Tabs(items: [(false, loc("home.patterns")), (true, loc("home.mine"))], value: $mine).padding(.top, 18).padding(.bottom, 14).rises(1)
-                Group { if mine { saved } else { catalog } }.rises(2)
+                #if DEBUG
+                .onAppear { if UserDefaults.standard.double(forKey: "down") > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { reader.scrollTo("demo", anchor: .top) } } }
+                #endif
             }
-            .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 48)
         }
         .background(Theme.page)
-        // pages run under the clock, softly
-        .overlay(alignment: .top) { Color.clear.frame(height: 0).background(Theme.page.opacity(0.94)) }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $settings) { SettingsView() }
         .alert(loc("name.prompt"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -51,6 +53,29 @@ struct Home: View {
             if Demo.scene == "mine" { mine = true; if library.bags.isEmpty { for i in [PatternID.crossbody, .tote, .drawstring] { library.save(.fresh(i)) } } }
             #endif
         }
+    }
+
+    /// Every layer is as tall as the open header, so all of them read the same distance.
+    private func head(_ f: Fold) -> some View {
+        ZStack(alignment: .top) {
+            // reaches up behind the clock
+            Theme.page.frame(height: f.open + 300).padding(.horizontal, -18).frame(height: f.open, alignment: .bottom)
+                .visualEffect { c, g in c.offset(y: f.held(g)) }
+            LinearGradient(colors: [Theme.page, Theme.page.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 16).padding(.horizontal, -18).frame(height: f.open, alignment: .bottom).offset(y: 16)
+                .visualEffect { c, g in c.offset(y: f.held(g)).opacity(f.veil(g)) }
+                .allowsHitTesting(false)
+            Wordmark(size: Fold.size, leads: leads).padding(.top, Fold.top).frame(height: f.open, alignment: .top)
+                .visualEffect { c, g in c.scaleEffect(f.scale(g), anchor: f.anchor).offset(y: f.lift(g)) }
+            HStack {
+                Spacer()
+                Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 19, weight: .regular)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                    .buttonStyle(Press(scale: 0.9)).accessibilityLabel(loc("set.title"))
+            }
+            .padding(.trailing, -10).padding(.top, 8).rises(0).frame(height: f.open, alignment: .top)
+            .visualEffect { c, g in c.offset(y: max(0, f.gone(g))) }
+        }
+        .frame(height: f.open, alignment: .top)
     }
 
     private var catalog: some View {
@@ -97,6 +122,32 @@ struct Home: View {
     }
 
     private func open(_ d: Design) { Haptic.tap(); path.append(.studio(d)) }
+}
+
+/// The header follows the finger: the white band closes and the mark shrinks with it, then both stay at the top. Works on what is drawn
+/// only, nothing is laid out again while the page moves.
+struct Fold: Sendable {
+    static let size: CGFloat = 25, top: CGFloat = 14
+    private static let small: CGFloat = 0.56, tight: CGFloat = 7
+    let rest: CGFloat, open: CGFloat, way: CGFloat, anchor: UnitPoint
+
+    /// Where the header lies while nothing is scrolled, and how tall the mark is.
+    init(rest: CGFloat, mark: CGFloat) {
+        self.rest = rest
+        open = Fold.top + mark + 18
+        way = open - (Fold.tight + mark * Fold.small + 9)
+        anchor = UnitPoint(x: 0.5, y: Fold.top / open)
+    }
+    func gone(_ g: GeometryProxy) -> CGFloat { rest - g.frame(in: .global).minY }
+    /// Closed, it no longer moves.
+    func held(_ g: GeometryProxy) -> CGFloat { max(0, gone(g) - way) }
+    func veil(_ g: GeometryProxy) -> Double { Double(min(1, held(g) / 24)) }
+    private func part(_ g: GeometryProxy) -> CGFloat {
+        let x: CGFloat = min(1, max(0, gone(g) / way))
+        return x * x * (3 - 2 * x)
+    }
+    func scale(_ g: GeometryProxy) -> CGFloat { 1 - (1 - Fold.small) * part(g) }
+    func lift(_ g: GeometryProxy) -> CGFloat { max(0, gone(g)) - (Fold.top - Fold.tight) * part(g) }
 }
 
 /// A bag in its niche, the words underneath.

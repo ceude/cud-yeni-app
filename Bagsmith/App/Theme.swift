@@ -169,6 +169,7 @@ struct Wordmark: View {
     var leads = true
     @Environment(Curtain.self) private var curtain
     static let emblem: CGFloat = 2.05, gap: CGFloat = 0.5
+    static func high(_ size: CGFloat) -> CGFloat { size * (emblem + gap + Letters.tall) }
 
     var body: some View {
         VStack(spacing: size * Self.gap) {

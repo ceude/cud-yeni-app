@@ -46,3 +46,7 @@ openg|-demo opening -at 3.63 -hi 1|8
 openh|-demo opening -short 1 -at 0.6|6
 openi|-demo opening -short 1 -at 1.5|8
 openj|-demo opening -short 1 -at 2.2|10
+folda|-demo home -down 24|8
+foldb|-demo home -down 48|8
+foldc|-demo home -down 420|8
+foldd|-demo mine -down 60|8
