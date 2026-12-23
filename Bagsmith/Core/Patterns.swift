@@ -75,6 +75,9 @@ enum Drafter {
         return p
     }
 
+    /// The opening for turning: as wide as a hand if the seam allows, but never most of the seam.
+    static func opening(_ want: Double, in seam: Double) -> Double { min(want, (seam * 0.6 / 5).rounded(.down) * 5) }
+
     static func strapMarks(_ w: Double, _ half: Double, _ sw: Double, _ top: Double) -> [Mark] {
         [-1.0, 1.0].flatMap { side -> [Mark] in
             let x = w / 2 + side * half
@@ -97,13 +100,13 @@ enum Drafter {
         if let pocket { pieces.append(pocket) }
 
         var steps = [SewStep(key: "cut", show: s.pocket ? [.panel, .strap, .pocket] : [.panel, .strap])]
-        if let pocket { steps.append(pocketStep(pocket, below: 60, on: s.lined)) }
+        if let pocket { steps.append(pocketStep(pocket, s.h)) }
         steps.append(SewStep(key: "strapFold", args: [.len(sw)], show: [.strap], sew: [.long]))
         if s.lined {
             steps.append(SewStep(key: "strapBaste", show: [.panel], sew: [.top]))
             steps.append(SewStep(key: "sideBottom", args: [.len(sa)], show: [.panel], sew: [.side, .bottom], doubled: true))
             if s.d >= 2 { steps.append(SewStep(key: "boxCorners", args: [.len(sa), .len(s.d)], show: [.panel], sew: [.box], doubled: true)) }
-            steps.append(SewStep(key: "liningGap", args: [.len(120)], show: [.panel], cloth: .lining, sew: [.side, .bottom, .box], doubled: true, gap: true))
+            steps.append(SewStep(key: "liningGap", args: [.len(opening(120, in: s.w))], show: [.panel], cloth: .lining, sew: [.side, .bottom, .box], doubled: true, gap: true))
             steps.append(SewStep(key: "joinTop", args: [.len(sa)], show: [.panel], sew: [.top], doubled: true))
             steps.append(SewStep(key: "turnClose", args: [.len(3)], show: [.panel], cloth: .lining, sew: [.bottom]))
         } else {
@@ -121,8 +124,9 @@ enum Drafter {
                           litres: s.d < 1 ? flatLitres(s.w, s.h) : s.w * s.h * s.d / 1_000_000)
     }
 
-    static func pocketStep(_ p: CutPiece, below: Double, on lining: Bool) -> SewStep {
-        let b = Box2(p.stitch)
+    static func pocketStep(_ p: CutPiece, _ h: Double) -> SewStep {
+        // 6 cm below the top; in a low bag less, so that it stays clear of the bottom
+        let b = Box2(p.stitch), below = min(60, (h * 0.25 / 5).rounded(.down) * 5)
         return SewStep(key: "pocket", args: [.len(b.w), .len(b.h), .len(below)], show: [.pocket], cloth: .lining, sew: [.side, .bottom])
     }
 
@@ -135,7 +139,7 @@ enum Drafter {
         let panel = CutPiece.rect(.panel, s.w, h, seam: sa, top: sz, tags: [.zip, .side, .bottom, .side], [.outer: 2, .lining: 2])
         let steps = [SewStep(key: "cut", show: [.panel]),
                      SewStep(key: "zipSew", args: [.len(sz)], show: [.panel], sew: [.zip]),
-                     SewStep(key: "zipAround", args: [.len(sa), .len(80)], show: [.panel], cloth: .lining, sew: [.side, .bottom], doubled: true, gap: true),
+                     SewStep(key: "zipAround", args: [.len(sa), .len(opening(80, in: s.w))], show: [.panel], cloth: .lining, sew: [.side, .bottom], doubled: true, gap: true),
                      SewStep(key: "zipTurn", show: [.panel], cloth: .lining, sew: [.bottom])]
         return BagPattern(spec: s, pieces: [panel], notions: [Notion(kind: .zip, length: s.w + 2 * sa)], steps: steps,
                           solid: Solids.pillow(w: s.w, h: h), litres: flatLitres(s.w, s.h))
@@ -150,7 +154,7 @@ enum Drafter {
         let panel = boxedPanel(s, height: lean, top: sz, topTag: .zip, [.outer: 2, .lining: 2])
         let steps = [SewStep(key: "cut", show: [.panel]),
                      SewStep(key: "zipSew", args: [.len(sz)], show: [.panel], sew: [.zip]),
-                     SewStep(key: "zipAroundBox", args: [.len(sa), .len(80)], show: [.panel], cloth: .lining, sew: [.side, .bottom], doubled: true, gap: true),
+                     SewStep(key: "zipAroundBox", args: [.len(sa), .len(opening(80, in: s.w))], show: [.panel], cloth: .lining, sew: [.side, .bottom], doubled: true, gap: true),
                      SewStep(key: "boxCornersBoth", args: [.len(sa), .len(s.d)], show: [.panel], sew: [.box], doubled: true),
                      SewStep(key: "zipTurn", show: [.panel], cloth: .lining, sew: [.bottom])]
         return BagPattern(spec: s, pieces: [panel], notions: [Notion(kind: .zip, length: s.w + s.d + 2 * sa)], steps: steps,
@@ -171,7 +175,7 @@ enum Drafter {
                        Mark(kind: .notch, a: V2(t / 2, 0), b: V2(0, -1)), Mark(kind: .notch, a: V2(t / 2, half + h + d2), b: V2(0, 1))]
         let steps = [SewStep(key: "cut", show: [.panel]),
                      SewStep(key: "zipSew", args: [.len(sz)], show: [.panel], sew: [.zip]),
-                     SewStep(key: "tubeBottom", args: [.len(sa), .len(100)], show: [.panel], cloth: .lining, sew: [.bottom], doubled: true, gap: true),
+                     SewStep(key: "tubeBottom", args: [.len(sa), .len(opening(100, in: t))], show: [.panel], cloth: .lining, sew: [.bottom], doubled: true, gap: true),
                      SewStep(key: "tubeEnds", args: [.len(sa)], show: [.panel], sew: [.end], doubled: true),
                      SewStep(key: "boxAll", args: [.len(sa), .len(h)], show: [.panel], sew: [.box], doubled: true),
                      SewStep(key: "zipTurn", show: [.panel], cloth: .lining, sew: [.bottom])]
@@ -206,7 +210,7 @@ enum Drafter {
         var steps = [SewStep(key: "cut", show: [.panel]), SewStep(key: "interface", show: [.panel]),
                      SewStep(key: "sideBottom", args: [.len(sa)], show: [.panel], sew: [.side, .bottom], doubled: true),
                      SewStep(key: "boxCorners", args: [.len(sa), .len(s.d)], show: [.panel], sew: [.box], doubled: true),
-                     SewStep(key: "liningGap", args: [.len(120)], show: [.panel], cloth: .lining, sew: [.side, .bottom, .box], doubled: true, gap: true),
+                     SewStep(key: "liningGap", args: [.len(opening(120, in: s.w))], show: [.panel], cloth: .lining, sew: [.side, .bottom, .box], doubled: true, gap: true),
                      SewStep(key: "joinTop", args: [.len(sa)], show: [.panel], sew: [.top], doubled: true),
                      SewStep(key: "turnClose", args: [.len(3)], show: [.panel], cloth: .lining, sew: [.bottom])]
         if cuff >= 5 { steps.append(SewStep(key: "cuff", args: [.len(cuff)], show: [.panel], cloth: .lining, sew: [.fold])) }
@@ -234,7 +238,7 @@ enum Drafter {
         let steps = [SewStep(key: "cut", show: [.front, .back]), SewStep(key: "padding", show: [.front, .back]),
                      SewStep(key: "closureFirst", args: [.len(20)], show: [.front, .back]),
                      SewStep(key: "flapSides", args: [.len(sa)], show: [.front, .back], sew: [.side, .bottom], doubled: true),
-                     SewStep(key: "liningGap", args: [.len(120)], show: [.back], cloth: .lining, sew: [.side, .bottom], doubled: true, gap: true),
+                     SewStep(key: "liningGap", args: [.len(opening(120, in: w))], show: [.back], cloth: .lining, sew: [.side, .bottom], doubled: true, gap: true),
                      SewStep(key: "flapJoin", args: [.len(sa)], show: [.back], sew: [.curve], doubled: true),
                      SewStep(key: "turnClose", args: [.len(3)], show: [.back], cloth: .lining, sew: [.bottom])]
         return BagPattern(spec: s, pieces: [fr, back], notions: [Notion(kind: .batting), Notion(kind: .closure)], steps: steps,
@@ -297,13 +301,13 @@ enum Drafter {
         let pocket = s.pocket ? pocketPiece(d * 1.2, s.h, sa) : nil
         if let pocket { pieces.append(pocket) }
         var steps = [SewStep(key: "cut", show: [.side, .base, .strap])]
-        if let pocket { steps.append(pocketStep(pocket, below: 60, on: s.lined)) }
+        if let pocket { steps.append(pocketStep(pocket, s.h)) }
         steps += [SewStep(key: "strapFold", args: [.len(sw)], show: [.strap], sew: [.long]),
                   SewStep(key: "tube", args: [.len(sa)], show: [.side], sew: [.side], doubled: true),
                   SewStep(key: "circleSet", args: [.len(sa)], show: [.side, .base], sew: [.curve])]
         if s.lined {
             steps += [SewStep(key: "strapBasteRound", show: [.side], sew: [.top]),
-                      SewStep(key: "circleLining", args: [.len(120)], show: [.side, .base], cloth: .lining, sew: [.side, .curve], gap: true),
+                      SewStep(key: "circleLining", args: [.len(opening(120, in: s.h))], show: [.side, .base], cloth: .lining, sew: [.side, .curve], gap: true),
                       SewStep(key: "joinTop", args: [.len(sa)], show: [.side], sew: [.top], doubled: true),
                       SewStep(key: "turnClose", args: [.len(3)], show: [.side], cloth: .lining, sew: [.side])]
         } else {

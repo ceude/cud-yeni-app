@@ -93,7 +93,7 @@ extension FilmMaker {
 
     static func sideBottom(_ bag: BagPattern, _ cloth: Cloth, gap: Double?) -> Film {
         if bag.spec.pattern == .sleeve { return flapSides(bag, cloth, gap: gap) }
-        let p = bag.piece(.panel)!, b = p.cutBox, body = BagBody(bag, gap: gap ?? 120), k = body.breaks(.panel), boxed = body.kind == .box, s = bag.spec
+        let p = bag.piece(.panel)!, b = p.cutBox, body = BagBody(bag), k = body.breaks(.panel), boxed = body.kind == .box, s = bag.spec
         let mid = V2((b.minX + b.maxX) / 2, body.tall / 2), r = Reel(bag, size: max(b.w, b.h)), wide = Box2(p.stitch).maxX, foot = V2(wide / 2, Box2(p.stitch).maxY)
         r.look(-12, 54)
         r.wait(0.35)
@@ -227,7 +227,7 @@ extension FilmMaker {
 
     /// Outside and lining hang together at the zip: first the corners of one, then all turned upside down for the other.
     static func boxBoth(_ bag: BagPattern) -> Film {
-        let p = bag.piece(.panel)!, body = BagBody(bag, gap: 80), box = Box2(p.stitch), c = body.c, w = box.w, r = Reel(bag, size: max(w, box.maxY * 1.6))
+        let p = bag.piece(.panel)!, body = BagBody(bag), box = Box2(p.stitch), c = body.c, w = box.w, r = Reel(bag, size: max(w, box.maxY * 1.6))
         r.fine = min(r.size, max(c * 3.4, 130))
         r.look(-16, 48)
         r.wait(0.5)
@@ -257,8 +257,8 @@ extension FilmMaker {
                 return held(V3(-v.x, 2 * rim(t) - v.y, -v.z), t)
             }
         }
-        r.sheet(Lattice.rect(V2(-w / 2, -6), V2(w / 2, 6)), .zip, .zip, cell: 12) { q, t in held(V3(-q.x, rim(t) + q.y * (0.4 + 0.6 * (1 - open(t))), q.y * 0.6), t) }
-        let sides = Reel.seams(p, [.side]), foot = Reel.seams(p, [.bottom]), gap = Reel.opening(foot, at: V2(w / 2, box.maxY), 80)
+        r.sheet(Lattice.rect(V2(-w / 2, -6), V2(w / 2, 6)), .zip, .zipBack, cell: 12) { q, t in held(V3(-q.x, rim(t) + q.y * (0.4 + 0.6 * (1 - open(t))), q.y * 0.6), t) }
+        let sides = Reel.seams(p, [.side]), foot = Reel.seams(p, [.bottom]), gap = Reel.opening(foot, at: V2(w / 2, box.maxY), body.gap)
         for h in out { r.before((sides + foot).map { (h, $0) }, side: -1) }
         for h in lin { r.before((sides + gap.sewn).map { (h, $0) }, side: -1) }
         gapMarks(r, lin[0], gap.left, -1, from: -3)
@@ -281,7 +281,7 @@ extension FilmMaker {
 
     /// The pouch that opens like a box: four corners outside, four in the lining, each pulled flat and sewn across.
     static func boxAll(_ bag: BagPattern) -> Film {
-        let p = bag.piece(.panel)!, s = bag.spec, body = BagBody(bag, gap: 100), k = body.breaks(.panel), box = Box2(p.stitch), e = s.h / 2, r = Reel(bag, size: max(box.w, s.h + s.d))
+        let p = bag.piece(.panel)!, s = bag.spec, body = BagBody(bag), k = body.breaks(.panel), box = Box2(p.stitch), e = s.h / 2, r = Reel(bag, size: max(box.w, s.h + s.d))
         r.fine = min(r.size, max(e * 3.4, 120))
         r.look(-24, 36)
         r.wait(0.5)
@@ -318,7 +318,7 @@ extension FilmMaker {
                 return held(V3(v.x, 2 * top(t) + 3 - v.y, -v.z), t)
             }
         }
-        r.sheet(Lattice.rect(V2(-s.w / 2, -6), V2(s.w / 2, 6)), .zip, .zip, cell: 10) { q, t in held(V3(-q.x, top(t) + 1.5, q.y), t) }
+        r.sheet(Lattice.rect(V2(-s.w / 2, -6), V2(s.w / 2, 6)), .zip, .zipBack, cell: 10) { q, t in held(V3(-q.x, top(t) + 1.5, q.y), t) }
         for h in out + lin { r.before(ends.map { (h, $0) }, side: -1) }
         r.before(out.map { ($0, [V2(0, box.maxY - 0.5), V2(box.w, box.maxY - 0.5)]) }, side: -1)
         let near = close(body)

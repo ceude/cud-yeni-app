@@ -1,13 +1,13 @@
 """Where sewing forums say people get stuck: step keys -> (en, de, fr, es, tr, ja, ko)."""
 TIPS = {
 ("zipSew", "zipTube"): (
- "Never stitch across the teeth: one thread over them blocks the zip. When the slider is in the way, stop with the needle down, lift the foot and move the slider past it.",
- "Nähe nie über die Zähnchen: Schon ein Faden darüber blockiert den Reißverschluss. Ist der Schieber im Weg, halte mit gesenkter Nadel an, hebe den Fuß und schiebe ihn daran vorbei.",
- "Ne piquez jamais par-dessus les dents : un seul fil bloque la fermeture. Si le curseur gêne, arrêtez-vous aiguille piquée, levez le pied et faites passer le curseur.",
- "No cosas nunca por encima de los dientes: un solo hilo bloquea la cremallera. Si el cursor estorba, para con la aguja clavada, levanta el prensatelas y pasa el cursor.",
- "Fermuarın dişlerinin üstünden asla dikme: tek bir iplik bile fermuarı kilitler. Fermuar başı yoluna çıkarsa iğne aşağıdayken dur, ayağı kaldır ve başı arkaya kaydır.",
- "務歯（むし）の上は絶対に縫わないでください。糸が一本かかるだけで動かなくなります。スライダーが邪魔なときは、針を下ろしたまま止め、押さえを上げてスライダーを通します。",
- "지퍼 이빨 위로는 절대 박지 마세요. 실 한 가닥만 걸려도 지퍼가 막힙니다. 슬라이더가 걸리면 바늘을 내린 채 멈추고, 노루발을 들어 슬라이더를 지나가게 하세요."),
+ "Along the zip, keep the seam beside the teeth: one thread caught in them blocks the slider. When the slider is in the way, stop with the needle down, lift the foot and move the slider past it.",
+ "Nähe am Reißverschluss entlang immer neben den Zähnchen: Schon ein Faden darin blockiert den Schieber. Ist der Schieber im Weg, halte mit gesenkter Nadel an, hebe den Fuß und schiebe ihn daran vorbei.",
+ "Le long de la fermeture, piquez toujours à côté des dents : un seul fil pris dedans bloque le curseur. Si le curseur gêne, arrêtez-vous aiguille piquée, levez le pied et faites passer le curseur.",
+ "A lo largo de la cremallera, cose siempre junto a los dientes: un solo hilo enganchado bloquea el cursor. Si el cursor estorba, para con la aguja clavada, levanta el prensatelas y pasa el cursor.",
+ "Fermuar boyunca dikişi hep dişlerin yanından geçir: dişlere takılan tek bir iplik bile fermuarı kilitler. Fermuar başı yoluna çıkarsa iğne aşağıdayken dur, ayağı kaldır ve başı arkaya kaydır.",
+ "ファスナーに沿って縫うときは、務歯（むし）の横を縫います。糸が一本かかるだけでスライダーが動かなくなります。スライダーが邪魔なときは、針を下ろしたまま止め、押さえを上げてスライダーを通します。",
+ "지퍼를 따라 박을 때는 늘 이빨 옆을 박으세요. 실 한 가닥만 걸려도 슬라이더가 막힙니다. 슬라이더가 걸리면 바늘을 내린 채 멈추고, 노루발을 들어 슬라이더를 지나가게 하세요."),
 ("zipAround",): (
  "With the zip closed you can’t turn the pouch later. Before turning, cut the corners off diagonally, close to the seam but not through it.",
  "Bei geschlossenem Reißverschluss lässt sich das Täschchen später nicht wenden. Schneide vor dem Wenden die Ecken schräg ab, nah an der Naht, aber nicht hinein.",

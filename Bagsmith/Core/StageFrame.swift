@@ -62,11 +62,11 @@ struct StageFrame {
 }
 
 extension StageFrame {
-    /// Hangs the pocket 6 cm below the top edge, centred on the back, just as the steps say.
+    /// Hangs the pocket below the top edge, centred on the back, just as the steps say.
     static func sewPocket(_ piece: CutPiece, _ bag: BagPattern, _ m: BagMesh, _ parts: [Part]) -> Pocket? {
         let id: PieceID = bag.piece(.side) == nil ? .panel : .side
         guard let host = m.parts.firstIndex(where: { $0.material == .cloth(id, .outer) }), let wall = bag.piece(id) else { return nil }
-        let p = m.parts[host], size = Box2(piece.stitch), whole = Box2(wall.stitch), below = 60.0
+        let p = m.parts[host], size = Box2(piece.stitch), whole = Box2(wall.stitch), below = bag.pocketDrop
         let middle: Double
         if id == .panel { middle = (whole.minX + whole.maxX) / 2 } else {
             // a round bag has no back panel: take the spot furthest back, clear of the side seam

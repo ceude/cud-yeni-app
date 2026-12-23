@@ -4,7 +4,7 @@ import Foundation
 /// turned around while it plays. World: millimetres, y up, z towards the viewer, the table at y = 0.
 final class Film {
     /// What a side of the cloth looks like. `wrong` is the back of the fabric.
-    enum Skin: Hashable { case cloth(Cloth, wrong: Bool), paper, stiff, batting, zip, strap, bias }
+    enum Skin: Hashable { case cloth(Cloth, wrong: Bool), paper, stiff, batting, zip, zipBack, strap, bias }
     enum Ink: Int { case now, before, chalk, line, baste }
     enum Tool { case none, needle, cutter }
 

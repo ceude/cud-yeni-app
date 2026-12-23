@@ -125,10 +125,10 @@ final class Reel {
             let (on, off) = stitch
             switch ink {
             case .line, .chalk: d = Lattice.dashes(Lattice.thin(r.path, on), on: on * 1.6, off: ink == .line ? 0 : on * 0.8)
-            default: d = zigzag ? Lattice.zigzag(Lattice.thin(r.path, 8), step: max(2.2, scale / 120), wide: min(sa * 0.55, 6)) : Lattice.dashes(Lattice.thin(r.path, on), on: on, off: off)
+            default: d = zigzag ? Lattice.zigzag(Lattice.thin(r.path, 8), step: max(2.6, scale / 80), wide: min(sa * 0.6, max(4, scale / 60))) : Lattice.dashes(Lattice.thin(r.path, on), on: on, off: off)
             }
             let part = Act(from: a.from + (a.to - a.from) * (done / total), to: a.from + (a.to - a.from) * ((done + l) / total))
-            let w = max(0.8, scale / 260) * (ink == .chalk ? 0.8 : (ink == .line ? 0.6 : 1))
+            let w = max(0.8, scale / 260) * (zigzag ? 0.75 : 1) * (ink == .chalk ? 0.8 : (ink == .line ? 0.6 : 1))
             film.threads.append(Film.Thread(host: r.host, dashes: d, side: side, ink: ink, tool: tool, act: clean.count == 1 ? a : part, width: w, lift: ink == .now ? 0.9 : 0.6, alpha: alpha))
             done += l
         }
@@ -186,15 +186,17 @@ struct Sock {
     var clear = 0.0
     /// The mouth of a flat bag gives way when something thick comes through: how wide, and how far.
     var swell: (wide: Double, by: Double)?
+    /// Half the depth of the outer layer at a place: what is inside never gets thicker than that.
+    var room: ((Double, Double) -> Double)?
+    /// Beyond the first neck there is nothing around it any more.
+    var free = true
 
     func callAsFunction(_ p: V3, _ t: Double) -> V3 {
         let f = fold(t), u: Double = pushed ? p.y - f : f - p.y
         let inner = Ease.smooth(u / (round * 2) + 0.5), way: Double = pushed ? -1 : 1
         let y: Double = f + way * (Ease.bend(u, round) - clear * inner)
         if inner <= 0 {
-            guard let swell, let n = necks.first else { return V3(p.x, y, p.z) }
-            let d: Double = (y - n.y) / (n.reach * 0.8), across: Double = 1 - pow(p.x / (swell.wide * 0.8), 2)
-            let give: Double = across > 0 ? swell.by * n.when(t) * exp(-d * d) * across : 0
+            let give = give(p.x, y, t)
             return V3(p.x, y, p.z + (p.z < 0 ? -give : give))
         }
         let s = shrink(p)
@@ -206,6 +208,18 @@ struct Sock {
             x *= (1 - near * (1 - n.kx)) * fold
             z = n.z * near + (z - n.z * near) * (1 - near * (1 - n.kz)) * fold
         }
+        if let room, let n = necks.first {
+            let most = max(1, room(x, free ? min(y, n.y - 1) : y) + give(x, y, t) - 4), held = min(abs(z), most)
+            // out of the opening it is free again
+            let hold: Double = free ? inner * Ease.smooth((n.y + 14 - y) / 28) : inner
+            z += ((z < 0 ? -held : held) - z) * hold
+        }
         return V3(x, y, z)
+    }
+
+    private func give(_ x: Double, _ y: Double, _ t: Double) -> Double {
+        guard let swell, let n = necks.first else { return 0 }
+        let d: Double = (y - n.y) / (n.reach * 0.8), across: Double = 1 - pow(x / (swell.wide * 0.8), 2)
+        return across > 0 ? swell.by * n.when(t) * exp(-d * d) * across : 0
     }
 }

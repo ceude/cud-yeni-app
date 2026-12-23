@@ -23,7 +23,7 @@ final class FilmWardrobe {
         case .paper: return Ink(0xFDFCF8)
         case .stiff: return Ink(0xF2EFE6)
         case .batting: return Ink(0xFBFAF6)
-        case .zip, .bias: return tape
+        case .zip, .zipBack, .bias: return tape
         case .strap: return webbing ? Ink(0xE6DCC6) : outer.base
         }
     }
@@ -48,6 +48,7 @@ final class FilmWardrobe {
             m.multiply.contents = UIColor(white: 0.86, alpha: 1)
         case .strap: Looks.cover(m.diffuse, Looks.webbing, CGSize(width: 8, height: 8))
         case .zip: Looks.cover(m.diffuse, Looks.zipTape(tape), CGSize(width: 26, height: 26), y: 0.5); m.roughness.contents = 0.75
+        case .zipBack: Looks.cover(m.diffuse, Looks.zipTape(tape, back: true), CGSize(width: 26, height: 26), y: 0.5); m.roughness.contents = 0.85
         case .batting:
             m.diffuse.contents = colour(s).ui
             Looks.cover(m.normal, Looks.threads, CGSize(width: 34, height: 34)); m.normal.intensity = 0.35
@@ -410,9 +411,17 @@ enum FilmProps {
     static func make(_ k: Film.Prop.Kind) -> SCNNode {
         let n = SCNNode(), quarter = Float.pi / 2
         switch k {
-        case .ring(let d):
-            let t = SCNTorus(ringRadius: CGFloat(d) / 2 * 0.01, pipeRadius: 0.017); t.ringSegmentCount = 64; t.pipeSegmentCount = 20
-            n.addChildNode(part(t, Looks.brass, turn: SCNVector3(quarter, 0, 0)))
+        case .ring(let w):
+            // a D-ring: the straight bar lies in the fold of the strap, the bow points away from it
+            n.addChildNode(part(rod(1.6, CGFloat(w)), Looks.brass, 0, 0, 0, turn: SCNVector3(0, 0, quarter)))
+            var last = SCNVector3(Float(-w / 2), 0, 0)
+            for i in 1...20 {
+                let u = Double(i) / 20, v = 1 - u, x: Double = -w / 2 * (v * v * v + 3 * v * v * u) + w / 2 * (3 * v * u * u + u * u * u), z: Double = w / 2 * 1.25 * 1.33 * 3 * v * u
+                let here = SCNVector3(Float(x), 0, Float(z)), dx = here.x - last.x, dz = here.z - last.z, long = (dx * dx + dz * dz).squareRoot()
+                let bit = part(rod(1.6, CGFloat(long) + 0.6), Looks.brass, (here.x + last.x) / 2, 0, (here.z + last.z) / 2)
+                bit.eulerAngles = SCNVector3(quarter, 0, -atan2(dx, dz))
+                n.addChildNode(bit); last = here
+            }
         case .slider(let w):
             // three bars across the strap, joined at both sides
             for z in [Float(-11.5), 0, 11.5] { n.addChildNode(part(rod(1.55, CGFloat(w) + 3), Looks.brass, 0, 0, z, turn: SCNVector3(0, 0, quarter))) }

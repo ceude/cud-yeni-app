@@ -52,6 +52,12 @@ if args.count > 3, args[1] == "film" {
         var spec = Catalog.info(id).base
         if Catalog.info(id).canPocket { spec.pocket = true }
         if args.count > 5, args[5] == "unlined" { spec.lined = false; spec.pocket = false }
+        // SIZE=min or max: the smallest or largest bag that can be set; or width,height,depth,extra
+        if let size = ProcessInfo.processInfo.environment["SIZE"] {
+            let own = size.split(separator: ",").compactMap { Double($0) }
+            if own.count == 4 { spec.w = own[0]; spec.h = own[1]; spec.d = own[2]; spec.extra = own[3] } else { for d in Catalog.info(id).dims { spec[d.field] = size == "max" ? d.max : d.min } }
+            spec = Limits.valid(spec)
+        }
         let bag = Drafter.build(spec), count = args.count > 4 ? Int(args[4])! : 8
         for (k, step) in bag.steps.enumerated() {
             if args.count > 6, step.key.range(of: args[6], options: .regularExpression) == nil { continue }

@@ -120,6 +120,10 @@ struct BagPattern {
     var zipSeam: Double? { pieces.lazy.flatMap { p in zip(p.tags, p.allow).filter { $0.0 == .zip }.map(\.1) }.first { $0 < self.spec.seam } }
 
     func piece(_ id: PieceID) -> CutPiece? { pieces.first { $0.id == id } }
+    /// Length of the opening the bag is turned through.
+    var opening: Double { if case .len(let l)? = steps.first(where: \.gap)?.args.last { return l }; return 120 }
+    /// How far below the top the inner pocket sits.
+    var pocketDrop: Double { if case .len(let l)? = steps.first(where: { $0.key == "pocket" })?.args.last { return l }; return 60 }
 }
 
 struct PatternInfo {

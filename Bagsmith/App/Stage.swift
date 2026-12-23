@@ -709,12 +709,18 @@ enum Looks {
     }
 
     /// The whole tape of a zip, 26 mm wide, teeth in the middle.
-    static func zipTape(_ tape: Ink) -> UIImage {
+    /// The front shows the teeth; the back only the tape and the two seams that hold them.
+    static func zipTape(_ tape: Ink, back: Bool = false) -> UIImage {
         image(512, 512) { c in
             c.setFillColor(tape.ui.cgColor); c.fill(CGRect(x: 0, y: 0, width: 512, height: 512))
             c.setFillColor(UIColor(white: 1, alpha: 0.07).cgColor)
             for y in stride(from: 6.0, to: 512, by: 14) { c.fill(CGRect(x: 0, y: y, width: 512, height: 5)) }
             c.setFillColor(UIColor(white: 0, alpha: 0.22).cgColor); c.fill(CGRect(x: 0, y: 190, width: 512, height: 132))
+            if back {
+                c.setFillColor(UIColor(white: 1, alpha: 0.3).cgColor)
+                for i in 0..<16 { for y in [CGFloat(206), 298] { c.fill(CGRect(x: CGFloat(i) * 32 + 4, y: y, width: 20, height: 6)) } }
+                return
+            }
             c.setFillColor(Ink(0xD8B878).ui.cgColor)
             for i in 0..<13 {
                 let x = CGFloat(i) * 512 / 13

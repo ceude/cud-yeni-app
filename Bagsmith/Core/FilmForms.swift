@@ -10,9 +10,11 @@ struct BagBody {
     let tall: Double
     private let s: BagSpec
     let gap: Double     // length of the turning opening
+    /// Half the distance between front and back at their seams. Without seam allowances the edges have to touch: 0.
+    var apart = 0.7
 
-    init(_ bag: BagPattern, gap: Double = 120) {
-        self.bag = bag; s = bag.spec; self.gap = gap
+    init(_ bag: BagPattern) {
+        self.bag = bag; s = bag.spec; gap = bag.opening
         let deep = s.d / 2
         switch s.pattern {
         case .tote, .drawstring, .basket:
@@ -47,7 +49,9 @@ struct BagBody {
         case (.satchel, .gusset):
             let run = Solids.uLength(w: s.w, h: s.h, r: min(s.w, s.h) * 0.22)
             return ([0, run], [0, s.d], [])
-        case (.sleeve, _): return ([0, wide], [id == .back ? s.extra : 0], [])
+        // flat bags bulge right from the seam: a narrow strip along it follows that
+        case (.pillow, _): return ([6, s.w - 6], [0, tall - 6], [])
+        case (.sleeve, _): let top = id == .back ? s.extra : 0; return ([0, 6, wide - 6, wide], [top, top + tall - 6], [])
         case (.drum, .side): return ([0, Box2(bag.piece(.side)!.stitch).maxX], [0, s.h], [])
         default: return ([], [0], [])
         }
@@ -84,7 +88,7 @@ struct BagBody {
         /// Before the back is turned round: two seam allowances lying on each other are still two layers.
         func one(_ q: V2) -> V3 {
             var p = half(id, copy, q, open, slit)
-            if paired { p.z += id == .back ? -0.7 : 0.7 }
+            if paired { p.z += id == .back ? -apart : apart }
             return p
         }
         var p: V3
@@ -247,11 +251,14 @@ struct BagBody {
             return back ? V3(-p.x, p.y, -p.z) : p
         case .satchel:
             let w = s.w, h = s.h, r = min(w, h) * 0.22
+            // the opening lies in the middle of the bottom, between the front and the side strip
             if id == .gusset {
                 let o = BagBody.edge(q.x, w: w, h: h, r: r), v = min(s.d - 0.7, max(0.7, q.y)), out = max(0, -q.y, q.y - s.d)
-                return V3(o.p.x + o.n.x * out - w / 2, h - o.p.y - o.n.y * out, c - v)
+                let run = Solids.uLength(w: w, h: h, r: r), give = mouth(q.x - run / 2, slit) * Ease.smooth(1 - max(0, q.y) / 26)
+                return V3(o.p.x + o.n.x * out - w / 2, h - o.p.y - o.n.y * out, c - v - give)
             }
-            return V3(q.x - w / 2, h - q.y, c + 0.7)
+            let give = copy == 0 ? mouth(q.x - w / 2, slit) * Ease.smooth(1 - max(0, h - q.y) / 26) : 0
+            return V3(q.x - w / 2, h - q.y, c + 0.7 + give)
         case .roll:
             let r = s.h / 2, z = Drafter.zipGap / 2
             if id == .end {
