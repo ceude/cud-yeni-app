@@ -34,14 +34,14 @@ private struct Rise: ViewModifier {
     @Environment(Curtain.self) private var curtain
     @Environment(\.accessibilityReduceMotion) private var still
     func body(content: Content) -> some View {
-        content.opacity(curtain.up ? 1 : 0).offset(y: curtain.up || still ? 0 : 30)
-            .animation(.spring(response: 0.8, dampingFraction: 0.9).delay(0.08 * Double(n)), value: curtain.up)
+        content.opacity(curtain.up ? 1 : 0).offset(y: curtain.up || still ? 0 : 46)
+            .animation(.spring(response: 1.2, dampingFraction: 1).delay(0.1 * Double(n)), value: curtain.up)
     }
 }
 extension View { func rises(_ n: Int) -> some View { modifier(Rise(n: n)) } }
 
-/// Two seconds in one movement: a needle races round and sews a bag, leather runs in behind it under a passing light, the initial is
-/// struck into it, and it flies to its place on the page while the letters land.
+/// A needle races round and sews a bag, leather runs in behind it under a passing light and the initial is struck into it. The name lands
+/// below, both stand together for a moment and glide to their place on the page as one, while the light takes the leather with it.
 struct Opening: View {
     @Environment(Curtain.self) private var curtain
     @Environment(\.accessibilityReduceMotion) private var still
@@ -71,7 +71,7 @@ struct Opening: View {
         let from = CGPoint(x: room.width / 2, y: room.height * 0.46), to = CGPoint(x: home.midX, y: home.minY + small / 2)
         let side: CGFloat = big + (small - big) * go
         let at = CGPoint(x: from.x + (to.x - from.x) * go, y: from.y + (to.y - from.y) * go)
-        let veil: CGFloat = still ? 1 - CGFloat(min(1, t / 0.35)) : 1 - s.part((s.move.0 + 0.1, s.move.0 + 0.5), t)
+        let veil: CGFloat = still ? 1 - CGFloat(min(1, t / 0.35)) : 1 - s.part((s.move.0 + 0.2, s.move.0 + (s.move.1 - s.move.0) * 0.85), t)
 
         return ZStack(alignment: .topLeading) {
             Theme.page.opacity(veil)
@@ -82,17 +82,17 @@ struct Opening: View {
             name(t, s, z)
                 .frame(width: Letters.wide * z, height: Letters.tall * z)
                 // follows close under the bag until both have arrived
-                .position(x: home.midX, y: home.maxY - Letters.tall * z / 2 + max(0, at.y + side * 0.47 - to.y - small * 0.47))
+                .position(x: home.midX, y: home.maxY - Letters.tall * z / 2 + (still ? 0 : (curtain.full ? 20 : 8) * (1 - go)) + max(0, at.y + side * 0.47 - to.y - small * 0.47))
         }
         .frame(width: room.width, height: room.height)
     }
 
     private func emblem(_ t: Double, _ s: OpeningScore, _ side: CGFloat, _ go: CGFloat) -> some View {
         let sewn: CGFloat = still ? 1 : s.part(s.sew, t), tilt: Double = still ? 0 : Double(1 - s.part(s.lean, t))
-        let hide: CGFloat = curtain.full && !still ? 1 - min(1, max(0, (go - 0.8) / 0.19)) : 0
+        let off: CGFloat = min(1, max(0, (go - 0.42) / 0.5))
         return ZStack {
             BagStitches(sewn: sewn).fill(Theme.thread)
-            if hide > 0.001 && t > s.hide.0 { leather(t, s, side).opacity(hide) }
+            if curtain.full && !still && off < 1 && t > s.hide.0 { leather(t, s, side, off * off * (3 - 2 * off)) }
             if !still { needle(t, s, side) }
         }
         .frame(width: side, height: side)
@@ -101,9 +101,10 @@ struct Opening: View {
         .rotation3DEffect(.degrees(46 * tilt), axis: (x: 1, y: 0.18, z: 0), perspective: 0.55)
     }
 
-    private func leather(_ t: Double, _ s: OpeningScore, _ side: CGFloat) -> some View {
+    private func leather(_ t: Double, _ s: OpeningScore, _ side: CGFloat, _ off: CGFloat) -> some View {
         let w: CGFloat = side / 0.74, k: CGFloat = s.part(s.hide, t), press: CGFloat = s.part((s.stamp, s.stamp + 0.05), t), light: CGFloat = s.part(s.light, t)
-        let x: CGFloat = -0.35 + 1.35 * k, g: CGFloat = -0.5 + 1.8 * light
+        // comes and goes with the same soft edge, corner to corner
+        let x: CGFloat = -0.35 + 1.35 * (off > 0 ? off : k), edge: [Color] = off > 0 ? [.black.opacity(0), .black] : [.black, .black.opacity(0)], g: CGFloat = -0.5 + 1.8 * light
         let bag = ZStack {
             Image("EmblemPlain").resizable()
             Image("EmblemStamped").resizable().opacity(press)
@@ -116,7 +117,7 @@ struct Opening: View {
                     .mask { Image("EmblemPlain").resizable() }
             }
             .compositingGroup()
-            .mask { LinearGradient(colors: [.black, .black.opacity(0)], startPoint: UnitPoint(x: x, y: x), endPoint: UnitPoint(x: x + 0.35, y: x + 0.35)) }
+            .mask { LinearGradient(colors: edge, startPoint: UnitPoint(x: x, y: x), endPoint: UnitPoint(x: x + 0.35, y: x + 0.35)) }
             .frame(width: w, height: w)
             .offset(y: side * 0.005)
     }
@@ -127,9 +128,9 @@ struct Opening: View {
             ForEach(0..<Letters.count, id: \.self) { i in
                 let k: CGFloat = still ? 1 : s.land(i, t), away: CGFloat = 1 - k
                 Letters(only: i).fill(Theme.ink)
-                    .blur(radius: away * 7)
+                    .blur(radius: away * 6)
                     .opacity(min(1, k * 1.4))
-                    .offset(x: (CGFloat(i) - 3.5) * z * 0.22 * away, y: z * 0.9 * away)
+                    .offset(x: (CGFloat(i) - 3.5) * z * 0.3 * away, y: z * 0.55 * away)
             }
         }
     }
@@ -171,27 +172,29 @@ private struct Needle: Shape {
     }
 }
 
-/// When everything happens, in seconds. The parts overlap; nothing ever stands still.
+/// When everything happens, in seconds. Sewn briskly, then a moment for the name, then an unhurried way to the page.
 struct OpeningScore {
-    var sew: (Double, Double), lean: (Double, Double), hide: (Double, Double), light: (Double, Double), stamp: Double, move: (Double, Double), name: Double, step: Double
+    var sew: (Double, Double), lean: (Double, Double), hide: (Double, Double), light: (Double, Double), stamp: Double, move: (Double, Double), name: Double, step: Double, landing: Double
+    /// The page starts to rise when the way is clear.
+    var lift: Double { move.0 + (move.1 - move.0) * 0.52 }
     init(_ full: Bool) {
         if full {
-            sew = (0.04, 0.9); lean = (0, 1.1); hide = (0.68, 1.04); light = (0.84, 1.5); stamp = 1.1; move = (1.26, 1.96); name = 1.3; step = 0.034
+            sew = (0.05, 1.1); lean = (0, 1.45); hide = (0.84, 1.32); light = (1.0, 1.95); stamp = 1.42; move = (2.35, 3.8); name = 1.56; step = 0.05; landing = 0.85
         } else {
-            sew = (0.02, 0.52); lean = (0, 0.6); hide = (9, 9); light = (9, 9); stamp = 9; move = (0.44, 0.98); name = 0.42; step = 0.022
+            sew = (0.02, 0.75); lean = (0, 0.9); hide = (9, 9); light = (9, 9); stamp = 9; move = (0.8, 1.9); name = 0.4; step = 0.03; landing = 0.6
         }
     }
     func part(_ a: (Double, Double), _ t: Double) -> CGFloat {
         let x: Double = min(1, max(0, (t - a.0) / max(0.001, a.1 - a.0)))
         return CGFloat(x * x * x * (x * (6 * x - 15) + 10))
     }
-    /// Leaves quickly and settles slowly.
+    /// Gets going gently and takes its time to settle.
     func fly(_ t: Double) -> CGFloat {
         let x: Double = min(1, max(0, (t - move.0) / (move.1 - move.0))), a: Double = x * x * (3 - 2 * x)
-        return CGFloat(1 - pow(1 - a, 2.1))
+        return CGFloat(1 - pow(1 - a, 1.22))
     }
     func land(_ i: Int, _ t: Double) -> CGFloat {
-        let from: Double = name + step * Double(i), x: Double = min(1, max(0, (t - from) / 0.4))
+        let from: Double = name + step * Double(i), x: Double = min(1, max(0, (t - from) / landing))
         return CGFloat(1 - pow(1 - x, 3.2))
     }
     /// Drawn back a little, struck, and ringing out.
@@ -216,8 +219,8 @@ struct OpeningScore {
         #if DEBUG
         if Demo.scene == "opening" { t = UserDefaults.standard.double(forKey: "at") }
         #endif
-        if c.full && !struck && t > 0.6 && !still { struck = true; press.prepare(); after(s.stamp - t + 0.02) { self.press.impactOccurred(intensity: 1) } }
-        if !lifted && (still || t > s.move.0 + 0.14) { lifted = true; after(0) { c.lift() } }
+        if c.full && !struck && t > 0.9 && !still { struck = true; press.prepare(); after(s.stamp - t + 0.02) { self.press.impactOccurred(intensity: 1) } }
+        if !lifted && (still || t > s.lift) { lifted = true; after(0) { c.lift() } }
         if !ended && t >= (still ? 0.4 : s.move.1 + 0.04) { ended = true; after(0) { c.end() } }
         return t
     }
