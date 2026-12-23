@@ -207,9 +207,11 @@ struct AtMost: Layout {
 }
 
 /// Where you are: a few words in a row. The line under the chosen one slides along.
+/// Over a `Pager` it follows the finger.
 struct Tabs<T: Hashable>: View {
     var items: [(T, String)]
     @Binding var value: T
+    var flow: PageFlow?
     @Namespace private var space
     var body: some View {
         HStack(spacing: 30) {
@@ -222,7 +224,8 @@ struct Tabs<T: Hashable>: View {
                     Text(item.1).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
                         .foregroundStyle(on ? Theme.ink : Theme.soft)
                         .padding(.bottom, 7)
-                        .overlay(alignment: .bottom) { if on { Capsule().fill(Theme.ink).frame(height: 1.5).matchedGeometryEffect(id: "line", in: space) } }
+                        .anchorPreference(key: TabFrames.self, value: .bounds) { [$0] }
+                        .overlay(alignment: .bottom) { if on && flow == nil { Capsule().fill(Theme.ink).frame(height: 1.5).matchedGeometryEffect(id: "line", in: space) } }
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -230,7 +233,71 @@ struct Tabs<T: Hashable>: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .overlayPreferenceValue(TabFrames.self) { frames in
+            if let flow { GeometryReader { g in TabLine(flow: flow, words: frames.map { g[$0] }) }.allowsHitTesting(false) }
+        }
         .frame(maxWidth: .infinity)
+    }
+}
+
+private struct TabFrames: PreferenceKey {
+    static let defaultValue: [Anchor<CGRect>] = []
+    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) { value += nextValue() }
+}
+
+/// The only thing drawn again while a page is being pulled.
+private struct TabLine: View {
+    var flow: PageFlow
+    var words: [CGRect]
+    var body: some View {
+        if let last = words.indices.last {
+            let at: CGFloat = min(CGFloat(last), max(0, flow.at)), i = min(last, Int(at)), next = min(last, i + 1), f: CGFloat = at - CGFloat(i)
+            let x: CGFloat = words[i].minX + (words[next].minX - words[i].minX) * f, w: CGFloat = words[i].width + (words[next].width - words[i].width) * f
+            Capsule().fill(Theme.ink).frame(width: w, height: 1.5).offset(x: x, y: words[i].maxY - 1.5)
+        }
+    }
+}
+
+/// How far the pages have been pulled, counted in pages.
+@MainActor @Observable final class PageFlow { var at: CGFloat = 0 }
+
+private struct Pulled: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// Pages side by side that follow the finger. Whatever slides sideways inside a page keeps its own swipes.
+struct Pager<T: Hashable, Page: View>: View {
+    var items: [T]
+    @Binding var value: T
+    var flow: PageFlow
+    @ViewBuilder var page: (T) -> Page
+
+    var body: some View {
+        GeometryReader { g in
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(items, id: \.self) { i in
+                        page(i).frame(width: g.size.width, height: g.size.height, alignment: .top).accessibilityHidden(i != value)
+                    }
+                }
+                .scrollTargetLayout()
+                .background {
+                    GeometryReader { c in Color.clear.preference(key: Pulled.self, value: -c.frame(in: .named("pager")).minX / max(1, g.size.width)) }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: Binding(get: { Optional(value) }, set: { pulled($0) }))
+            .coordinateSpace(.named("pager"))
+            .onPreferenceChange(Pulled.self) { p in MainActor.assumeIsolated { flow.at = p } }
+        }
+    }
+
+    private func pulled(_ to: T?) {
+        guard let to, to != value else { return }
+        Haptic.tick()
+        withAnimation(Theme.snappy) { value = to }
     }
 }
 

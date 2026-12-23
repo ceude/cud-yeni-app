@@ -97,11 +97,39 @@ final class Taps: XCTestCase {
         shoot("next-1"); tap("Choose fabric"); XCTAssertTrue(chosen("Fabric")); shoot("next-2")
         tap("Add details"); XCTAssertTrue(chosen("Details")); shoot("next-3")
         tap("See the pieces"); XCTAssertTrue(chosen("Pieces")); sleep(1); shoot("next-4")
-        app.swipeUp(); app.swipeUp()
+        app.swipeUp(); shoot("next-4b")
         tap("Fabric to buy"); XCTAssertTrue(chosen("Fabric")); sleep(1); shoot("next-5")
-        XCTAssertTrue(app.buttons["Pieces"].firstMatch.isHittable, "the page did not start at the top")
         tap("Start sewing"); XCTAssertTrue(chosen("Sewing")); sleep(2); shoot("next-6")
         tap("Print or save"); XCTAssertTrue(app.buttons["Print"].waitForExistence(timeout: 10), "no print sheet at the end"); shoot("next-7")
+    }
+    private func pull(from a: CGFloat, to b: CGFloat, at y: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: a, dy: y)).press(forDuration: 0.03, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: b, dy: y)), withVelocity: .fast, thenHoldForDuration: 0)
+        usleep(900_000)
+    }
+    /// The white part can be pulled from step to step; the measuring tape keeps its own swipes.
+    func testSwipingBetweenSteps() {
+        start(); openTote()
+        let size = app.buttons["Size"].firstMatch
+        XCTAssertTrue(size.isSelected)
+        let tape = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Width' AND value CONTAINS 'cm'")).firstMatch
+        XCTAssertTrue(tape.waitForExistence(timeout: 5), "no tape")
+        let old = tape.value as? String
+        tape.swipeLeft(); sleep(1)
+        XCTAssertTrue(size.isSelected, "the tape turned the page"); XCTAssertNotEqual(tape.value as? String, old, "the tape did not move")
+        let words = app.buttons["Details"].firstMatch.frame.midY / app.frame.height
+        let dims = words + 0.045
+        pull(from: 0.9, to: 0.15, at: dims); XCTAssertTrue(chosen("Fabric"), "no swipe to the fabric"); shoot("swipe-1")
+        let seg = words + 0.05
+        pull(from: 0.9, to: 0.15, at: seg); XCTAssertTrue(chosen("Details"), "no swipe to the details"); shoot("swipe-2")
+        pull(from: 0.15, to: 0.9, at: seg); XCTAssertTrue(chosen("Fabric"), "no swipe back")
+        walk(["Details", "Size", "Details", "Fabric", "Size"], "tabs")
+        tap("Details"); walk(["1.5 cm", "7 mm", "1 cm"], "seam after swiping")
+        tap("See the pieces"); XCTAssertTrue(chosen("Pieces")); sleep(1); shoot("swipe-3")
+        pull(from: 0.9, to: 0.15, at: 0.45); XCTAssertTrue(chosen("Fabric"), "no swipe to the fabric needed"); shoot("swipe-4")
+        pull(from: 0.9, to: 0.15, at: 0.6); XCTAssertTrue(chosen("Sewing"), "no swipe to the sewing"); sleep(2); shoot("swipe-5")
+        app.swipeUp(); shoot("swipe-6")
+        pull(from: 0.15, to: 0.9, at: 0.5); XCTAssertTrue(chosen("Fabric"), "no swipe back from the sewing")
+        walk(["Sewing", "Pieces", "Fabric", "Pieces"], "sheets")
     }
     /// A bag that is not free shows the offer instead of the print sheet.
     func testPrintingLockedBag() {

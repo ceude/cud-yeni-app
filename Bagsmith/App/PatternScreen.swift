@@ -11,6 +11,9 @@ struct PatternScreen: View {
     @State private var tab = Tab.pieces
     @State private var pay = false
     @State private var printing = false
+    @State private var flow = PageFlow()
+    @State private var ready = false         // the second page
+    @State private var reached = false       // the steps
 
     private var free: Bool { shop.can(design.spec.pattern) }
     private var onward: String? {
@@ -19,40 +22,51 @@ struct PatternScreen: View {
 
     var body: some View {
         let bag = Drafter.build(design.spec), v = prefs.voice, colors = FabricArt.bookColors(design)
-        ScrollViewReader { page in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    HStack(alignment: .center, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(design.title).font(.display(31, .largeTitle)).fixedSize(horizontal: false, vertical: true)
-                            Text(loc(design.spec.pattern == .sleeve ? "sheet.fits" : "sheet.finished") + " " + PatternBook.finished(design.spec, v)).font(.subheadline).foregroundStyle(Theme.soft)
-                        }
-                        Spacer(minLength: 0)
-                        if let i = gallery.picture(design) { Image(uiImage: i).resizable().scaledToFit().frame(width: 96, height: 96) }
-                    }
-                    .id("top")
-                    Tabs(items: [(Tab.pieces, loc("sheet.pieces")), (.fabric, loc("sheet.fabric")), (.steps, loc("sheet.steps"))], value: $tab)
-                    Group {
-                        switch tab {
-                        case .pieces: Pieces(bag: bag, voice: v, colors: colors)
-                        case .fabric: FabricNeeds(bag: bag, voice: v, colors: colors)
-                        case .steps: Steps(bag: bag, voice: v, colors: colors, design: $design, free: free) { pay = true }
+        GeometryReader { all in
+            ZStack(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    Tabs(items: [(Tab.pieces, loc("sheet.pieces")), (.fabric, loc("sheet.fabric")), (.steps, loc("sheet.steps"))], value: $tab, flow: flow)
+                        .padding(.bottom, 4)
+                    Pager(items: [Tab.pieces, .fabric, .steps], value: $tab, flow: flow) { t in
+                        sheet(all.safeAreaInsets.bottom) {
+                            switch t {
+                            case .pieces: Pieces(bag: bag, voice: v, colors: colors)
+                            case .fabric: if ready { FabricNeeds(bag: bag, voice: v, colors: colors) }
+                            case .steps: if reached { Steps(bag: bag, voice: v, colors: colors, design: $design, free: free) { pay = true } }
+                            }
                         }
                     }
-                    .transition(.opacity)
+                }
+                .ignoresSafeArea(.container, edges: .bottom)
+                NextBar(design: design, next: onward.map { loc($0) }, printing: $printing, pay: $pay) {
+                    withAnimation(Theme.spring) { tab = tab == .pieces ? .fabric : .steps }
+                }
+                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 8).frame(maxWidth: 720).frame(maxWidth: .infinity)
+                .foot()
+            }
+        }
+        .background(Theme.page)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 10) {
+                    if let i = gallery.picture(design) { Image(uiImage: i).resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true) }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(design.title).font(.headline)
+                        Text(loc(design.spec.pattern == .sleeve ? "sheet.fits" : "sheet.finished") + " " + PatternBook.finished(design.spec, v)).font(.caption).foregroundStyle(Theme.soft).minimumScaleFactor(0.75)
+                    }
+                    .lineLimit(1)
                 }
                 .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 24)
-                .frame(maxWidth: 720).frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
             }
-            .background(Theme.page)
-            .safeAreaInset(edge: .bottom) {
-                NextBar(design: design, next: onward.map { loc($0) }, printing: $printing, pay: $pay) {
-                    withAnimation(Theme.spring) { tab = tab == .pieces ? .fabric : .steps; page.scrollTo("top", anchor: .top) }
-                }
-                    .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 8).frame(maxWidth: 720).frame(maxWidth: .infinity)
-                    .foot()
-            }
+        }
+        // the next page is built while nothing moves, so it is there before anybody can pull it in
+        .onChange(of: tab) { _, t in ready = true; if t == .steps { reached = true } }
+        .task(id: tab) {
+            try? await Task.sleep(for: .milliseconds(500))
+            if Task.isCancelled { return }
+            if tab == .pieces { ready = true } else { reached = true }
         }
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: design) { _, d in library.save(d) }
@@ -62,6 +76,17 @@ struct PatternScreen: View {
             switch Demo.scene { case "plan": tab = .fabric; case "steps", "film": tab = .steps; shop.demo(true); case "pay": pay = true; case "print": shop.demo(true); printing = true; default: break }
             #endif
         }
+    }
+
+    /// One page, scrolling on its own under the button.
+    private func sheet(_ foot: CGFloat, @ViewBuilder _ content: () -> some View) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20, content: content)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 24)
+                .frame(maxWidth: 720).frame(maxWidth: .infinity)
+        }
+        .contentMargins(.bottom, 74 + foot, for: .automatic)
     }
 }
 

@@ -29,6 +29,7 @@ struct Studio: View {
     @State private var shot: UIImage?
     @State private var full = false          // the bag alone, on the whole screen
     @State private var room: CGFloat = 0     // height above the panel
+    @State private var flow = PageFlow()
     @State private var printing = false
     @State private var pay = false
 
@@ -170,15 +171,15 @@ struct Studio: View {
 
     private var panel: some View {
         VStack(spacing: 8) {
-            Tabs(items: [(Tab.size, loc("studio.size")), (.fabric, loc("studio.fabric")), (.details, loc("studio.details"))], value: $tab).padding(.horizontal, 18)
-            ZStack(alignment: .top) {
-                switch tab {
-                case .size: sizes.transition(.opacity)
-                case .fabric: fabrics.transition(.opacity)
-                case .details: details.transition(.opacity)
+            Tabs(items: [(Tab.size, loc("studio.size")), (.fabric, loc("studio.fabric")), (.details, loc("studio.details"))], value: $tab, flow: flow).padding(.horizontal, 18)
+            Pager(items: [Tab.size, .fabric, .details], value: $tab, flow: flow) { t in
+                switch t {
+                case .size: sizes
+                case .fabric: fabrics
+                case .details: details
                 }
             }
-            .frame(height: 226, alignment: .top)
+            .frame(height: 226)
             NextBar(design: design, next: loc(onward), printing: $printing, pay: $pay, go: advance).padding(.horizontal, 18)
         }
         .padding(.top, 8).padding(.bottom, 8)
