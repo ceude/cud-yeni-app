@@ -20,7 +20,7 @@ Mac varsa Xcode Cloud da kullanılabilir: Xcode → Product → Xcode Cloud → 
 ## 3. Uygulama içi satın alma
 App Store Connect → Bagsmith → In-App Purchases → **+**
 - Tür: **Non-Consumable**, ürün kimliği: `com.ceude.bagsmith.full` (birebir aynı olmalı)
-- Fiyat: 12,99 €, Family Sharing: açık
+- Fiyat: 12,99 €, Family Sharing: kapalı (açılırsa bir daha kapatılamaz)
 - Görünen ad / açıklama: `release/STORE.md` içinde
 - Ücretli Uygulamalar Sözleşmesi, banka ve vergi bilgileri aktif olmalı; yoksa ürün uygulamada görünmez.
 

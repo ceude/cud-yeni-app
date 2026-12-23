@@ -7,7 +7,7 @@ from scipy.ndimage import gaussian_filter as blur
 bags, cuts, shelf, wall, out = sys.argv[1:6]
 FONT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../Bagsmith/Fonts/BagsmithDisplay-Regular.ttf'))
 facts = json.load(open(bags + '/facts.json'))
-WORDS = {'en': 'Sew a bag<br>in your size', 'tr': 'Kendi ölçünde<br>çanta dik'}
+WORDS = {'en': 'Bag patterns<br>in any size', 'tr': 'Her ölçüde<br>çanta kalıbı'}
 
 def bag(key, scale):
     """the bag at `scale` pixels per mm as (premultiplied colour, alpha, x of its middle, y of its lowest point)"""
@@ -21,6 +21,8 @@ def bag(key, scale):
 
 def stand(img, key, scale, x, base, back, wallshade=.17):
     c, a, mid, low = bag(key, scale); h, w = a.shape; x0, y0 = round(x - mid), round(base - low)
+    full, edge = img, round(150 * scale / 1.4); X0, Y0 = max(0, x0 - edge), max(0, y0 - edge)
+    img = full[Y0:y0 + h + edge, X0:x0 + w + edge]; x0, y0, back = x0 - X0, y0 - Y0, max(0, back - Y0)      # only the part it touches
     H, W = img.shape[:2]
     def put(m, dx=0, dy=0):
         o = np.zeros((H, W) + m.shape[2:], np.float32); X, Y = x0 + dx, y0 + dy
@@ -44,9 +46,9 @@ def first(g): return re.search(r'd="([^"]+)"', group(g)).group(1)
 cut, stitch = first('cut'), first('stitch')
 q = [float(v) for v in re.findall(r'-?\d+\.?\d*', cut)]; bx, by, bw, bh = min(q[::2]), min(q[1::2]), max(q[::2]) - min(q[::2]), max(q[1::2]) - min(q[1::2])
 def scene(words):
-    k = 3.05; w, h = bw * k, bh * k; px, py = 1900, 640; pw, ph = w + 210, h + 250
+    k = 3.05; w, h = bw * k, bh * k; px, py = 2040, 640; pw, ph = w + 210, h + 250
     return f'''<!doctype html><meta charset=utf8><style>@font-face{{font-family:B;src:url("file://{FONT}")}}*{{margin:0}}body{{width:3840px;height:2560px;position:relative;overflow:hidden;background:url("file://{os.path.abspath(wall)}")}}
-h1{{position:absolute;left:862px;top:900px;font:400 172px/1.16 B;letter-spacing:-.012em;color:#1E1C1A;white-space:nowrap}}
+h1{{position:absolute;left:862px;top:880px;font:400 208px/1.16 B;letter-spacing:-.012em;color:#1E1C1A;white-space:nowrap}}
 .p{{position:absolute;left:{px}px;top:{py}px;width:{pw}px;height:{ph}px;background:linear-gradient(100deg,#FFFDF9,#F6F2EA);transform:rotate(-1.6deg);box-shadow:0 3px 5px rgba(60,40,20,.16),14px 26px 46px rgba(60,40,20,.22)}}
 .t{{position:absolute;width:190px;height:58px;background:linear-gradient(180deg,rgba(186,92,48,.93),rgba(172,80,40,.93));box-shadow:0 3px 5px rgba(60,30,10,.2)}}svg{{position:absolute;inset:0}}</style>
 <div class=p><svg width={pw} height={ph} viewBox="0 0 {pw} {ph}"><g transform="translate(105 125) scale({k}) translate({-bx} {-by})" fill=none><path d="{cut}" stroke=#1E1C1A stroke-width=1.5 /><path d="{stitch}" stroke=#B4552D stroke-width=1 stroke-dasharray="4 2.6" stroke-linecap=butt /></g>
@@ -59,6 +61,6 @@ for lang, words in WORDS.items():
 subprocess.run(['node', '-e', JS, *files], check=True)
 for f in files:
     png = f.replace('.html', '.png'); img = np.asarray(Image.open(png).convert('RGB')).astype(np.float32) / 255
-    stand(img, 'crossbody-l', 2.1, 2640, 1786, 1700, .15)
+    stand(img, 'crossbody-l', 2.1, 2700, 1786, 1700, .15)
     Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).save(png); os.remove(f)
 print('header and', len(files), 'search pictures')

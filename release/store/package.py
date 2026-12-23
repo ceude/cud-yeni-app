@@ -89,7 +89,7 @@ ADIM 6: "Product Page Information" altındaki "Header and Search Results" sekmes
 ADIM 7: Build ve satın alma
 - Build: listede en yeni sürümü seç (7 ya da daha yenisi). Henüz yoksa atla ve söyle.
 - "In-App Purchases and Subscriptions" bölümünde com.ceude.bagsmith.full ürününü bu sürüme ekle.
-- Ürün hiç yoksa oluştur: In-App Purchases > +, tür Non-Consumable, Reference Name "Full version", Product ID com.ceude.bagsmith.full, Family Sharing açık. Product ID sonradan değişmez, harfi harfine yaz ve kaydetmeden önce bana göster.
+- Ürün hiç yoksa oluştur: In-App Purchases > +, tür Non-Consumable, Reference Name "Full version", Product ID com.ceude.bagsmith.full, Family Sharing KAPALI (açılırsa bir daha kapatılamaz). Product ID sonradan değişmez, harfi harfine yaz ve kaydetmeden önce bana göster.
 - Ürünün görünen adı ve açıklaması:
 {chr(10).join(f'    {name}: {IAP[code][0]} / {IAP[code][1]}' for code, name in LANGS)}
 - Ürünün inceleme görüntüsü (Review Screenshot): gorseller/satin-alma-inceleme.png
