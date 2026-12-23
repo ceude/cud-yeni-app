@@ -503,8 +503,10 @@ extension Relief.Ground {
             let a: Float = Float(dark[i]) / 255 * 0.86
             px[i * 4] = UInt8(38 * a); px[i * 4 + 1] = UInt8(30 * a); px[i * 4 + 2] = UInt8(24 * a); px[i * 4 + 3] = UInt8(255 * a)
         }
-        guard let c = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let i = c.makeImage() else { return nil }
-        return UIImage(cgImage: i)
+        guard let bytes = CGDataProvider(data: Data(px) as CFData) else { return nil }
+        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+        let i = CGImage(width: n, height: n, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info, provider: bytes, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        return i.map { UIImage(cgImage: $0) }
     }
 }
 
