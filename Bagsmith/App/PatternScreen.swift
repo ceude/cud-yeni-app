@@ -44,7 +44,7 @@ struct PatternScreen: View {
         .safeAreaInset(edge: .bottom) {
             MainButton(title: loc("sheet.print"), icon: free ? "printer" : "lock.fill") { Haptic.tap(); if free { printing = true } else { pay = true } }
                 .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 8).frame(maxWidth: 720).frame(maxWidth: .infinity)
-                .background(.ultraThinMaterial)
+                .foot()
         }
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $printing) { PrintScreen(design: design) }
@@ -237,12 +237,12 @@ private struct Steps: View {
             }
         }
         .fullScreenCover(item: $watching, onDismiss: { if after { after = false; unlock() } }) { w in
-            FilmPlayer(bag: bag, voice: voice, steps: shown, total: bag.steps.count, at: w.id, design: $design) { after = true; watching = nil }
+            FilmPlayer(bag: bag, voice: voice, open: free ? bag.steps.count : 2, at: w.id, design: $design) { after = true; watching = nil }
                 .zoomed(from: "film-\(w.id)", in: zoom)
         }
         .onAppear {
             #if DEBUG
-            if Demo.scene == "film" { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { watching = Watch(id: min(max(UserDefaults.standard.integer(forKey: "film"), 0), shown.count - 1)) } }
+            if Demo.scene == "film" { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { watching = Watch(id: min(max(UserDefaults.standard.integer(forKey: "film"), 0), bag.steps.count - 1)) } }
             #endif
         }
     }

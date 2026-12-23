@@ -5,8 +5,8 @@ import UIKit
 /// One sewing step after the other as a film in the round: it plays by itself, and a finger can turn it at any moment.
 struct FilmPlayer: View {
     var bag: BagPattern, voice: BookVoice
-    /// The steps that may be watched, and how many there are in all.
-    var steps: [SewStep], total: Int
+    /// How many of the steps may be watched.
+    var open: Int
     @State var at: Int
     @Binding var design: Design
     /// Asked for a step that comes with the full version.
@@ -24,7 +24,8 @@ struct FilmPlayer: View {
     @State private var asked = 0
 
     private var stage: FilmStage { box.stage }
-    private var step: SewStep { steps[at] }
+    private var total: Int { bag.steps.count }
+    private var step: SewStep { bag.steps[min(max(at, 0), total - 1)] }
     private var last: Bool { at + 1 >= total }
 
     var body: some View {
@@ -65,7 +66,7 @@ struct FilmPlayer: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(loc("step.\(step.key).t")).font(.display(24)).lineLimit(2).minimumScaleFactor(0.8).accessibilityAddTraits(.isHeader)
-                ViewThatFits(in: .vertical) { words; ScrollView { words }.scrollBounceBehavior(.basedOnSize) }.frame(maxHeight: most)
+                AtMost(most: most) { ScrollView { words }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden) }
             }
             .id(at).transition(.opacity)
             Scrubber(stage: stage, awake: awake, held: $held) { on in
@@ -137,7 +138,7 @@ struct FilmPlayer: View {
         let n = at + by
         guard n >= 0, n < total else { return }
         Haptic.tap()
-        if n >= steps.count { unlock(); return }
+        if n >= open { unlock(); return }
         withAnimation(.easeInOut(duration: 0.3)) { at = n }
         load()
     }
@@ -243,3 +244,35 @@ struct FilmView: UIViewRepresentable {
         @objc func twice() { stage.reset() }
     }
 }
+
+#if DEBUG
+/// Every step of a bag at three moments, on one page. For checking.
+struct FilmSheet: View {
+    var design: Design
+    @State private var shots: [Int: UIImage] = [:]
+    var body: some View {
+        GeometryReader { g in
+            let bag = Drafter.build(design.spec), w = g.size.width / 3
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(w), spacing: 0), count: 3), spacing: 0) {
+                ForEach(0..<(bag.steps.count * 3), id: \.self) { i in
+                    Color.gray.frame(width: w, height: w * 0.72).overlay { if let s = shots[i] { Image(uiImage: s).resizable() } }
+                }
+            }
+            .task {
+                let d = design
+                DispatchQueue.global(qos: .userInitiated).async {
+                    for (i, s) in bag.steps.enumerated() {
+                        guard let f = FilmMaker.film(s, bag) else { continue }
+                        let p = FilmStage.Print(f, d)
+                        for (k, t) in [f.length * 0.35, f.poster, f.length * 0.98].enumerated() {
+                            let img = FilmStage.still(p, at: t, size: CGSize(width: 440, height: 317))
+                            DispatchQueue.main.async { shots[i * 3 + k] = img }
+                        }
+                    }
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+#endif

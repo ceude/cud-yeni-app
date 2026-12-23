@@ -37,6 +37,9 @@ struct Root: View {
                     }
                 }
         }
+        #if DEBUG
+        .overlay { if Demo.scene == "films" { FilmSheet(design: Demo.design) } }
+        #endif
         .fullScreenCover(isPresented: $offer) { Paywall(first: true) }
         .fullScreenCover(isPresented: $welcome, onDismiss: {
             // once, and only if the App Store has told us the price

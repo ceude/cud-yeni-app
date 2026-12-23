@@ -133,18 +133,18 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
         for n in [root, sun, table, camera] { scene.rootNode.addChildNode(n) }
         scene.background.contents = UIColor(Theme.tile)
         scene.lightingEnvironment.contents = Looks.studio
-        scene.lightingEnvironment.intensity = 1.35
+        scene.lightingEnvironment.intensity = 0.74
         let l = SCNLight()
-        l.type = .directional; l.intensity = 640; l.castsShadow = true; l.shadowMode = .forward
-        l.shadowSampleCount = 16; l.shadowRadius = 7; l.shadowMapSize = CGSize(width: 2048, height: 2048)
-        l.shadowColor = UIColor(white: 0, alpha: 0.38); l.shadowBias = 3
+        l.type = .directional; l.intensity = 480; l.castsShadow = true; l.shadowMode = .forward
+        l.shadowSampleCount = 16; l.shadowRadius = 6; l.shadowMapSize = CGSize(width: 2048, height: 2048)
+        l.shadowColor = UIColor(white: 0, alpha: 0.38); l.shadowBias = 1.5
         l.automaticallyAdjustsShadowProjection = false
         sun.light = l
         // the table only shows the shadows that fall on it
         let p = SCNPlane(width: 60, height: 60), m = SCNMaterial()
         m.lightingModel = .shadowOnly; m.writesToDepthBuffer = false
         p.materials = [m]
-        table.geometry = p; table.eulerAngles.x = -.pi / 2; table.position.y = -0.02; table.castsShadow = false; table.renderingOrder = -10
+        table.geometry = p; table.eulerAngles.x = -.pi / 2; table.position.y = -0.08; table.castsShadow = false; table.renderingOrder = -10
     }
 
     // MARK: Playing
@@ -190,7 +190,13 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
         if moving { quiet = 0 } else if quiet == 0 { quiet = time }
         let rest = quiet > 0 && time - quiet > 0.6
         lock.unlock()
-        if rest { DispatchQueue.main.async { self.view?.rendersContinuously = false } }
+        if rest {
+            DispatchQueue.main.async {
+                // something may have moved since
+                self.lock.lock(); let still = self.quiet > 0; self.lock.unlock()
+                if still { self.view?.rendersContinuously = false }
+            }
+        }
     }
 
     private func step(_ dt: Double, aspect: Float) -> Bool {
@@ -334,7 +340,7 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate {
         n.simdTransform = simd_float4x4(SIMD4<Float>(x, 0), SIMD4<Float>(y, 0), SIMD4<Float>(z, 0), SIMD4<Float>(p, 1))
     }
 
-    private static func geometry(_ v: [SIMD3<Float>], _ n: [SIMD3<Float>], _ uv: [SIMD2<Float>], _ index: [Int32]) -> SCNGeometry {
+    fileprivate static func geometry(_ v: [SIMD3<Float>], _ n: [SIMD3<Float>], _ uv: [SIMD2<Float>], _ index: [Int32]) -> SCNGeometry {
         func source<T>(_ a: [T], _ s: SCNGeometrySource.Semantic, _ c: Int) -> SCNGeometrySource {
             SCNGeometrySource(data: a.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: s, vectorCount: a.count, usesFloatComponents: true, componentsPerVector: c, bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<T>.stride)
         }
@@ -385,7 +391,8 @@ enum FilmProps {
             }
             body.scale = SCNVector3(scale, scale, scale)
         case .cutter:
-            // a rotary cutter, rolling along +z
+            // a rotary cutter, rolling along +z; drawn a little larger than life
+            body.scale = SCNVector3(1.6, 1.6, 1.6)
             let quarter = Float.pi / 2, blade = disc(14, 0.5), hub = disc(4, 4.6), guide = disc(10.5, 2.4)
             body.addChildNode(part(blade, Looks.steel, 0, 13.5, 0, turn: SCNVector3(0, 0, quarter)))
             body.addChildNode(part(guide, Looks.lacquer, 2, 15, 0, turn: SCNVector3(0, 0, quarter)))
@@ -433,27 +440,14 @@ enum FilmProps {
 
     private static func iron() -> SCNNode {
         let n = SCNNode()
-        /// The outline of an iron seen from above, `w` wide and `l` long, its point at +y.
-        func boat(_ w: CGFloat, _ l: CGFloat) -> UIBezierPath {
-            let p = UIBezierPath(), a = w / 2 * 0.01, b = l * 0.01
-            p.move(to: CGPoint(x: -a, y: -b * 0.42))
-            p.addQuadCurve(to: CGPoint(x: -a * 0.7, y: -b * 0.5), controlPoint: CGPoint(x: -a, y: -b * 0.5))
-            p.addLine(to: CGPoint(x: a * 0.7, y: -b * 0.5))
-            p.addQuadCurve(to: CGPoint(x: a, y: -b * 0.42), controlPoint: CGPoint(x: a, y: -b * 0.5))
-            p.addCurve(to: CGPoint(x: 0, y: b * 0.5), controlPoint1: CGPoint(x: a, y: b * 0.05), controlPoint2: CGPoint(x: a * 0.45, y: b * 0.36))
-            p.addCurve(to: CGPoint(x: -a, y: -b * 0.42), controlPoint1: CGPoint(x: -a * 0.45, y: b * 0.36), controlPoint2: CGPoint(x: -a, y: b * 0.05))
-            p.close(); p.flatness = 0.002
-            return p
+        func body(_ w: Float, _ l: Float, _ rings: [(inset: Float, y: Float)], _ m: SCNMaterial) {
+            let h = FilmMesh.hull(FilmMesh.iron(w, l), rings)
+            let g = FilmStage.geometry(h.pos.map { (q: SIMD3<Float>) -> SIMD3<Float> in q * FilmStage.k }, h.nrm, [], h.index)
+            g.materials = [m]; n.addChildNode(SCNNode(geometry: g))
         }
-        func slab(_ w: CGFloat, _ l: CGFloat, _ h: CGFloat, _ round: CGFloat, _ m: SCNMaterial, _ y: Float) -> SCNNode {
-            let s = SCNShape(path: boat(w, l), extrusionDepth: h * 0.01)
-            s.chamferRadius = round * 0.01
-            // drawn standing up; laid down so that the point leads along +z
-            return part(s, m, 0, y, 0, turn: SCNVector3(Float.pi / 2, 0, 0))
-        }
-        n.addChildNode(slab(58, 112, 4, 1.4, Looks.steel, 2))
-        n.addChildNode(slab(54, 106, 20, 7, Looks.enamel, 14))
-        n.addChildNode(slab(36, 74, 8, 3.5, Looks.lacquer, 27))
+        body(60, 116, [(0.8, 0), (0, 0.8), (0, 3.6), (0.8, 4.4)], Looks.steel)
+        body(56, 110, [(0.6, 4.2), (0, 5.4), (0.3, 12), (1.6, 18), (4.2, 22.5), (8.5, 25.2), (12, 26)], Looks.enamel)
+        body(34, 76, [(0, 25.6), (0.6, 29), (2.4, 31), (5, 31.8)], Looks.lacquer)
         let post = part(rod(5, 34), Looks.lacquer, 0, 40, -24), front = part(rod(5, 30), Looks.lacquer, 0, 38, 20)
         let grip = part(rod(6.5, 66), Looks.lacquer, 0, 54, -2, turn: SCNVector3(Float.pi / 2 + 0.08, 0, 0))
         for p in [post, front, grip] { n.addChildNode(p) }

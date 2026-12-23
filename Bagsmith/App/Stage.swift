@@ -214,7 +214,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     /// Moves the bag down, away from the title.
     var drop: Float = 0.02
     /// Extra room above and below, for the title and the volume.
-    var air: Float = 1.12
+    var air: Float = 1.25
     private static let k: Float = 0.01
 
     override init() {
@@ -230,9 +230,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
 
     private func light() {
         scene.lightingEnvironment.contents = Looks.studio
-        scene.lightingEnvironment.intensity = 1.35
+        scene.lightingEnvironment.intensity = 1.2
         let key = SCNNode(), l = SCNLight()
-        l.type = .directional; l.intensity = 620; l.castsShadow = true; l.shadowMode = .forward
+        l.type = .directional; l.intensity = 570; l.castsShadow = true; l.shadowMode = .forward
         l.shadowSampleCount = 16; l.shadowRadius = 9; l.shadowMapSize = CGSize(width: 2048, height: 2048)
         l.shadowColor = UIColor(white: 0, alpha: 0.42); l.shadowBias = 4
         l.automaticallyAdjustsShadowProjection = true

@@ -4144,43 +4144,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zuschneideplan und bebilderte Anleitung für deine Maße"
+            "value" : "Jeder Nähschritt als 3D-Film, mit deinen Maßen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fabric plan and illustrated steps for your size"
+            "value" : "Every sewing step as a 3D film, with your measurements"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plan de corte y pasos ilustrados a tu medida"
+            "value" : "Cada paso como película 3D, con tus medidas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plan de coupe et étapes illustrées à vos mesures"
+            "value" : "Chaque étape en film 3D, à vos mesures"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイズに合わせた裁ち合わせ図と図解の手順"
+            "value" : "すべての手順を3D動画で、あなたの寸法入り"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내 크기에 맞춘 재단 배치도와 그림 설명"
+            "value" : "모든 단계를 3D 영상으로, 내 치수 그대로"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ölçüne göre kumaş planı ve resimli anlatım"
+            "value" : "Her dikiş adımı 3D film olarak, senin ölçülerinle"
           }
         }
       }

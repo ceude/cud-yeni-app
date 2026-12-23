@@ -96,6 +96,7 @@ struct Welcome: View {
         .task {
             // the bag tries on a few sizes, measured each time
             var d = Design.fresh(.tote)
+            box.stage.air = 1.24; box.stage.drop = 0.11
             box.stage.show(d); box.stage.measure(.w)
             let sizes: [(Double, Double, Double, DimField)] = [(480, 380, 120, .w), (480, 300, 120, .h), (300, 300, 170, .d), (360, 380, 120, .h)]
             var i = 0

@@ -15,6 +15,55 @@ struct FilmMesh: Equatable {
     }
 }
 
+extension FilmMesh {
+    /// A solid seen from above as `outline` (counter-clockwise, x and z), built up in rings: how far each is drawn in, and how high it lies.
+    static func hull(_ outline: [SIMD2<Float>], _ rings: [(inset: Float, y: Float)]) -> FilmMesh {
+        var m = FilmMesh()
+        let n = outline.count
+        var wide: Float = 0, long: Float = 0
+        for q in outline { wide = max(wide, abs(q.x)); long = max(long, abs(q.y)) }
+        for g in rings {
+            let kx: Float = (wide - g.inset) / wide, kz: Float = (long - g.inset) / long
+            for q in outline { m.pos.append(SIMD3<Float>(q.x * kx, g.y, q.y * kz)) }
+        }
+        for i in 0..<(rings.count - 1) {
+            for j in 0..<n {
+                let a = Int32(i * n + j), b = Int32(i * n + (j + 1) % n), c = Int32((i + 1) * n + j), d = Int32((i + 1) * n + (j + 1) % n)
+                m.index += [a, b, c, b, d, c]
+            }
+        }
+        var sum = [SIMD3<Float>](repeating: SIMD3<Float>(0, 0, 0), count: m.pos.count)
+        for i in stride(from: 0, to: m.index.count, by: 3) {
+            let a = Int(m.index[i]), b = Int(m.index[i + 1]), c = Int(m.index[i + 2])
+            let face: SIMD3<Float> = cross(m.pos[b] - m.pos[a], m.pos[c] - m.pos[a])
+            sum[a] += face; sum[b] += face; sum[c] += face
+        }
+        m.nrm = sum.map(unit)
+        // lids, with an edge of their own so they catch the light as a plane
+        for (ring, up) in [(rings.count - 1, Float(1)), (0, Float(-1))] {
+            let base = Int32(m.pos.count)
+            for j in 0..<n { m.pos.append(m.pos[ring * n + j]); m.nrm.append(SIMD3<Float>(0, up, 0)) }
+            m.pos.append(SIMD3<Float>(0, rings[ring].y, 0)); m.nrm.append(SIMD3<Float>(0, up, 0))
+            for j in 0..<n {
+                let a = base + Int32(j), b = base + Int32((j + 1) % n), c = base + Int32(n)
+                m.index += up > 0 ? [c, a, b] : [c, b, a]
+            }
+        }
+        return m
+    }
+
+    /// The sole of an iron, `w` wide and `l` long, its point at +z.
+    static func iron(_ w: Float, _ l: Float) -> [SIMD2<Float>] {
+        (0..<96).map { (j: Int) -> SIMD2<Float> in
+            let a: Double = 2 * Double.pi * Double(j) / 96
+            let s: Double = sin(a), c: Double = cos(a), tip: Double = (1 + c) / 2, ease: Double = tip * tip * (3 - 2 * tip)
+            let ex: Double = 0.42 + 0.95 * ease, ez: Double = 0.42 + 0.58 * ease
+            let x: Double = pow(abs(s), ex) * (s < 0 ? -1 : 1), z: Double = pow(abs(c), ez) * (c < 0 ? -1 : 1)
+            return SIMD2<Float>(Float(x) * w / 2, Float(z) * l / 2)
+        }
+    }
+}
+
 extension Film.Sheet {
     /// Where every point of the sheet is, and which way its right side faces there.
     func solve(_ t: Double) -> (pos: [SIMD3<Float>], nrm: [SIMD3<Float>]) {

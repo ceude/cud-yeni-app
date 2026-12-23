@@ -20,7 +20,7 @@ struct Home: View {
         ScrollView {
             VStack(spacing: 0) {
                 ZStack(alignment: .top) {
-                    Wordmark().padding(.top, 13)
+                    Wordmark().padding(.top, 6)
                     HStack {
                         Spacer()
                         Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 19, weight: .regular)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle()) }
@@ -35,7 +35,7 @@ struct Home: View {
         }
         .background(Theme.page)
         // pages run under the clock, softly
-        .overlay(alignment: .top) { Color.clear.frame(height: 0).background(.ultraThinMaterial) }
+        .overlay(alignment: .top) { Color.clear.frame(height: 0).background(Theme.page.opacity(0.94)) }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $settings) { SettingsView() }
         .alert(loc("name.prompt"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -110,7 +110,7 @@ struct BagTile: View {
                 .aspectRatio(large ? 1.02 : 0.94, contentMode: .fit)
                 .overlay {
                     if let i = gallery.picture(design, large: large) {
-                        Image(uiImage: i).resizable().scaledToFit().padding(large ? 22 : 8)
+                        Image(uiImage: i).resizable().scaledToFit().padding(large ? 2 : 3)
                             // a little depth while the page moves
                             .visualEffect { c, g in c.offset(y: (g.frame(in: .scrollView).midY - 420) * -0.022) }
                             .transition(.opacity)

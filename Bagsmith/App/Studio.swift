@@ -32,18 +32,14 @@ struct Studio: View {
                 Theme.tile.ignoresSafeArea()
                 BagView(stage: box.stage).ignoresSafeArea(edges: .top)
                     .accessibilityElement().accessibilityLabel(design.title).accessibilityAddTraits(.isImage)
-                HStack(alignment: .bottom) {
-                    if litres > 0.05 { Text(loc("studio.holds", litres.formatted(.number.precision(.fractionLength(litres < 10 ? 1 : 0))))).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft).contentTransition(.numericText()) }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 8) {
-                        pill(loc(peek ? "studio.outside" : "studio.inside"), peek ? "eye.slash" : "eye") { see(!peek) }
-                        pill(loc(open ? "studio.fold" : "studio.unfold"), open ? "handbag" : "square.on.square.dashed") {
-                            if peek { see(false) }
-                            open.toggle(); box.stage.unfold(open)
-                        }
+                HStack(spacing: 8) {
+                    pill(loc(peek ? "studio.outside" : "studio.inside"), peek ? "eye.slash" : "eye") { see(!peek) }
+                    pill(loc(open ? "studio.fold" : "studio.unfold"), open ? "handbag" : "square.on.square.dashed") {
+                        if peek { see(false) }
+                        open.toggle(); box.stage.unfold(open)
                     }
                 }
-                .padding(.horizontal, 18).padding(.bottom, 32)
+                .padding(.horizontal, 18).padding(.bottom, 36)
             }
             panel
         }
@@ -52,6 +48,13 @@ struct Studio: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 1) {
+                    Text(design.title).font(.headline)
+                    if litres > 0.05 { Text(loc("studio.holds", litres.formatted(.number.precision(.fractionLength(litres < 10 ? 1 : 0))))).font(.caption).foregroundStyle(Theme.soft).contentTransition(.numericText()) }
+                }
+                .accessibilityElement(children: .combine)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     if library.has(design) { library.remove(design) } else { library.save(design); Haptic.done() }

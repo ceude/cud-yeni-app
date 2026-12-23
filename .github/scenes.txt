@@ -21,10 +21,17 @@ insidezip|-demo inside -pattern crossbody|8
 insidebucket|-demo inside -pattern bucket -AppleLanguages (de) -AppleLocale de_DE|8
 offer|-demo offer -AppleLanguages (tr) -AppleLocale tr_TR|9
 film|-demo film -pattern tote -film 5 -at 0.55|14
-filmcut|-demo film -pattern tote -film 0 -at 0.45|12
 filmzip|-demo film -pattern crossbody -film 5 -at 0.5 -AppleLanguages (tr) -AppleLocale tr_TR|14
-filmcord|-demo film -pattern drawstring -film 5 -at 0.4 -AppleLanguages (de) -AppleLocale de_DE|14
-filmiron|-demo film -pattern basket -film 1 -at 0.5|14
 filmstrap|-demo film -pattern crossbody -film 10 -at 0.45|14
-trhome|-demo home -AppleLanguages (tr) -AppleLocale tr_TR|14
 trsteps|-demo steps -pattern crossbody -AppleLanguages (tr) -AppleLocale tr_TR|16
+xtote|-demo films -pattern tote|22
+xpouch|-demo films -pattern pouch|22
+xcosmetic|-demo films -pattern cosmetic|22
+xboxy|-demo films -pattern boxy|22
+xdrawstring|-demo films -pattern drawstring|22
+xbasket|-demo films -pattern basket|22
+xsleeve|-demo films -pattern sleeve|22
+xcrossbody|-demo films -pattern crossbody|22
+xbucket|-demo films -pattern bucket|22
+xgym|-demo films -pattern gym|22
+xbarrel|-demo films -pattern barrel|22

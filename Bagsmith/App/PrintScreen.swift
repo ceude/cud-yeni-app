@@ -54,7 +54,7 @@ struct PrintScreen: View {
                     MainButton(title: loc("print.share"), icon: "square.and.arrow.down", fill: Theme.tile, text: Theme.ink) { export { file = SharedFile(url: $0) } }
                     MainButton(title: loc("print.now"), icon: "printer", busy: busy) { export(send) }
                 }
-                .padding(.horizontal, 20).padding(.vertical, 10).background(.ultraThinMaterial)
+                .padding(.horizontal, 20).padding(.vertical, 10).foot()
             }
             .navigationTitle(loc("print.title")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(loc("ok.done")) { dismiss() } } }

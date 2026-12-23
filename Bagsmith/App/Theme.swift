@@ -59,24 +59,89 @@ struct Stitches: Shape {
     }
 }
 
-/// The name, stamped like a maker's mark. The line under it sews itself.
+/// The emblem: a bag drawn by the seam that holds it together. The body is sewn first, then the handle.
+struct BagStitches: Shape {
+    var sewn: CGFloat = 1
+    var animatableData: CGFloat { get { sewn } set { sewn = newValue } }
+
+    /// Body and handle in a square of 100.
+    private static let seams: [(line: [CGPoint], count: Int)] = {
+        func arc(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ from: Double, _ to: Double) -> [CGPoint] {
+            (0...24).map { (i: Int) -> CGPoint in
+                let a: Double = (from + (to - from) * Double(i) / 24) * Double.pi / 180
+                return CGPoint(x: x + rx * cos(a), y: y + ry * sin(a))
+            }
+        }
+        var body: [CGPoint] = arc(20, 44, 5, 5, 180, 270)
+        body += arc(80, 44, 5, 5, 270, 360)
+        body += arc(83, 87, 9, 9, 0, 90)
+        body += arc(17, 87, 9, 9, 90, 180)
+        body.append(body[0])
+        let handle: [CGPoint] = [CGPoint(x: 31, y: 34)] + arc(50, 24, 19, 20, 180, 360) + [CGPoint(x: 69, y: 34)]
+        return [(body, 26), (handle, 9)]
+    }()
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let k: CGFloat = min(r.width, r.height) / 100
+        let total = Self.seams.reduce(0) { $0 + $1.count }, done: CGFloat = sewn * CGFloat(total)
+        var i = 0
+        for seam in Self.seams {
+            var far: [CGFloat] = [0]
+            for (a, b) in zip(seam.line, seam.line.dropFirst()) { far.append(far[far.count - 1] + hypot(b.x - a.x, b.y - a.y)) }
+            let pitch: CGFloat = far[far.count - 1] / CGFloat(seam.count), half: CGFloat = pitch * 0.31
+            var j = 1
+            for n in 0..<seam.count {
+                let e: CGFloat = min(1, done - CGFloat(i))
+                i += 1
+                if e <= 0.02 { continue }
+                let d: CGFloat = (CGFloat(n) + 0.5) * pitch
+                while j < far.count - 1 && far[j] < d { j += 1 }
+                let a = seam.line[j - 1], b = seam.line[j], gap: CGFloat = max(far[j] - far[j - 1], 0.001), f: CGFloat = (d - far[j - 1]) / gap
+                let x: CGFloat = a.x + (b.x - a.x) * f, y: CGFloat = a.y + (b.y - a.y) * f
+                // every stitch leans a little, as saddle stitches do
+                let turn: CGFloat = atan2(b.y - a.y, b.x - a.x) - 0.2, ux: CGFloat = cos(turn) * half, uy: CGFloat = sin(turn) * half
+                p.move(to: CGPoint(x: r.midX + (x - ux - 50) * k, y: r.midY + (y - uy - 50) * k))
+                p.addLine(to: CGPoint(x: r.midX + (x - ux + 2 * ux * e - 50) * k, y: r.midY + (y - uy + 2 * uy * e - 50) * k))
+            }
+        }
+        return p.strokedPath(StrokeStyle(lineWidth: 2.6 * k, lineCap: .round))
+    }
+}
+
+/// The emblem over the name, like a maker's mark. The bag sews itself.
 struct Wordmark: View {
     var size: CGFloat = 25
     @State private var sewn: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
-        VStack(spacing: size * 0.38) {
+        VStack(spacing: size * 0.3) {
+            BagStitches(sewn: sewn).fill(Theme.thread).frame(width: size * 2.05, height: size * 2.05)
             // spaced out; the space after the last letter is evened out in front of the first
-            Text(verbatim: "BAGSMITH").font(.custom("BagsmithDisplay-Regular", fixedSize: size * 1.1)).tracking(size * 0.36).padding(.leading, size * 0.36)
-            Stitches(sewn: sewn, pitch: size * 0.5).fill(Theme.thread).frame(width: size * 6.4, height: 6)
+            Text(verbatim: "BAGSMITH").font(.custom("BagsmithDisplay-Regular", fixedSize: size)).tracking(size * 0.34).padding(.leading, size * 0.34)
         }
         .foregroundStyle(Theme.ink)
         .onAppear {
             if still { sewn = 1; return }
-            withAnimation(.timingCurve(0.35, 0, 0.15, 1, duration: 1.6).delay(0.3)) { sewn = 1 }
+            withAnimation(.timingCurve(0.35, 0, 0.2, 1, duration: 2.2).delay(0.25)) { sewn = 1 }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: "Bagsmith")).accessibilityAddTraits(.isHeader)
     }
+}
+
+/// What stands at the foot of a page: the page fades out behind it.
+extension View {
+    func foot() -> some View {
+        background { LinearGradient(stops: [.init(color: Theme.page.opacity(0), location: 0), .init(color: Theme.page, location: 0.28)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
+    }
+}
+
+/// As tall as its content, but no taller than `most`. For text that may have to scroll.
+struct AtMost: Layout {
+    var most: CGFloat
+    private func height(_ w: CGFloat?, _ s: Subviews) -> CGFloat { min(most, s.first?.sizeThatFits(ProposedViewSize(width: w, height: nil)).height ?? 0) }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { CGSize(width: proposal.width ?? 300, height: height(proposal.width, subviews)) }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) { subviews.first?.place(at: b.origin, proposal: ProposedViewSize(width: b.width, height: b.height)) }
 }
 
 /// Where you are: a few words in a row. The line under the chosen one slides along.

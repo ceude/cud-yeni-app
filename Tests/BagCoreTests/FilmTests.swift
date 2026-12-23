@@ -63,3 +63,18 @@ final class FilmTests: XCTestCase {
     func testFilmsOfFlapBags() { check([.sleeve, .crossbody]) }
     func testFilmsOfRoundBags() { check([.bucket, .barrel]) }
 }
+
+final class HullTests: XCTestCase {
+    func testTheIronIsASolidWithItsSkinOutside() {
+        let m = FilmMesh.hull(FilmMesh.iron(60, 116), [(inset: 0.8, y: 0), (inset: 0, y: 1), (inset: 0, y: 4), (inset: 2, y: 6)])
+        XCTAssertTrue(m.pos.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }); XCTAssertTrue(m.nrm.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+        XCTAssertEqual(m.pos.map(\.z).max()!, 58, accuracy: 0.5); XCTAssertEqual(m.pos.map(\.x).max()!, 30, accuracy: 0.6)
+        // the volume inside is positive only if every triangle faces outwards
+        var v: Float = 0
+        for i in stride(from: 0, to: m.index.count, by: 3) {
+            let a = m.pos[Int(m.index[i])], b = m.pos[Int(m.index[i + 1])], c = m.pos[Int(m.index[i + 2])], x = FilmMesh.cross(b, c)
+            v += (a.x * x.x + a.y * x.y + a.z * x.z) / 6
+        }
+        XCTAssertGreaterThan(v, 20000); XCTAssertLessThan(v, 60 * 116 * 6)
+    }
+}

@@ -37,7 +37,7 @@ enum Tints {
         Tint(base: Ink(0xCFC5B5), print: Ink(0x6B5E50), third: Ink(0xFFFFFF)),
         Tint(base: Ink(0xE4C9BA), print: Ink(0x8C4436), third: Ink(0xFFFFFF)),
         Tint(base: Ink(0xA9B59C), print: Ink(0xF4F1E6), third: Ink(0x3E5140)),
-        Tint(base: Ink(0xD8692A), print: Ink(0xFBEBDD), third: Ink(0x3A241A)),
+        Tint(base: Ink(0xC8602C), print: Ink(0xFBEBDD), third: Ink(0x3A241A)),
     ]
     /// How they are laid out in the shop. Saved bags keep their number.
     static let shelf = Array(10..<20) + Array(0..<10)
