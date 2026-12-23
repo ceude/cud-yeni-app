@@ -20,7 +20,7 @@ struct Design: Codable, Hashable, Identifiable {
         case .drawstring: return d(.plain, 17, .plain, 13)
         case .basket: return d(.check, 16, .plain, 12)
         case .sleeve: return d(.plain, 14, .plain, 11)
-        case .crossbody: return d(.plain, 12, .stripe, 10)
+        case .crossbody: return d(.plain, 12, .plain, 13)
         case .bucket: return d(.plain, 13, .plain, 17)
         case .gym: return d(.wide, 10, .plain, 10)
         case .barrel: return d(.stripe, 15, .plain, 19)
