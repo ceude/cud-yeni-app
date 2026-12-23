@@ -1,25 +1,13 @@
 home|-demo home|14
 studio|-demo studio|7
 fabric|-demo fabric -pattern crossbody|7
-open|-demo open -pattern crossbody|8
-boxy|-demo studio -pattern boxy|7
-barrel|-demo details -pattern barrel|7
-gym|-demo studio -pattern gym|7
-pay|-demo pay -pattern boxy|9
-inside|-demo inside|8
-offer|-demo offer -AppleLanguages (tr) -AppleLocale tr_TR|9
-film|-demo film -pattern tote -film 5 -at 0.55|14
-filmzip|-demo film -pattern crossbody -film 5 -at 0.5 -AppleLanguages (tr) -AppleLocale tr_TR|14
-foldc|-demo home -down 420|8
-sleeve|-demo studio -pattern sleeve|8
-pouch|-demo studio -pattern pouch|8
-foldlast|-demo home -down 1500|12
-doorsa|-demo doors -at 0.55 -AppleLanguages (tr) -AppleLocale tr_TR|9
-doorsb|-demo doors -at 2.3 -AppleLanguages (tr) -AppleLocale tr_TR|9
-doorsc|-demo doors -at 3.1 -AppleLanguages (tr) -AppleLocale tr_TR|9
-doorsd|-demo doors -at 6 -AppleLanguages (tr) -AppleLocale tr_TR|9
-doorse|-demo doors -at 6 -pattern tote|9
-doorsf|-demo doors -at 6 -pattern pouch -AppleLanguages (ja) -AppleLocale ja_JP|9
-printlow|-demo print -pattern tote -AppleLanguages (tr) -AppleLocale tr_TR|9
+details|-demo details -AppleLanguages (tr) -AppleLocale tr_TR|7
 full|-demo full -pattern crossbody|8
 fulltote|-demo full|8
+fullgym|-demo full -pattern gym -AppleLanguages (de) -AppleLocale de_DE|8
+inside|-demo inside|8
+pieces|-demo pieces -AppleLanguages (tr) -AppleLocale tr_TR|7
+plan|-demo plan -AppleLanguages (tr) -AppleLocale tr_TR|7
+steps|-demo steps -AppleLanguages (tr) -AppleLocale tr_TR|9
+locked|-demo studio -pattern boxy -AppleLanguages (es) -AppleLocale es_ES|7
+lockedfr|-demo pieces -pattern boxy -AppleLanguages (fr) -AppleLocale fr_FR|7
