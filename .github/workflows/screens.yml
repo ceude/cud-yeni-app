@@ -16,7 +16,7 @@ jobs:
       - run: |
           swift test --parallel > t.log 2>&1 || { grep -E "error|failed" t.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
   screens:
-    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26, xcode-27] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -41,13 +41,15 @@ jobs:
           U=$(xcrun simctl create shots "$DEV" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
           xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install $U $APP
+          # a push looks at what matters most, a run by hand at everything
+          F=.github/scenes.txt; [ ${{ github.event_name }} = workflow_dispatch ] && F=.github/scenes-all.txt
           while IFS='|' read -r N A W; do
             [ -z "$N" ] && continue
             xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep $W
             xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1
             xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$N: not running" >> shots/build.txt
             xcrun simctl terminate $U $ID < /dev/null
-          done < .github/scenes.txt
+          done < $F
           find ~/Library/Logs/DiagnosticReports -name 'Bagsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
           exit 0
       - name: Publish

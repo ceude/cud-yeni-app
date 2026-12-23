@@ -35,6 +35,7 @@ struct PrintScreen: View {
                     if !pages.isEmpty {
                         Text(loc("print.pages", "\(pages.count)", "\(tiles)")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft).frame(maxWidth: .infinity).contentTransition(.numericText())
                     }
+                    if !pages.isEmpty, tiles > 1 { joined }
                     VStack(alignment: .leading, spacing: 8) {
                         Text(loc("print.paper")).font(.subheadline.weight(.semibold))
                         Slider3(items: Paper.allCases.map { ($0, loc("paper." + $0.rawValue)) }, value: $prefs.paper)
@@ -65,6 +66,21 @@ struct PrintScreen: View {
 
     private var tiles: Int { Drafter.build(design.spec).printPlan(prefs.paper, strips: strips).pages.count }
 
+    /// A piece that is larger than the paper runs on from page to page. Seen one by one the pages look cut off, so here they are together.
+    private var joined: some View {
+        let plan = Drafter.build(design.spec).printPlan(prefs.paper, strips: strips)
+        let wide: Double = Double(plan.cols) * plan.tileW, high: Double = Double(plan.rows) * plan.tileH, k: Double = min(100 / wide, 78 / high)
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(loc("print.join")).font(.headline)
+                Text(loc("print.join.b")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+            }
+            InkView(size: V2(wide * k, high * k), items: PatternBook.map(plan, at: V2(0, 0), scale: k)).frame(maxWidth: 420).frame(maxWidth: .infinity)
+                .padding(12).background(.white, in: .inset(14)).accessibilityHidden(true)
+        }
+        .padding(16).background(Theme.tile, in: .card)
+    }
+
     private func make() async {
         let d = design
         if cover == nil { cover = await Task.detached(priority: .userInitiated) { Gallery.render(d, side: 900) }.value }
@@ -74,8 +90,10 @@ struct PrintScreen: View {
             p.prefix(24).map { page in
                 let k = 900 / page.h, f = UIGraphicsImageRendererFormat()
                 f.scale = 1; f.opaque = true
-                return UIGraphicsImageRenderer(size: CGSize(width: page.w * k, height: page.h * k), format: f).image { r in
-                    UIColor.white.setFill(); r.fill(CGRect(x: 0, y: 0, width: page.w * k, height: page.h * k))
+                // whole pixels, or the last column stays half black
+                let size = CGSize(width: (page.w * k).rounded(), height: (page.h * k).rounded())
+                return UIGraphicsImageRenderer(size: size, format: f).image { r in
+                    UIColor.white.setFill(); r.fill(CGRect(origin: .zero, size: size))
                     r.cgContext.scaleBy(x: k, y: k)
                     InkPen.draw(page.items, in: r.cgContext, images: img.map { ["bag": $0] } ?? [:])
                 }

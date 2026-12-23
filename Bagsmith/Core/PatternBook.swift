@@ -257,11 +257,7 @@ enum PatternBook {
         if plan.pages.count > 1 {
             l.append(.label(v.say("book.map", [String(plan.pages.count)]), V2(M, y), 4.2, bold: true)); y += 7.5
             let k = min(inner / (Double(plan.cols) * plan.tileW), min(90, H - y - 14) / (Double(plan.rows) * plan.tileH))
-            l += sheetItems(plan, nil, "").map { $0.shifted(V2(M, y), scale: k) }
-            for p in plan.pages {
-                let b = Box2(M + Double(p.col) * plan.tileW * k, y + Double(p.row) * plan.tileH * k, M + Double(p.col + 1) * plan.tileW * k, y + Double(p.row + 1) * plan.tileH * k)
-                l.append(.box(b, stroke: .red, width: 0.25)); l.append(.label(tileName(p), V2(b.minX + 1.2, b.minY + 0.8), 3, bold: true, .red))
-            }
+            l += map(plan, at: V2(M, y), scale: k)
         }
         pages.append(InkPage(w: W, h: H, items: l))
 
@@ -289,6 +285,16 @@ enum PatternBook {
         }
         pages.append(InkPage(w: W, h: H, items: s))
         return pages + tiles(bag, plan, name.isEmpty ? size : name + " · " + size, v)
+    }
+
+    /// All pages taped together, with their names.
+    static func map(_ plan: PrintPlan, at o: V2, scale k: Double) -> [InkItem] {
+        var l = sheetItems(plan, nil, "").map { $0.shifted(o, scale: k) }
+        for p in plan.pages {
+            let b = Box2(o.x + Double(p.col) * plan.tileW * k, o.y + Double(p.row) * plan.tileH * k, o.x + Double(p.col + 1) * plan.tileW * k, o.y + Double(p.row + 1) * plan.tileH * k)
+            l.append(.box(b, stroke: .red, width: 0.25)); l.append(.label(tileName(p), V2(b.minX + 1.2, b.minY + 0.8), 3, bold: true, .red))
+        }
+        return l
     }
 
     static func tileName(_ p: (col: Int, row: Int)) -> String { String(UnicodeScalar(UInt8(65 + p.row % 26))) + String(p.col + 1) }

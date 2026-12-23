@@ -1,0 +1,62 @@
+home|-demo home|14
+welcome|-demo welcome|7
+studio|-demo studio|7
+fabric|-demo fabric -pattern crossbody|7
+open|-demo open -pattern crossbody|8
+boxy|-demo studio -pattern boxy|7
+barrel|-demo details -pattern barrel|7
+bucket|-demo studio -pattern bucket|7
+gym|-demo studio -pattern gym|7
+pieces|-demo pieces -pattern crossbody|6
+plan|-demo plan -pattern crossbody|6
+steps|-demo steps|6
+print|-demo print|9
+pay|-demo pay -pattern boxy|9
+mine|-demo mine|8
+settings|-demo settings|5
+tr|-demo studio -pattern cosmetic -AppleLanguages (tr) -AppleLocale tr_TR|7
+trplan|-demo plan -pattern crossbody -AppleLanguages (tr) -AppleLocale tr_TR|6
+inside|-demo inside|8
+insidezip|-demo inside -pattern crossbody|8
+insidebucket|-demo inside -pattern bucket -AppleLanguages (de) -AppleLocale de_DE|8
+offer|-demo offer -AppleLanguages (tr) -AppleLocale tr_TR|9
+film|-demo film -pattern tote -film 5 -at 0.55|14
+filmzip|-demo film -pattern crossbody -film 5 -at 0.5 -AppleLanguages (tr) -AppleLocale tr_TR|14
+filmstrap|-demo film -pattern crossbody -film 10 -at 0.45|14
+trsteps|-demo steps -pattern crossbody -AppleLanguages (tr) -AppleLocale tr_TR|16
+xtote|-demo films -pattern tote|22
+xpouch|-demo films -pattern pouch|22
+xcosmetic|-demo films -pattern cosmetic|22
+xboxy|-demo films -pattern boxy|22
+xdrawstring|-demo films -pattern drawstring|22
+xbasket|-demo films -pattern basket|22
+xsleeve|-demo films -pattern sleeve|22
+xcrossbody|-demo films -pattern crossbody|22
+xbucket|-demo films -pattern bucket|22
+xgym|-demo films -pattern gym|22
+xbarrel|-demo films -pattern barrel|22
+filmiron|-demo film -pattern basket -film 1 -at 0.5|12
+opena|-demo opening -at 0.6|6
+openb|-demo opening -at 1.0|6
+openc|-demo opening -at 1.3|6
+opend|-demo opening -at 1.95|6
+opene|-demo opening -at 2.75|6
+openf|-demo opening -at 3.05 -hi 1|8
+openg|-demo opening -at 3.63 -hi 1|8
+openh|-demo opening -short 1 -at 0.6|6
+openi|-demo opening -short 1 -at 1.5|8
+openj|-demo opening -short 1 -at 2.2|10
+folda|-demo home -down 24|8
+foldb|-demo home -down 48|8
+foldc|-demo home -down 420|8
+foldd|-demo mine -down 60|8
+sleeve|-demo studio -pattern sleeve|8
+pouch|-demo studio -pattern pouch|8
+foldlast|-demo home -down 1500|12
+doorsa|-demo doors -at 0.55 -AppleLanguages (tr) -AppleLocale tr_TR|9
+doorsb|-demo doors -at 2.3 -AppleLanguages (tr) -AppleLocale tr_TR|9
+doorsc|-demo doors -at 3.1 -AppleLanguages (tr) -AppleLocale tr_TR|9
+doorsd|-demo doors -at 6 -AppleLanguages (tr) -AppleLocale tr_TR|9
+doorse|-demo doors -at 6 -pattern tote|9
+doorsf|-demo doors -at 6 -pattern pouch -AppleLanguages (ja) -AppleLocale ja_JP|9
+printlow|-demo print -pattern tote -AppleLanguages (tr) -AppleLocale tr_TR|9

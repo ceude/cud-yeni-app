@@ -39,6 +39,7 @@
 		BFA1E40CC8BA2AC600D6AAAC /* Opening.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2881DB5C7D80F0982785EA6 /* Opening.swift */; };
 		BFFFE9BB8E6E4BF37459FF67 /* Fabric.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3625B84F629B5D4137D2B9B /* Fabric.swift */; };
 		C08DFEA114FC210ED7D40A85 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5C6958332EC99A4EECCBE1F7 /* Localizable.xcstrings */; };
+		C2EE0DB0679F4440761FCBE9 /* Doors.swift in Sources */ = {isa = PBXBuildFile; fileRef = C04CE65B88CB7DE09B483D25 /* Doors.swift */; };
 		CE093EC3F976405B1F0EB24A /* FilmForms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EFA3FF141462464F1623EC2 /* FilmForms.swift */; };
 		D71F972F97E71EFD2A3D1CFD /* PatternScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FF9E76EC7A80238B0B2264 /* PatternScreen.swift */; };
 		E4BC6577B60F2D691AC099BA /* Cloth.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7165AF54E760EFED8F532EB /* Cloth.swift */; };
@@ -75,6 +76,7 @@
 		B2D759184F5AE42E1A039CF1 /* Relief.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Relief.swift"; sourceTree = "<group>"; };
 		B6FC781254C3B17BA679C3DF /* Nesting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Nesting.swift"; sourceTree = "<group>"; };
 		B747E54C5A920B10DFD85C0C /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Studio.swift"; sourceTree = "<group>"; };
+		C04CE65B88CB7DE09B483D25 /* Doors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Doors.swift"; sourceTree = "<group>"; };
 		C2881DB5C7D80F0982785EA6 /* Opening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Opening.swift"; sourceTree = "<group>"; };
 		CC0AC5449E8F6FEE32EF2A11 /* Stage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stage.swift"; sourceTree = "<group>"; };
 		D4698F696FBE5D572D5EE918 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Library.swift"; sourceTree = "<group>"; };
@@ -104,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				33C77616C8C4359242199693 /* BagsmithApp.swift */,
+				C04CE65B88CB7DE09B483D25 /* Doors.swift */,
 				83BA98300E0D440EBA5B5E70 /* Extras.swift */,
 				F3625B84F629B5D4137D2B9B /* Fabric.swift */,
 				6EC988B5E56751657A6AF40F /* FilmPlayer.swift */,
@@ -266,6 +269,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				775DEB0973E17211B46308E1 /* BagsmithApp.swift in Sources */,
+				C2EE0DB0679F4440761FCBE9 /* Doors.swift in Sources */,
 				8DF23C3A4DF59F74300C83EF /* Extras.swift in Sources */,
 				BFFFE9BB8E6E4BF37459FF67 /* Fabric.swift in Sources */,
 				7DFEF967B5DE593EDB857472 /* FilmPlayer.swift in Sources */,

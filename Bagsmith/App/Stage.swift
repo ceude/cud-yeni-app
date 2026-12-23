@@ -54,6 +54,10 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     /// Extra room above and below, for the title and the volume.
     var air: Float = 1.25
     private static let k: Float = 0.01
+    /// Stands on a plinth in a shop window and waits to be turned in (`enter`).
+    private var window = false, entry: Float = 0, entering = false, arrived = false, posed = false, plinth: SCNNode?
+    /// How fast bag and plinth go round while nobody touches them, in radians per second.
+    private var drift: Float = 0, cruise: Float = 0.15
 
     override init() {
         super.init()
@@ -108,6 +112,14 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         style()
     }
 
+    /// For the shop window: set once, before the first picture.
+    func display(_ d: Design) {
+        window = true; yaw = -1.62; yawGoal = nil; pitch = 0.15; drop = 0.045
+        show(d)
+    }
+    /// The bag turns towards its owner and comes a little closer. `at` is how much of that is done.
+    func enter(at: Float = 0, hold: Bool = false, turns: Bool = true) { lock.lock(); cruise = turns ? 0.15 : 0; entry = min(1, max(0, at)); entering = true; posed = hold; lock.unlock(); wake() }
+
     func measure(_ f: DimField?) { lock.lock(); measured = f; lock.unlock(); wake() }
     func unfold(_ on: Bool) { lock.lock(); openGoal = on ? 1 : 0; lock.unlock(); wake() }
     /// The side towards the viewer turns to glass, and the camera looks down into the bag.
@@ -157,7 +169,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         pitch = p > 1.2 ? 1.2 + (p - 1.2) * 0.3 : (p < -0.12 ? -0.12 + (p + 0.12) * 0.3 : p)
         lock.unlock(); wake()
     }
-    func release(_ vx: Float, _ vy: Float) { lock.lock(); holding = false; yawSpeed = vx * 0.0085; pitchSpeed = vy * 0.003; lock.unlock(); wake() }
+    func release(_ vx: Float, _ vy: Float) { lock.lock(); holding = false; yawSpeed = vx * 0.0085; pitchSpeed = vy * 0.003; if window { pitchGoal = 0.15 }; lock.unlock(); wake() }
     func pinch(_ s: Float) { lock.lock(); zoom = min(2.4, max(0.75, zoom * s)); lock.unlock(); wake() }
     func reset() { lock.lock(); zoom = 1; yawGoal = (yaw / (2 * .pi)).rounded() * 2 * .pi - 0.5; pitchSpeed = 0; pitchGoal = insideGoal > 0 ? 0.5 : 0.16; lock.unlock(); wake() }
 
@@ -214,6 +226,21 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
             let lim = min(1.2, max(-0.12, pitch))
             if abs(lim - pitch) > 0.0005 { pitch += (lim - pitch) * (1 - exp(-dt * 12)); moving = true }
         }
+        var come: Float = 0
+        if window {
+            if entering {
+                if entry < 1 && !posed { entry = min(1, entry + dt / 3.6); moving = true }
+                let left: Float = 1 - entry
+                come = 1 - left * left * left
+                // from here on it belongs to the finger
+                if entry < 1 || posed { yaw = -1.62 + 1.12 * come } else { entering = false; arrived = true }
+            } else {
+                come = arrived ? 1 : 0
+                if !arrived || cruise > 0 { moving = true }
+                // stops under the finger and gets going again gently
+                if holding || yawGoal != nil { drift = 0 } else if arrived { drift += (cruise - drift) * (1 - exp(-dt * 0.9)); yaw += drift * dt }
+            }
+        }
         let flat = smooth(open)
         let front = (yaw / (2 * .pi)).rounded() * 2 * .pi
         turn.eulerAngles.y = yaw + (front - yaw) * flat
@@ -229,7 +256,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let half: Float = 2 * tan(fov), shape: Float = max(aspect, 0.2)
         func distance(_ w: Float, _ h: Float) -> Float { let tall: Float = h / half * air, wide: Float = w / half / shape; return max(tall, wide) * margin }
         let seenW: Float = frameSize.x * 0.94 + frameSize.z * 0.5, seenH: Float = frameSize.y + frameSize.z * 0.25
-        let round: Float = distance(seenW, seenH) + frameSize.z / 2
+        let share: Float = 0.5 + 0.05 * come, shown: Float = max(frameSize.x / (share * half * shape), frameSize.y / (0.53 * half))
+        let round: Float = window ? shown : distance(seenW, seenH) + frameSize.z / 2
         let table = distance(f.flatSize.x * Self.k, f.flatSize.y * Self.k)
         let far2: Float = (round + (table - round) * flat) / zoom
         let deskMid: Float = f.flatCentre * Self.k, mid2: Float = frameMid + (deskMid - frameMid) * flat
@@ -303,7 +331,47 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let wide: Float = f.ground.reach * 2 * k
         ground.scale = SCNVector3(wide, wide, 1)
         ground.position = SCNVector3(f.ground.middle.x * k, -0.015, f.ground.middle.y * k)
+        if window && plinth == nil {
+            let r: Float = max((f.high.x - f.low.x) * 0.6, (f.high.z - f.low.z) * 1.5) + 14
+            let n = SCNNode(geometry: Self.stone(r * k))
+            n.position.y = -0.02; n.castsShadow = false
+            turn.addChildNode(n); plinth = n
+        }
         trim(f); layTapes(f)
+    }
+
+    /// A round block of pale stone, its edge softly broken. It goes on beyond the picture.
+    private static func stone(_ r: Float) -> SCNGeometry {
+        let soft: Float = 0.09, around = 144
+        var line: [(at: SIMD2<Float>, up: SIMD2<Float>)] = [(SIMD2<Float>(0, 0), SIMD2<Float>(0, 1)), (SIMD2<Float>(r - soft, 0), SIMD2<Float>(0, 1))]
+        for q in 1...8 {
+            let a: Float = Float(q) / 8 * Float.pi / 2, s: Float = sin(a), c: Float = cos(a)
+            line.append((SIMD2<Float>(r - soft + soft * s, soft * c - soft), SIMD2<Float>(s, c)))
+        }
+        line.append((SIMD2<Float>(r, -soft), SIMD2<Float>(1, 0)))
+        line.append((SIMD2<Float>(r, -9), SIMD2<Float>(1, 0)))
+        var v: [SCNVector3] = [], n: [SCNVector3] = [], uv: [CGPoint] = [], idx: [Int32] = []
+        // one repeat of the stone is 6 units wide; the side takes a whole number of them
+        let tile: Float = 6, times: Float = max(1, (2 * Float.pi * r / tile).rounded())
+        for (j, p) in line.enumerated() { for i in 0...around {
+            let a: Float = Float(i) / Float(around) * 2 * Float.pi, s: Float = sin(a), c: Float = cos(a)
+            v.append(SCNVector3(p.at.x * s, p.at.y, p.at.x * c)); n.append(SCNVector3(p.up.x * s, p.up.y, p.up.x * c))
+            let flat: Bool = j < line.count - 2
+            uv.append(flat ? CGPoint(x: Double(p.at.x * s / tile), y: Double(p.at.x * c / tile)) : CGPoint(x: Double(Float(i) / Float(around) * times), y: Double(-p.at.y / tile)))
+        } }
+        let row = Int32(around + 1)
+        for j in 0..<Int32(line.count - 1) { for i in 0..<Int32(around) {
+            let a: Int32 = j * row + i, b: Int32 = a + row
+            idx += [a, b, b + 1, a, b + 1, a + 1]
+        } }
+        let g = SCNGeometry(sources: [SCNGeometrySource(vertices: v), SCNGeometrySource(normals: n), SCNGeometrySource(textureCoordinates: uv)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)])
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased; m.metalness.contents = 0.0; m.roughness.contents = 0.95; m.isDoubleSided = true
+        m.diffuse.contents = UIImage(named: "Stone") ?? UIColor(red: 0.89, green: 0.855, blue: 0.804, alpha: 1)
+        m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat; m.diffuse.mipFilter = .linear; m.diffuse.maxAnisotropy = 8
+        m.multiply.contents = Looks.dim
+        g.materials = [m]
+        return g
     }
 
     private func hangPocket(_ q: StageFrame.Pocket, _ v: [SIMD3<Float>], _ n: [SIMD3<Float>]) {

@@ -1,16 +1,59 @@
 import StoreKit
 import SwiftUI
 
+/// The offer. Once it is bought, the doors open (Doors.swift).
 struct Paywall: View {
     /// Shown once at the first start, with the free way on spelled out.
     var first = false
+    /// What the person was working on; it waits behind the doors.
+    var design: Design = .fresh(.crossbody)
+    @StateObject private var box = StageBox()
     @Environment(Shop.self) private var shop
     @Environment(Gallery.self) private var gallery
     @Environment(\.dismiss) private var dismiss
     @State private var up = false
+    @State private var own = false
+    @State private var gone = false
+    @State private var leather: [UIImage] = []
     private let fan: [Design] = [PatternID.barrel, .crossbody, .boxy].map { Design.fresh($0) }
 
     var body: some View {
+        offer
+            .accessibilityHidden(own)
+            .overlay {
+                if own { GeometryReader { g in Doors(leather: leather, stage: box.stage, safe: g.safeAreaInsets, leave: leave).ignoresSafeArea() } }
+            }
+            // the way back: the window comes closer and gives way to the app, where everything is open now
+            .scaleEffect(gone ? 1.06 : 1).opacity(gone ? 0 : 1)
+            .presentationBackground(.clear)
+            .onAppear {
+                for (i, d) in fan.enumerated() { gallery.load(d, large: i == 1) }
+                up = true
+                #if DEBUG
+                if Demo.scene == "doors" { box.stage.display(design); own = true }
+                #endif
+            }
+            .task { await shop.load() }
+            .task {
+                guard let l = await UIImage(named: "DoorLeft")?.byPreparingForDisplay(), let r = await UIImage(named: "DoorRight")?.byPreparingForDisplay() else { return }
+                leather = [l, r]
+            }
+            // sewn while the App Store is still asking
+            .onChange(of: shop.busy) { _, on in if on && !own { box.stage.display(design) } }
+            .onChange(of: shop.unlocked) { _, on in if on { box.stage.display(design); own = true } }
+    }
+
+    private func leave() {
+        if gone { return }
+        Haptic.tap()
+        withAnimation(.timingCurve(0.45, 0, 0.15, 1, duration: 0.7)) { gone = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.72) {
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { dismiss() }
+        }
+    }
+
+    private var offer: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
                 Theme.tile.ignoresSafeArea()
@@ -58,9 +101,6 @@ struct Paywall: View {
         }
         .foregroundStyle(Theme.ink)
         .background(.white)
-        .onAppear { for (i, d) in fan.enumerated() { gallery.load(d, large: i == 1) }; up = true }
-        .task { await shop.load() }
-        .onChange(of: shop.unlocked) { _, on in if on { dismiss() } }
     }
 }
 

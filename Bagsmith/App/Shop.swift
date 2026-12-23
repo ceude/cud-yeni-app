@@ -45,7 +45,7 @@ import SwiftUI
             switch try await product.purchase() {
             case .success(let r):
                 guard case .verified(let t) = r else { note = loc("pay.failed"); return }
-                await t.finish(); set(true); Haptic.done()
+                await t.finish(); set(true)
             case .pending: note = loc("pay.pending")
             case .userCancelled: break
             @unknown default: break

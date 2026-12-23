@@ -34,6 +34,11 @@ if args.count > 3, args[1] == "book", let id = PatternID(rawValue: args[3]) {
     let voice = BookVoice(units: units, comma: lang != "en", say: { k, a in fillIn(words[k] ?? "??\(k)", a) }, height: { t, s, b, w in Double(wrap(t, s, b, w).count) * s * 1.3 })
     var spec = Catalog.info(id).base
     if Catalog.info(id).canPocket { spec.pocket = true }
+    // SIZE=500x400x200 in millimetres
+    if let z = ProcessInfo.processInfo.environment["SIZE"]?.split(separator: "x").compactMap({ Double($0) }), z.count == 3 { spec.w = z[0]; spec.h = z[1]; spec.d = z[2] }
+    let plan = Drafter.build(spec).printPlan(paper, strips: false)
+    print("plan", plan.cols, plan.rows, plan.tileW, plan.tileH, paper.margin, plan.pages.map { "\($0.col),\($0.row)" }.joined(separator: " "))
+    for q in Drafter.build(spec).pieces { let b = Box2(q.cut); print("piece", q.id.rawValue, b.w, b.h) }
     let pages = PatternBook.book(Drafter.build(spec), name: "Mina", paper: paper, fabricWidth: units == .cm ? 1400 : 1117.6, strips: false, voice, BookColors(outer: Ink(0xE8A0B4), lining: Ink(0xF2D272), accent: Ink(0x1B7F79)))
     for (i, p) in pages.enumerated() { try! SVG.page(p, wrap: wrap).write(toFile: dir + String(format: "/%@-%02d.svg", id.rawValue, i), atomically: true, encoding: .utf8) }
     print(id.rawValue, pages.count, "pages")

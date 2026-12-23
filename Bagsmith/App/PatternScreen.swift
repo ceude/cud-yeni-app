@@ -48,7 +48,7 @@ struct PatternScreen: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $printing) { PrintScreen(design: design) }
-        .fullScreenCover(isPresented: $pay) { Paywall() }
+        .fullScreenCover(isPresented: $pay) { Paywall(design: design) }
         .onChange(of: design) { _, d in library.save(d) }
         .onAppear {
             gallery.load(design)

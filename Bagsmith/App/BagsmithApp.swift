@@ -47,10 +47,16 @@ struct Root: View {
         #if DEBUG
         .overlay { if Demo.scene == "films" { FilmSheet(design: Demo.design) } }
         #endif
-        .fullScreenCover(isPresented: $offer) { Paywall(first: true) }
+        .fullScreenCover(isPresented: $offer) {
+            #if DEBUG
+            Paywall(first: true, design: Demo.scene == "doors" ? Demo.design : .fresh(.crossbody))
+            #else
+            Paywall(first: true)
+            #endif
+        }
         .onAppear {
             #if DEBUG
-            if Demo.on { Demo.route(&path); welcome = Demo.scene == "welcome" || (Demo.scene == "opening" && UserDefaults.standard.bool(forKey: "hi")); offer = Demo.scene == "offer"; return }
+            if Demo.on { Demo.route(&path); welcome = Demo.scene == "welcome" || (Demo.scene == "opening" && UserDefaults.standard.bool(forKey: "hi")); offer = Demo.scene == "offer" || Demo.scene == "doors"; return }
             #endif
             if !prefs.welcomed { welcome = true }
         }
