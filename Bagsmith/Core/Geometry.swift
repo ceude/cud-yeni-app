@@ -62,6 +62,15 @@ enum Geo {
         return out
     }
 
+    static func contains(_ p: [V2], _ q: V2) -> Bool {
+        var inside = false
+        for i in p.indices {
+            let a = p[i], b = p[(i + 1) % p.count]
+            if (a.y > q.y) != (b.y > q.y), q.x < a.x + (b.x - a.x) * (q.y - a.y) / (b.y - a.y) { inside.toggle() }
+        }
+        return inside
+    }
+
     static func area(_ p: [V2]) -> Double {
         var s = 0.0
         for i in p.indices { let q = p[(i + 1) % p.count]; s += p[i].x * q.y - q.x * p[i].y }

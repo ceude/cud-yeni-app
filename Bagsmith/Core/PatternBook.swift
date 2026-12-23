@@ -41,7 +41,7 @@ enum PatternBook {
     }
 
     /// A piece at full size. `detail` adds lettering for the printed sheet.
-    static func draw(_ p: CutPiece, _ v: BookVoice?, bag: String = "", at o: V2, turned: Bool = false) -> [InkItem] {
+    static func draw(_ p: CutPiece, _ v: BookVoice?, bag: String = "", at o: V2, turned: Bool = false, tile: (w: Double, h: Double)? = nil) -> [InkItem] {
         let box = p.cutBox
         func T(_ q: V2) -> V2 { turned ? V2(o.x + (box.maxY - q.y), o.y + (q.x - box.minX)) : V2(o.x + q.x - box.minX, o.y + q.y - box.minY) }
         func D(_ q: V2) -> V2 { turned ? V2(-q.y, q.x) : q }
@@ -77,10 +77,22 @@ enum PatternBook {
         lines += cutLines(p, v).map { ($0, narrow ? 3 : 4, false) }
         lines.append((sizeText(p, v), narrow ? 3 : 4, false))
         if !bag.isEmpty && !narrow { lines.append((bag, 2.8, false)) }
-        let total = lines.reduce(0) { $0 + $1.1 * 1.35 }
-        var y = mid.y - total / 2
-        let shift = tb.w > 90 && !narrow ? 12.0 : 0
-        for (s, size, bold) in lines { out.append(.label(s, V2(mid.x + shift, y), size, bold: bold, bold ? .black : Ink(0x4A4F60), .center)); y += size * 1.35 }
+        let total: Double = lines.reduce(0) { $0 + $1.1 * 1.35 }
+        let wide: Double = lines.map { l -> Double in
+            let ems: Double = l.0.unicodeScalars.reduce(0) { $0 + ($1.value > 0x2E80 ? 1.05 : (l.2 ? 0.62 : 0.56)) }
+            return ems * l.1
+        }.max() ?? 0
+        let ideal = V2(mid.x + (tb.w > 90 && !narrow ? 12 : 0), mid.y)
+        let c0 = place(wide, total, near: ideal, in: tb, cut: cut.map(T), marks: p.marks.flatMap { m -> [V2] in
+            let a = T(m.a), b = T(m.b)
+            switch m.kind {
+            case .cross: return [V2(-4, 0), V2(4, 0), V2(0, 0), V2(0, -4), V2(0, 4)].map { a + $0 }
+            case .fold, .line: let n = max(2, Int((b - a).length / 2)); return (0...n).map { a + (b - a) * (Double($0) / Double(n)) }
+            case .notch: return []
+            }
+        }, grain: tb.w > 90 && !narrow ? (turned ? Box2(tb.minX, tb.maxY - tb.h * 0.16 - 3, tb.maxX, tb.maxY) : Box2(tb.minX, tb.minY, tb.minX + tb.w * 0.2 + 3, tb.maxY)) : nil, tile: tile)
+        var y = c0.y - total / 2
+        for (s, size, bold) in lines { out.append(.label(s, V2(c0.x, y), size, bold: bold, bold ? .black : Ink(0x4A4F60), .center)); y += size * 1.35 }
         if tb.w > 90 && !narrow {
             let gl = min(tb.h * 0.5, 120), dir = turned ? V2(1, 0) : V2(0, 1), c = V2(turned ? mid.x : tb.minX + tb.w * 0.2, turned ? tb.maxY - tb.h * 0.16 : mid.y), half = turned ? min(tb.w * 0.3, 60) : gl / 2
             let a = c - dir * half, b = c + dir * half, s = V2(-dir.y, dir.x)
@@ -88,6 +100,34 @@ enum PatternBook {
                     .path([b, b - dir * 5 + s * 1.8, b - dir * 5 - s * 1.8], closed: true, fill: .black, stroke: nil, width: 0, dash: [])]
         }
         return out
+    }
+
+    /// The best middle for a block of lettering: inside the piece, on one page, clear of marks and grain line.
+    static func place(_ w: Double, _ h: Double, near ideal: V2, in tb: Box2, cut: [V2], marks: [V2], grain: Box2?, tile: (w: Double, h: Double)?) -> V2 {
+        func cost(_ c: V2) -> Double {
+            let b = Box2(c.x - w / 2, c.y - h / 2, c.x + w / 2, c.y + h / 2)
+            var sum: Double = (c - ideal).length
+            let corners = [V2(b.minX, b.minY), V2(b.maxX, b.minY), V2(b.maxX, b.maxY), V2(b.minX, b.maxY)]
+            if !corners.allSatisfy({ Geo.contains(cut, $0) }) { sum += 100_000 }
+            if let t = tile {
+                // page edges carry the joining diamonds, so keep clear of those as well
+                let pad = 6.0
+                if !Nesting.inOneTile(b.minX - pad, b.maxX + pad, t.w) || !Nesting.inOneTile(b.minY - pad, b.maxY + pad, t.h) { sum += 10_000 }
+            }
+            if marks.contains(where: { $0.x > b.minX - 2 && $0.x < b.maxX + 2 && $0.y > b.minY - 2 && $0.y < b.maxY + 2 }) { sum += 1_000 }
+            if let g = grain, g.intersects(b) { sum += 1_000 }
+            return sum
+        }
+        var best = ideal, least = cost(ideal)
+        if least == 0 { return best }
+        let nx = max(1, Int(min(60, tb.w / 4))), ny = max(1, Int(min(60, tb.h / 4)))
+        for i in 0...nx { for j in 0...ny {
+            let c = V2(tb.minX + tb.w * Double(i) / Double(nx), tb.minY + tb.h * Double(j) / Double(ny))
+            if (c - ideal).length >= least { continue }
+            let k = cost(c)
+            if k < least { least = k; best = c }
+        } }
+        return best
     }
 
     // MARK: Step pictures
@@ -249,9 +289,9 @@ enum PatternBook {
     /// The whole sheet at full size.
     static func sheetItems(_ plan: PrintPlan, _ v: BookVoice?, _ bag: String) -> [InkItem] {
         plan.slots.flatMap { p, s -> [InkItem] in
-            if let p { return draw(p, v, bag: bag, at: V2(s.x + 1, s.y + 1), turned: s.turned) }
+            if let p { return draw(p, v, bag: bag, at: V2(s.x + 1, s.y + 1), turned: s.turned, tile: plan.paper == .roll ? nil : (plan.tileW, plan.tileH)) }
             guard let v else { return [] }
-            let q = v.units == .cm ? 50.0 : 50.8, b = Box2(s.x + 4, s.y + 4, s.x + 4 + q, s.y + 4 + q)
+            let q = v.units == .cm ? 50.0 : 50.8, b = Box2(s.x + 8, s.y + 8, s.x + 8 + q, s.y + 8 + q)
             return [.box(b, stroke: .black, width: 0.4), .label(v.say("book.square", [v.units == .cm ? "5 × 5 cm" : "2 × 2″"]), V2(b.minX + q / 2, b.minY + 12), 3.4, .black, .center, width: q - 6)]
         }
     }

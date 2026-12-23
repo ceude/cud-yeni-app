@@ -5,7 +5,8 @@ import Foundation
 enum Nesting {
     struct Slot { var index: Int; var x: Double, y: Double, w: Double, h: Double; var turned: Bool }
 
-    static func pack(_ sizes: [(w: Double, h: Double, canTurn: Bool)], width: Double, gap: Double) -> (slots: [Slot], height: Double)? {
+    /// Items that must stay `whole` never cross the edge of a `tile`.
+    static func pack(_ sizes: [(w: Double, h: Double, canTurn: Bool)], width: Double, gap: Double, tile: (w: Double, h: Double)? = nil, whole: (Int) -> Bool = { _ in false }) -> (slots: [Slot], height: Double)? {
         var items: [Slot] = []
         for (i, s) in sizes.enumerated() {
             if s.w <= width, !(s.canTurn && s.h > s.w && s.h <= width) { items.append(Slot(index: i, x: 0, y: 0, w: s.w, h: s.h, turned: false)) }
@@ -19,9 +20,15 @@ enum Nesting {
             var best: (Double, Double)?
             var ys: [Double] = [0], xs: [Double] = [0]
             for p in placed { ys.append(p.y + p.h + gap); ys.append(p.y); xs.append(p.x + p.w + gap); xs.append(p.x) }
+            let intact = tile.map { whole(it.index) && it.w <= $0.w && it.h <= $0.h } ?? false
+            if intact, let t = tile {
+                for v in ys { ys.append((v / t.h).rounded(.up) * t.h) }
+                for v in xs { xs.append((v / t.w).rounded(.up) * t.w) }
+            }
             for y in Set(ys).sorted() {
                 if let b = best, y >= b.1 { break }
                 for x in Set(xs).sorted() where x + it.w <= width + 1e-6 {
+                    if intact, let t = tile, !Nesting.inOneTile(x, x + it.w, t.w) || !Nesting.inOneTile(y, y + it.h, t.h) { continue }
                     let b = Box2(x, y, x + it.w, y + it.h)
                     if !placed.contains(where: { b.intersects(Box2($0.x - gap + 1e-6, $0.y - gap + 1e-6, $0.x + $0.w + gap - 1e-6, $0.y + $0.h + gap - 1e-6)) }) { best = (x, y); break }
                 }
@@ -32,6 +39,8 @@ enum Nesting {
         }
         return (placed, placed.map { $0.y + $0.h }.max() ?? 0)
     }
+
+    static func inOneTile(_ a: Double, _ b: Double, _ size: Double) -> Bool { ((a + 1e-6) / size).rounded(.down) == ((b - 1e-6) / size).rounded(.down) }
 }
 
 /// How the pieces of one cloth lie on the fabric.
@@ -87,7 +96,7 @@ extension BagPattern {
     func printPlan(_ paper: Paper, strips: Bool) -> PrintPlan {
         let list = pieces.filter { strips || !$0.ruler }
         let m = paper.margin, tw = paper.size.w - 2 * m, th = paper.size.h - 2 * m
-        let square = 60.0
+        let square = 67.0
         var sizes: [(w: Double, h: Double, canTurn: Bool)] = list.map { ($0.cutBox.w + 2, $0.cutBox.h + 2, true) }
         sizes.append((square, square, false))
         if paper == .roll {
@@ -97,8 +106,9 @@ extension BagPattern {
             return PrintPlan(paper: paper, cols: 1, rows: 1, tileW: max(tw, widest), tileH: r.height, slots: slots, pages: [(0, 0)], height: r.height)
         }
         var best: PrintPlan?
-        for cols in 1...12 {
-            guard let r = Nesting.pack(sizes, width: Double(cols) * tw, gap: 5) else { continue }
+        // The test square is only useful on one page. Small pieces stay whole too when that costs no extra paper.
+        for tidy in [true, false] { for cols in 1...12 {
+            guard let r = Nesting.pack(sizes, width: Double(cols) * tw, gap: 5, tile: (tw, th), whole: { tidy || $0 == list.count }) else { continue }
             let rows = Int((r.height / th).rounded(.up))
             var pages: [(col: Int, row: Int)] = []
             for row in 0..<rows { for col in 0..<cols {
@@ -108,7 +118,7 @@ extension BagPattern {
             if best == nil || pages.count < best!.pages.count {
                 best = PrintPlan(paper: paper, cols: cols, rows: rows, tileW: tw, tileH: th, slots: r.slots.map { s in (piece: s.index < list.count ? list[s.index] : nil, slot: s) }, pages: pages, height: r.height)
             }
-        }
+        } }
         return best!
     }
 }

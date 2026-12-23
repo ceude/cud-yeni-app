@@ -106,6 +106,10 @@ final class PatternTests: XCTestCase {
                 let plan = bag.printPlan(paper, strips: true)
                 XCTAssertEqual(plan.slots.filter { $0.piece != nil }.count, bag.pieces.count)
                 let b = plan.slots.map { Box2($0.slot.x, $0.slot.y, $0.slot.x + $0.slot.w, $0.slot.y + $0.slot.h) }
+                // a test square cut in two by a page edge can't be measured
+                for (k, s) in plan.slots.enumerated() where s.piece == nil {
+                    XCTAssertTrue(Nesting.inOneTile(b[k].minX, b[k].maxX, plan.tileW) && Nesting.inOneTile(b[k].minY, b[k].maxY, plan.tileH), "\(paper)")
+                }
                 for i in b.indices {
                     for j in b.indices where j > i { XCTAssertFalse(b[i].intersects(b[j])) }
                     // every corner of every piece lands on a printed page
