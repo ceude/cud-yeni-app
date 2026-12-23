@@ -38,3 +38,37 @@ if args.count > 3, args[1] == "book", let id = PatternID(rawValue: args[3]) {
     for (i, p) in pages.enumerated() { try! SVG.page(p, wrap: wrap).write(toFile: dir + String(format: "/%@-%02d.svg", id.rawValue, i), atomically: true, encoding: .utf8) }
     print(id.rawValue, pages.count, "pages")
 }
+
+// `bagtool film <dir> <pattern> [frames]` writes every step's film as JSON for tools/filmsheet.js.
+if args.count > 3, args[1] == "film" {
+    func n(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+    func a(_ v: V3) -> [Double] { [n(v.x), n(v.y), n(v.z)] }
+    for id in args[3] == "all" ? PatternID.allCases : [PatternID(rawValue: args[3])!] {
+        var spec = Catalog.info(id).base
+        if Catalog.info(id).canPocket { spec.pocket = true }
+        if args.count > 5, args[5] == "unlined" { spec.lined = false; spec.pocket = false }
+        let bag = Drafter.build(spec), count = args.count > 4 ? Int(args[4])! : 8
+        for (k, step) in bag.steps.enumerated() {
+            guard let f = FilmMaker.film(step, bag) else { print("no film", id.rawValue, step.key); continue }
+            var frames: [[String: Any]] = []
+            let t0 = Date()
+            for i in 0..<count {
+                let t = f.length * (Double(i) + 0.5) / Double(count), c = f.frame(t)
+                frames.append(["t": n(t), "target": a(c.target), "yaw": c.yaw, "pitch": c.pitch, "half": [c.half.x, c.half.y], "deep": c.deep,
+                    "sheets": f.sheets.map { s -> [String: Any] in ["a": n(s.alpha(t)), "p": s.alpha(t) > 0.01 ? s.flat.flatMap { a(s.pose($0, t)) } : []] },
+                    "threads": f.threads.map { h -> [String: Any] in
+                        let s = f.sheets[h.host], show = Int(Double(h.dashes.count) * h.act.steady(t) + 0.001), al = h.alpha(t) * s.alpha(t)
+                        var p: [Double] = []
+                        if al > 0.02 { for d in h.dashes.prefix(show) { for q in [d.0, d.1] { p += a(s.pose(q, t) + s.up(q, t) * (h.side * h.lift)) } } }
+                        return ["a": al, "ink": h.ink.rawValue, "w": h.width, "p": p]
+                    },
+                    "ropes": f.ropes.map { ["a": $0.alpha(t), "r": $0.radius, "p": $0.path(t).flatMap(a)] as [String: Any] },
+                    "props": f.props.map { q -> [String: Any] in let m = q.place(t); return ["k": "\(q.kind)", "a": q.alpha(t), "at": a(m.at), "up": a(m.up), "along": a(m.along)] }])
+            }
+            let ms = -t0.timeIntervalSinceNow * 1000 / Double(count)
+            func skin(_ s: Film.Skin) -> String { switch s { case .cloth(let c, let w): return "\(c)\(w ? "W" : "")"; default: return "\(s)" } }
+            write(String(format: "%@-%02d-%@.json", id.rawValue, k, step.key), ["frames": frames, "sheets": f.sheets.map { ["face": skin($0.face), "back": skin($0.back), "i": $0.index.map { Int($0) }] as [String: Any] }])
+            print(id.rawValue, k, step.key, String(format: "%.1fs  %d sheets  %d points  %.1f ms", f.length, f.sheets.count, f.sheets.reduce(0) { $0 + $1.flat.count }, ms))
+        }
+    }
+}
