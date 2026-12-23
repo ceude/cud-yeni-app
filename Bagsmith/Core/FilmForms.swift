@@ -2,7 +2,7 @@ import Foundation
 
 /// A bag on its way from flat to finished: where every point of every piece is, upright, base at the bottom,
 /// front towards +z, right side out. `open` runs from lying flat (0) to its full shape (1).
-struct Body {
+struct BagBody {
     enum Kind { case box, wedge, brick, pillow, sleeve, drum, satchel, roll }
     let bag: BagPattern, kind: Kind
     /// Pieces that make up one layer, with their copies (0 front, 1 back).
@@ -162,7 +162,7 @@ struct Body {
         case .satchel:
             let w = s.w, h = s.h, r = min(w, h) * 0.22
             if id == .gusset {
-                let o = Body.edge(q.x, w: w, h: h, r: r), v = min(s.d - 0.7, max(0.7, q.y)), out = max(0, -q.y, q.y - s.d)
+                let o = BagBody.edge(q.x, w: w, h: h, r: r), v = min(s.d - 0.7, max(0.7, q.y)), out = max(0, -q.y, q.y - s.d)
                 return V3(o.p.x + o.n.x * out - w / 2, h - o.p.y - o.n.y * out, c - v)
             }
             return V3(q.x - w / 2, h - q.y, c + 0.7)

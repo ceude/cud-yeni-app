@@ -144,7 +144,7 @@ struct Act {
 }
 
 /// Flat shapes cut into triangles that can bend.
-enum Weave {
+enum Lattice {
     static func mesh(_ outline: [V2], xs: [Double] = [], ys: [Double] = [], cell: Double, splits: [(V2, V2)] = []) -> (flat: [V2], index: [Int32]) {
         let b = Box2(outline), signed = zip(outline, outline.dropFirst() + outline.prefix(1)).reduce(0.0) { $0 + $1.0.x * $1.1.y - $1.0.y * $1.1.x }
         // always wound the same way round, so the right side stays the right side

@@ -28,7 +28,7 @@ final class Reel {
     @discardableResult
     func sheet(_ outline: [V2], _ face: Film.Skin, _ back: Film.Skin, xs: [Double] = [], ys: [Double] = [], cell k: Double? = nil, splits: [(V2, V2)] = [],
                alpha: @escaping Fade = Reel.shown, _ pose: @escaping Pose) -> Int {
-        film.sheets.append(Film.Sheet(Weave.mesh(outline, xs: xs, ys: ys, cell: k ?? cell, splits: splits), face: face, back: back, alpha: alpha, pose: pose))
+        film.sheets.append(Film.Sheet(Lattice.mesh(outline, xs: xs, ys: ys, cell: k ?? cell, splits: splits), face: face, back: back, alpha: alpha, pose: pose))
         return film.sheets.count - 1
     }
 
@@ -124,8 +124,8 @@ final class Reel {
             let d: [(V2, V2)]
             let (on, off) = stitch
             switch ink {
-            case .line, .chalk: d = Weave.dashes(Weave.thin(r.path, on), on: on * 1.6, off: ink == .line ? 0 : on * 0.8)
-            default: d = zigzag ? Weave.zigzag(Weave.thin(r.path, 8), step: max(2.2, scale / 120), wide: min(sa * 0.55, 6)) : Weave.dashes(Weave.thin(r.path, on), on: on, off: off)
+            case .line, .chalk: d = Lattice.dashes(Lattice.thin(r.path, on), on: on * 1.6, off: ink == .line ? 0 : on * 0.8)
+            default: d = zigzag ? Lattice.zigzag(Lattice.thin(r.path, 8), step: max(2.2, scale / 120), wide: min(sa * 0.55, 6)) : Lattice.dashes(Lattice.thin(r.path, on), on: on, off: off)
             }
             let part = Act(from: a.from + (a.to - a.from) * (done / total), to: a.from + (a.to - a.from) * ((done + l) / total))
             let w = max(0.8, scale / 260) * (ink == .chalk ? 0.8 : (ink == .line ? 0.6 : 1))

@@ -51,19 +51,19 @@ extension FilmMaker {
     }
 
     /// All pieces of one layer of a bag, placed by `world`. Returns the sheets in the order of `body.parts`.
-    static func layer(_ r: Reel, _ body: Body, _ cloth: Cloth, _ o: Outline, inside: Bool, open: @escaping (Double) -> Double = { _ in 1 }, slit: @escaping (Double) -> Double = { _ in 0 },
+    static func layer(_ r: Reel, _ body: BagBody, _ cloth: Cloth, _ o: Outline, inside: Bool, open: @escaping (Double) -> Double = { _ in 1 }, slit: @escaping (Double) -> Double = { _ in 0 },
                       cell: Double? = nil, alpha: @escaping Reel.Fade = Reel.shown, _ world: @escaping (V3, Double) -> V3) -> [Int] {
         body.parts.map { part in
             let p = r.piece(part.id), k = body.breaks(part.id)
             return r.cloth(outline(p, o), cloth, xs: k.xs, ys: k.ys, cell: cell, splits: k.splits, alpha: alpha) { q, t in
                 let v = body.at(part.id, part.copy, q, open(t), slit: slit(t))
-                return world(inside ? Body.inside(v) : v, t)
+                return world(inside ? BagBody.inside(v) : v, t)
             }
         }
     }
 
     /// The top edge once around, as runs on the sheets of one layer.
-    static func rim(_ body: Body, _ hosts: [Int], _ y: Double) -> [(host: Int, path: [V2])] {
+    static func rim(_ body: BagBody, _ hosts: [Int], _ y: Double) -> [(host: Int, path: [V2])] {
         let bag = body.bag
         func wide(_ id: PieceID) -> Double { Box2(bag.piece(id)!.stitch).maxX }
         switch body.kind {
@@ -85,7 +85,7 @@ extension FilmMaker {
     // MARK: Corners
 
     private static func boxBoth(_ bag: BagPattern) -> Film {
-        let p = bag.piece(.panel)!, body = Body(bag, gap: 80), box = Box2(p.stitch), e = body.c, lean = box.maxY - e, w = box.w, r = Reel(bag, size: max(w, lean * 2))
+        let p = bag.piece(.panel)!, body = BagBody(bag, gap: 80), box = Box2(p.stitch), e = body.c, lean = box.maxY - e, w = box.w, r = Reel(bag, size: max(w, lean * 2))
         r.look(-16, 48)
         r.wait(0.5)
         let open = r.act(2.6)
@@ -93,7 +93,7 @@ extension FilmMaker {
         func lift(_ t: Double) -> Double { e * sin(open(t) * .pi / 2) + 2 }
         let out = layer(r, body, .outer, .cut, inside: true, open: open.callAsFunction) { v, t in V3(v.x, v.z + lift(t), 6 + rim(t) - v.y) }
         let lin = layer(r, body, .lining, .cut, inside: true, open: open.callAsFunction, slit: { 7 * open($0) }) { v, t in V3(-v.x, v.z + lift(t), -6 - rim(t) + v.y) }
-        r.sheet(Weave.rect(V2(-w / 2, -8), V2(w / 2, 8)), .zip, .zip, cell: 14) { q, t in V3(-q.x, lift(t), q.y) }
+        r.sheet(Lattice.rect(V2(-w / 2, -8), V2(w / 2, 8)), .zip, .zip, cell: 14) { q, t in V3(-q.x, lift(t), q.y) }
         let sides = Reel.seams(p, [.side]), foot = Reel.seams(p, [.bottom]), opening = Reel.opening(foot, at: V2(w / 2, box.maxY), 80)
         r.before((sides + foot).map { (out[0], $0) } + (sides + opening.sewn).map { (lin[0], $0) }, side: -1)
         let y = lean + 1.2, near = max(e * 2.0, 55)
@@ -115,12 +115,12 @@ extension FilmMaker {
     }
 
     private static func boxAll(_ bag: BagPattern) -> Film {
-        let p = bag.piece(.panel)!, s = bag.spec, body = Body(bag), k = body.breaks(.panel), box = Box2(p.stitch), e = s.h / 2, half = k.ys[1], r = Reel(bag, size: max(box.w, s.h + s.d))
+        let p = bag.piece(.panel)!, s = bag.spec, body = BagBody(bag), k = body.breaks(.panel), box = Box2(p.stitch), e = s.h / 2, half = k.ys[1], r = Reel(bag, size: max(box.w, s.h + s.d))
         r.look(-24, 38)
         r.wait(0.5)
         let open = r.act(2.8)
         let hosts = layer(r, body, .outer, .cut, inside: true, open: open.callAsFunction) { v, _ in V3(v.x, v.y + 2, v.z) }
-        r.sheet(Weave.rect(V2(-box.w / 2, -7), V2(box.w / 2, 7)), .zip, .zip, xs: [-s.w / 2, s.w / 2], cell: 10) { q, t in
+        r.sheet(Lattice.rect(V2(-box.w / 2, -7), V2(box.w / 2, 7)), .zip, .zip, xs: [-s.w / 2, s.w / 2], cell: 10) { q, t in
             return ridge(body, q, open(t), 1.4) + V3(0, 2, 0)
         }
         let ends = Reel.seams(p, [.end])
@@ -145,7 +145,7 @@ extension FilmMaker {
     }
 
     /// The zip of the boxy pouch: lies on the outside of the wrong-side-out body, over the top and down both ends.
-    private static func ridge(_ body: Body, _ q: V2, _ open: Double, _ off: Double) -> V3 {
+    private static func ridge(_ body: BagBody, _ q: V2, _ open: Double, _ off: Double) -> V3 {
         let half = Box2(body.bag.piece(.panel)!.stitch).w / 2, a = body.at(.panel, 0, V2(q.x + half - 1, 0), open), b = body.at(.panel, 0, V2(q.x + half + 1, 0), open)
         let n = V3.cross(V3(0, 0, 1), b - a).unit, m = (a + b) * 0.5
         return V3(-m.x - n.x * off, m.y + n.y * off, q.y)
@@ -154,7 +154,7 @@ extension FilmMaker {
     // MARK: Joining the outside and the lining
 
     private static func joinTop(_ bag: BagPattern) -> Film {
-        let body = Body(bag), h = body.tall, r = Reel(bag, size: max(body.wide + bag.spec.d, h))
+        let body = BagBody(bag), h = body.tall, r = Reel(bag, size: max(body.wide + bag.spec.d, h))
         r.look(-22, 24)
         r.wait(0.4)
         let fall = r.act(2.8)
@@ -170,7 +170,7 @@ extension FilmMaker {
     }
 
     /// Straps, or the flap, that already hang from the top edge. `lift` puts them in their final place.
-    private static func hangers(_ r: Reel, _ body: Body, _ out: [Int], lift: Act, close: Act? = nil, alpha: @escaping Reel.Fade = Reel.shown) {
+    private static func hangers(_ r: Reel, _ body: BagBody, _ out: [Int], lift: Act, close: Act? = nil, alpha: @escaping Reel.Fade = Reel.shown) {
         let bag = body.bag, s = bag.spec, sa = r.sa
         switch body.kind {
         case .box, .pillow:
@@ -178,7 +178,7 @@ extension FilmMaker {
             let sw = Drafter.strapWidth(s.w), h = half(bag), mid = s.w / 2 + s.d / 2, path = loop(V2(mid - h, -sa), V2(mid + h, -sa), s.extra + 2 * sa), total = Reel.long(path)
             for copy in 0...1 {
                 let host = r.film.sheets[out[copy]], way: Double = copy == 0 ? 1 : -1
-                r.sheet(Weave.rect(V2(0, 0), V2(total, sw)), .strap, .strap, cell: sw / 2, alpha: alpha) { q, t in
+                r.sheet(Lattice.rect(V2(0, 0), V2(total, sw)), .strap, .strap, cell: sw / 2, alpha: alpha) { q, t in
                     let g = along(path, q.x), m = g.p + g.n * (q.y - sw / 2), hang = host.pose(m, t) + host.up(m, t) * 2.4, e = lift(t)
                     if e <= 0 { return hang }
                     // swings outwards and up around the top edge
@@ -215,16 +215,16 @@ extension FilmMaker {
     }
 
     /// The flap of the sleeve on its own, measured from the edge it hangs from.
-    private static func flapShape(_ body: Body) -> [V2] {
+    private static func flapShape(_ body: BagBody) -> [V2] {
         let f = body.bag.spec.extra
-        return Weave.clip(body.bag.piece(.back)!.stitch, V2(0, f), V2(0, -1)).map { V2(body.wide - $0.x, f - $0.y) }
+        return Lattice.clip(body.bag.piece(.back)!.stitch, V2(0, f), V2(0, -1)).map { V2(body.wide - $0.x, f - $0.y) }
     }
 
     /// The bucket's strap: hanging down in front, both ends at the sides; `lift` raises it into an arch.
-    private static func sling(_ r: Reel, _ body: Body, lift: Act, alpha: @escaping Reel.Fade, _ hang: @escaping (V2, Double) -> V3) {
+    private static func sling(_ r: Reel, _ body: BagBody, lift: Act, alpha: @escaping Reel.Fade, _ hang: @escaping (V2, Double) -> V3) {
         let s = body.bag.spec, rad = s.w / 2, l2 = Double.pi * rad, sa = r.sa, sw = Drafter.strapWidth(max(s.w, 260))
         let path = loop(V2(0, -sa), V2(l2, -sa), min(s.extra, l2 * 0.75 + s.h * 1.15) + 2 * sa), total = Reel.long(path), h = body.tall
-        r.sheet(Weave.rect(V2(0, 0), V2(total, sw)), .strap, .strap, cell: sw / 2, alpha: alpha) { q, t in
+        r.sheet(Lattice.rect(V2(0, 0), V2(total, sw)), .strap, .strap, cell: sw / 2, alpha: alpha) { q, t in
             let g = along(path, q.x), m = g.p + g.n * (q.y - sw / 2), a = hang(m, t), e = lift(t)
             if e <= 0 { return a }
             let u = q.x / total, c = cos(Double.pi * u), x = -(c < 0 ? -pow(-c, 0.75) : pow(c, 0.75)) * rad, top = (total - rad * 1.6) * 0.42
@@ -239,7 +239,7 @@ extension FilmMaker {
 
     /// `nested`: the outside already sits right side out inside the lining. Otherwise both lie in a row, joined at the zip.
     private static func turning(_ bag: BagPattern, gap: Double, nested: Bool) -> Film {
-        let body = Body(bag, gap: gap), s = bag.spec, r = Reel(bag, size: max(body.wide + s.d, body.tall * 1.2)), sleeve = body.kind == .sleeve
+        let body = BagBody(bag, gap: gap), s = bag.spec, r = Reel(bag, size: max(body.wide + s.d, body.tall * 1.2)), sleeve = body.kind == .sleeve
         let mouth = V2(Box2(r.piece(body.parts[0].id).stitch).w / 2, 0), h = body.at(body.parts[0].id, 0, mouth, 1).y
         r.look(-20, 22)
         r.wait(0.6)
@@ -261,16 +261,16 @@ extension FilmMaker {
             return rolled(V3(v.x, y, v.z), Double.pi * over(t), about: h)
         }
         /// Without the flap: that part of the sleeve is shown on its own.
-        func shape(_ p: CutPiece) -> [V2] { p.id == .back ? Weave.clip(p.stitch, V2(0, s.extra), V2(0, 1)) : p.stitch }
+        func shape(_ p: CutPiece) -> [V2] { p.id == .back ? Lattice.clip(p.stitch, V2(0, s.extra), V2(0, 1)) : p.stitch }
         let out = body.parts.map { part -> Int in
             let k = body.breaks(part.id)
-            return r.cloth(shape(r.piece(part.id)), .outer, xs: k.xs, ys: k.ys, splits: k.splits) { q, t in place(Body.inside(body.at(part.id, part.copy, q, 1)), t) }
+            return r.cloth(shape(r.piece(part.id)), .outer, xs: k.xs, ys: k.ys, splits: k.splits) { q, t in place(BagBody.inside(body.at(part.id, part.copy, q, 1)), t) }
         }
         let shift = body.kind == .drum ? bagShift(body) : nil
         let lin = body.parts.map { part -> Int in
             let p = r.piece(part.id), k = body.breaks(part.id)
             return r.cloth(shape(p), .lining, xs: k.xs, ys: k.ys, cell: body.kind == .drum ? 8 : nil, splits: k.splits) { q, t in
-                var v = Body.inside(shift.map { $0(part.id, part.copy, q, push(t)) } ?? body.at(part.id, part.copy, q, 1, slit: 8 * (1 - close(t))))
+                var v = BagBody.inside(shift.map { $0(part.id, part.copy, q, push(t)) } ?? body.at(part.id, part.copy, q, 1, slit: 8 * (1 - close(t))))
                 v = V3(v.x, 2 * h - v.y, -v.z)
                 if push(t) <= 0 { return place(v, t) }
                 // now it stands above the outside, right way up, and is pushed down into it
@@ -280,7 +280,7 @@ extension FilmMaker {
         }
         if !nested {
             let z = Box2(r.piece(.panel).stitch).w
-            r.sheet(Weave.rect(V2(-z / 2, -5), V2(z / 2, 5)), .zip, .zip, xs: [-s.w / 2, s.w / 2], cell: 10) { q, t in
+            r.sheet(Lattice.rect(V2(-z / 2, -5), V2(z / 2, 5)), .zip, .zip, xs: [-s.w / 2, s.w / 2], cell: 10) { q, t in
                 if body.kind == .brick { return place(ridge(body, q, 1, 0.8), t) }
                 return place(V3(-q.x, h, q.y * min(1, (z / 2 - abs(q.x)) / 30)), t)
             }
@@ -290,9 +290,9 @@ extension FilmMaker {
         if sleeve {
             // at first the flap hangs from the edge, still wrong side out; it follows the edge through the bag
             let away: (Double) -> Bool = { t in fold(t) > h + min(s.extra + 10, h * 0.45) }, f = s.extra
-            let tip = Weave.clip(r.piece(.back).stitch, V2(0, f), V2(0, -1)).map { V2($0.x, f - $0.y) }
+            let tip = Lattice.clip(r.piece(.back).stitch, V2(0, f), V2(0, -1)).map { V2($0.x, f - $0.y) }
             r.sheet(tip, .cloth(.outer, wrong: true), .cloth(.lining, wrong: true), cell: 9, alpha: { away($0) ? 0 : 1 }) { q, t in
-                let e = place(Body.inside(body.at(.back, 1, V2(q.x, f), 1)), t)
+                let e = place(BagBody.inside(body.at(.back, 1, V2(q.x, f), 1)), t)
                 return V3(e.x, e.y - q.y, e.z - 1.5 * min(1, q.y / 10))
             }
             hem = r.act(2.6, after: 0.2); shut = r.act(1.9, after: 0.3)
@@ -325,7 +325,7 @@ extension FilmMaker {
         return r.finish(hold: 1.6, poster: pull.from + (nested ? 2.3 : 3.2))
     }
     /// The bucket's opening is in the side seam. While it is turned, the cloth slides so that the opening lies on top.
-    private static func bagShift(_ body: Body) -> (PieceID, Int, V2, Double) -> V3 {
+    private static func bagShift(_ body: BagBody) -> (PieceID, Int, V2, Double) -> V3 {
         let s = body.bag.spec, rad = s.w / 2, h = body.tall, all = rad + h, two = body.parts.count == 3, len = Box2(body.bag.piece(.side)!.stitch).maxX, gx = -(rad + h * 0.5) / all
         return { id, copy, q, back in
             // every point as distance from the middle of the base and direction
@@ -346,7 +346,7 @@ extension FilmMaker {
     // MARK: Cuff
 
     private static func cuff(_ bag: BagPattern) -> Film {
-        let body = Body(bag), h = body.tall, c = bag.spec.extra, r = Reel(bag, size: max(body.wide + bag.spec.d, h))
+        let body = BagBody(bag), h = body.tall, c = bag.spec.extra, r = Reel(bag, size: max(body.wide + bag.spec.d, h))
         r.look(-26, 26)
         r.wait(0.6)
         let turn = r.act(3.4)
@@ -369,7 +369,7 @@ extension FilmMaker {
     // MARK: Cords
 
     private static func cords(_ bag: BagPattern) -> Film {
-        let body = Body(bag), s = bag.spec, h = body.tall, gym = s.pattern == .gym, r = Reel(bag, size: max(body.wide + s.d, h)), low = 25.0, w = Box2(r.piece(.panel).stitch).w
+        let body = BagBody(bag), s = bag.spec, h = body.tall, gym = s.pattern == .gym, r = Reel(bag, size: max(body.wide + s.d, h)), low = 25.0, w = Box2(r.piece(.panel).stitch).w
         r.look(-20, 24, room: 1.05)
         r.wait(0.5)
         let first = r.act(3.0), second = r.act(3.0, after: 0.25), knot = r.act(0.8, after: 0.1), pull = r.act(2.2, after: 0.3)
@@ -378,13 +378,13 @@ extension FilmMaker {
             let e = pull(t)
             return e <= 0 ? v : V3.lerp(v, ClothSim.gather(v, Pinch(y: h - low, amount: 0.62), size), e)
         }
-        let p = r.piece(.panel), k = body.breaks(.panel), whole = Weave.clip(p.stitch, V2(0, low), V2(0, 1))
+        let p = r.piece(.panel), k = body.breaks(.panel), whole = Lattice.clip(p.stitch, V2(0, low), V2(0, 1))
         let glass: Reel.Fade = { 0.42 + 0.58 * Ease.smooth(($0 - second.to) / 0.8) }
         var hosts: [Int] = []
         for copy in 0...1 {
             let pose: Reel.Pose = { q, t in place(body.at(.panel, copy, q, 1), t) }
             hosts.append(r.cloth(whole, .outer, xs: k.xs, ys: k.ys, pose))
-            r.cloth(Weave.rect(V2(0, 0), V2(w, low)), .outer, xs: k.xs, cell: 8, alpha: glass, pose)
+            r.cloth(Lattice.rect(V2(0, 0), V2(w, low)), .outer, xs: k.xs, cell: 8, alpha: glass, pose)
         }
         r.before(hosts.map { ($0, [V2(1, low), V2(w - 1, low)]) }, side: 1)
         for (i, a) in [first, second].enumerated() {
@@ -430,7 +430,7 @@ extension FilmMaker {
         }
         if gym {
             for way in [-1.0, 1.0] {
-                r.sheet(Weave.rect(V2(0, 0), V2(44, 20)), .cloth(.outer, wrong: false), .cloth(.outer, wrong: false), cell: 5) { q, _ in
+                r.sheet(Lattice.rect(V2(0, 0), V2(44, 20)), .cloth(.outer, wrong: false), .cloth(.outer, wrong: false), cell: 5) { q, _ in
                     let a = q.x / 44 * Double.pi * 2
                     return V3(way * (s.w / 2 + 6.5 - cos(a) * 9), 26 + q.y, sin(a) * 4)
                 }
@@ -465,7 +465,7 @@ extension FilmMaker {
         let strip = r.cloth([V2(-sa, -sa), V2(run + sa, -sa), V2(run + sa, d + sa), V2(-sa, d + sa)], cloth, xs: [0, run], ys: [0, d], cell: 9, alpha: Reel.fadeIn(Act(from: come.from, to: come.from + 0.6))) { q, t in
             // wrapped from the middle of the bottom towards both ends
             let mid = run / 2, reach = (w / 2 - rad) * 0.6 + (mid - (w / 2 - rad) * 0.6) * wrap(t), off = q.x - mid, k: Double = off < 0 ? -1 : 1
-            let e = Body.edge(mid + k * min(abs(off), reach), w: w, h: h, r: rad), tangent = V2(e.n.y, -e.n.x) * k, far = max(0, abs(off) - reach)
+            let e = BagBody.edge(mid + k * min(abs(off), reach), w: w, h: h, r: rad), tangent = V2(e.n.y, -e.n.x) * k, far = max(0, abs(off) - reach)
             let out = max(0, -q.y, q.y - d) + 0.6, up = min(d, max(0, q.y))
             // the near seam allowance is still flat against the strip where it hasn't been laid on yet
             let flat = Ease.smooth(1 - far / 40), at = e.p + tangent * far + e.n * (out * flat)
@@ -499,7 +499,7 @@ extension FilmMaker {
     // MARK: Turned out through the top, then flap or strap
 
     private static func rimBaste(_ bag: BagPattern) -> Film {
-        let body = Body(bag), h = body.tall, s = bag.spec, r = Reel(bag, size: max(body.wide + s.d, h * 1.1)), drum = body.kind == .drum
+        let body = BagBody(bag), h = body.tall, s = bag.spec, r = Reel(bag, size: max(body.wide + s.d, h * 1.1)), drum = body.kind == .drum
         r.look(-24, 26)
         r.wait(0.4)
         let pull = r.act(3.0), over = r.act(1.7, after: 0.1), come = r.act(1.8, after: 0.3)
@@ -539,7 +539,7 @@ extension FilmMaker {
     }
 
     private static func flapJoin(_ bag: BagPattern) -> Film {
-        let body = Body(bag), s = bag.spec, f = s.extra, h = body.tall, w = body.wide, r = Reel(bag, size: max(w, h + f)), mid = (h - f) / 2
+        let body = BagBody(bag), s = bag.spec, f = s.extra, h = body.tall, w = body.wide, r = Reel(bag, size: max(w, h + f)), mid = (h - f) / 2
         r.look(-14, 50)
         r.wait(0.5)
         let slide = r.act(3.0)
@@ -573,7 +573,7 @@ extension FilmMaker {
                    V2(-121, -4), V2(-112, -7), V2(-60, -7), V2(-26, -6), V2(-10, -4), V2(0, -1.6), V2(3.6, 1.6), V2(4.6, 5.6), V2(3, 8.8), V2(-1, 9.8), V2(-4.6, 6.6), V2(-7.4, 1.4), V2(-12, -0.6), V2(-26, -1.6), V2(-52, -2.4)]
         let path = smooth(key), all = Reel.long(path), far = 250.0, base = 14.0, tail = 62.0
         let bow = Curl(tail) { u, t in -Double.pi * Ease.smooth(u * tail / 17) * Ease.smooth(turn.raw(t) * 1.3 - 0.3 * (1 - u)) }
-        let ribbon = r.sheet(Weave.rect(V2(0, 0), V2(all + 40 + far - 150 + tail, sw)), .strap, .strap, cell: 6) { q, t in
+        let ribbon = r.sheet(Lattice.rect(V2(0, 0), V2(all + 40 + far - 150 + tail, sw)), .strap, .strap, cell: 6) { q, t in
             // `q.x` is measured from the leading end
             let lead = 95 + (all - 95) * run.steady(t), at = lead - q.x
             if at >= 0 { let g = along(path, at); return V3(g.p.x, base + g.p.y, q.y - sw / 2) }
@@ -616,13 +616,13 @@ extension FilmMaker {
 
     /// The side sewn to a tube; with a gap and the base for the lining.
     private static func tube(_ bag: BagPattern, _ cloth: Cloth, gap: Double?) -> Film {
-        let body = Body(bag, gap: gap ?? 120), p = bag.piece(.side)!, b = p.cutBox, len = Box2(p.stitch).maxX, two = body.parts.count == 3, l2 = two ? len : len / 2, h = body.tall, rad = bag.spec.w / 2
+        let body = BagBody(bag, gap: gap ?? 120), p = bag.piece(.side)!, b = p.cutBox, len = Box2(p.stitch).maxX, two = body.parts.count == 3, l2 = two ? len : len / 2, h = body.tall, rad = bag.spec.w / 2
         let r = Reel(bag, size: max(l2, h)), sa = r.sa
         r.look(-12, 52)
         r.wait(0.35)
         let turn = r.act(2.1), seam = r.act(2.6, after: 0.35), open = r.act(2.4, after: 0.4)
         func lie(_ v: V3, _ t: Double) -> V3 { V3(v.x, v.z + (rad + 2) * Ease.smooth(open(t)), h / 2 - v.y) }
-        func made(_ copy: Int, _ q: V2, _ t: Double) -> V3 { lie(Body.inside(body.at(.side, copy, q, open(t))), t) }
+        func made(_ copy: Int, _ q: V2, _ t: Double) -> V3 { lie(BagBody.inside(body.at(.side, copy, q, open(t))), t) }
         var hosts: [Int]
         if two {
             let page = Reel.over(V2(len / 2, h / 2), top: b.minY, long: b.h, turn)
@@ -644,7 +644,7 @@ extension FilmMaker {
         // the base closes the end that faces the viewer
         let come = r.act(1.8, after: 0.1), base = bag.piece(.base)!
         let disc = r.cloth(base.cut, cloth, alpha: Reel.fadeIn(Act(from: come.from, to: come.from + 0.5))) { q, t in
-            let v = lie(Body.inside(body.at(.base, 0, q, 1)), t)
+            let v = lie(BagBody.inside(body.at(.base, 0, q, 1)), t)
             return V3(v.x, v.y + (1 - come(t)) * 40, v.z + 1.5 + (1 - come(t)) * h * 0.9)
         }
         r.look(-20, 24, at: come.to - 0.6)
@@ -658,20 +658,20 @@ extension FilmMaker {
     }
 
     private static func circleSet(_ bag: BagPattern) -> Film {
-        let body = Body(bag), p = bag.piece(.side)!, base = bag.piece(.base)!, h = body.tall, rad = bag.spec.w / 2, r = Reel(bag, size: rad * 2.6), sa = r.sa, len = Box2(p.stitch).maxX
+        let body = BagBody(bag), p = bag.piece(.side)!, base = bag.piece(.base)!, h = body.tall, rad = bag.spec.w / 2, r = Reel(bag, size: rad * 2.6), sa = r.sa, len = Box2(p.stitch).maxX
         r.look(-20, 34)
         r.wait(0.5)
         // upside down and wrong side out: the lower edge is on top
         func stand(_ v: V3) -> V3 { V3(v.x, h - v.y, -v.z) }
         let sides = body.parts.enumerated().filter { $0.element.id == .side }.map { e in
-            r.cloth(outline(p, .cut), .outer, xs: [0, len / 2, len], ys: [0, h], cell: 9) { q, _ in stand(Body.inside(body.at(.side, e.element.copy, q, 1))) }
+            r.cloth(outline(p, .cut), .outer, xs: [0, len / 2, len], ys: [0, h], cell: 9) { q, _ in stand(BagBody.inside(body.at(.side, e.element.copy, q, 1))) }
         }
         r.before(sides.map { ($0, [V2(0, 0), V2(0, h)]) }, side: -1)
         let snip = r.act(1.8), come = r.act(2.0, after: 0.2)
         let n = max(8, Int(len / 16))
         r.sew(sides.flatMap { s in (1..<n).map { (s, [V2(len * Double($0) / Double(n), h + sa), V2(len * Double($0) / Double(n), h + 2)]) } }, side: -1, .line, tool: .none, act: snip)
         let disc = r.cloth(base.cut, .outer, cell: 9, alpha: Reel.fadeIn(Act(from: come.from, to: come.from + 0.5))) { q, t in
-            let v = stand(Body.inside(body.at(.base, 0, q, 1))), e = Ease.smooth(come.raw(t) * 1.25 - 0.25 * (q.x / (2 * rad)))
+            let v = stand(BagBody.inside(body.at(.base, 0, q, 1))), e = Ease.smooth(come.raw(t) * 1.25 - 0.25 * (q.x / (2 * rad)))
             return V3(v.x, v.y + 1.4 + (1 - e) * rad * 1.3, v.z)
         }
         // four marks on each: they have to meet
@@ -692,7 +692,7 @@ extension FilmMaker {
         for (i, pair) in [Array(marks.prefix(2)), Array(marks.dropFirst(2).prefix(2))].enumerated() where pair.count == 2 {
             let away: Double = i == 0 ? -1 : 1
             let path = loop(V2(pair[0].x, 0), V2(pair[1].x, 0), min(s.extra, s.w * 1.1)).map { V2($0.x, pair[0].y - away * ($0.y - 12)) }, total = Reel.long(path)
-            r.sheet(Weave.rect(V2(0, 0), V2(total, sw)), .strap, .strap, cell: sw / 2, alpha: alpha) { q, t in
+            r.sheet(Lattice.rect(V2(0, 0), V2(total, sw)), .strap, .strap, cell: sw / 2, alpha: alpha) { q, t in
                 let g = along(path, q.x), m = g.p + g.n * (q.y - sw / 2)
                 return host.pose(m, t) + host.up(m, t) * 3
             }
@@ -720,7 +720,7 @@ extension FilmMaker {
         if s.lined { r.cloth(outline, .lining, xs: [0, w], cell: 11) { q, t in place(w / 2 - q.x, q.y, -1.2, t) } }
         handles(r, body)
         let half = tape / 2, flip = Curl.page(tape + 10, press, lead: 0), seen = Reel.fadeIn(Act(from: zipIn.from, to: zipIn.from + 0.5))
-        r.sheet(Weave.rect(V2(-w / 2 - r.sa, -half), V2(w / 2 + r.sa, half)), .zip, .zip, cell: 13, alpha: seen) { q, t in
+        r.sheet(Lattice.rect(V2(-w / 2 - r.sa, -half), V2(w / 2 + r.sa, half)), .zip, .zip, cell: 13, alpha: seen) { q, t in
             let e = Ease.smooth(zipIn.raw(t) * 1.5 - 0.5 * (q.x + w / 2) / w), m = -sz + half + q.y
             if press(t) >= 1 { return place(-q.x, -(m - 0), -0.8, t) }
             let g = flip.at(max(m, 0), t), s0 = min(m, 0)
@@ -735,16 +735,16 @@ extension FilmMaker {
         return r.finish(hold: 1.9, poster: curl.from + 1.7)
     }
 
-    private static func barrelInside(_ r: Reel, _ body: Body, apart: @escaping (Double) -> Double, alpha: @escaping Reel.Fade = Reel.shown) -> [Int] {
+    private static func barrelInside(_ r: Reel, _ body: BagBody, apart: @escaping (Double) -> Double, alpha: @escaping Reel.Fade = Reel.shown) -> [Int] {
         let s = r.bag.spec
         let hosts = body.parts.map { part -> Int in
             let p = r.piece(part.id), side: Double = part.copy == 0 ? -1 : 1
             return r.sheet(p.cut, .cloth(.outer, wrong: false), s.lined ? .cloth(.lining, wrong: false) : .cloth(.outer, wrong: true), xs: part.id == .body ? [0, s.w] : [], cell: 9, alpha: alpha) { q, t in
-                let v = Body.inside(body.at(part.id, part.copy, q, 1))
+                let v = BagBody.inside(body.at(part.id, part.copy, q, 1))
                 return part.id == .body ? v + V3(0, 6, 0) : v + V3(side * (1.2 + apart(t)), 6, 0)
             }
         }
-        r.sheet(Weave.rect(V2(-s.w / 2, -6.5), V2(s.w / 2, 6.5)), .zip, .zip, cell: 12, alpha: alpha) { q, _ in
+        r.sheet(Lattice.rect(V2(-s.w / 2, -6.5), V2(s.w / 2, 6.5)), .zip, .zip, cell: 12, alpha: alpha) { q, _ in
             let a = q.y / (s.h / 2), k = s.h / 2 - 0.8
             return V3(-q.x, 6 + s.h / 2 + cos(a) * k, sin(a) * k)
         }
@@ -752,7 +752,7 @@ extension FilmMaker {
     }
 
     private static func circleEnds(_ bag: BagPattern) -> Film {
-        let body = Body(bag), s = bag.spec, p = bag.piece(.body)!, e = bag.piece(.end)!, rad = s.h / 2, r = Reel(bag, size: rad * 2.6), around = Box2(p.stitch).maxY
+        let body = BagBody(bag), s = bag.spec, p = bag.piece(.body)!, e = bag.piece(.end)!, rad = s.h / 2, r = Reel(bag, size: rad * 2.6), around = Box2(p.stitch).maxY
         r.look(-34, 24)
         r.wait(0.4)
         let snip = r.act(1.7), come = r.act(2.0, after: 0.2)
@@ -773,7 +773,7 @@ extension FilmMaker {
     }
 
     private static func bindSeams(_ bag: BagPattern) -> Film {
-        let body = Body(bag), s = bag.spec, e = bag.piece(.end)!, rad = s.h / 2, r = Reel(bag, size: rad * 2.4), y0 = 6 + rad
+        let body = BagBody(bag), s = bag.spec, e = bag.piece(.end)!, rad = s.h / 2, r = Reel(bag, size: rad * 2.4), y0 = 6 + rad
         r.look(-34, 24)
         r.wait(0.4)
         let hosts = barrelInside(r, body, apart: { _ in 0 })
@@ -782,7 +782,7 @@ extension FilmMaker {
         r.zoom(-58, 20, rad * 1.35, at: 0.4) { _ in V3(-s.w / 2, y0, 0) }
         for side in [-1.0, 1.0] {
             let tip = rad + r.sa + 1.5, around = 2 * Double.pi * tip, wide = 11.0
-            let tape = r.sheet(Weave.rect(V2(0, -wide), V2(around, wide)), .bias, .bias, ys: [-1.6, 0, 1.6], cell: 6, alpha: Reel.fadeIn(Act(from: wind.from - 0.4, to: wind.from + 0.3))) { q, t in
+            let tape = r.sheet(Lattice.rect(V2(0, -wide), V2(around, wide)), .bias, .bias, ys: [-1.6, 0, 1.6], cell: 6, alpha: Reel.fadeIn(Act(from: wind.from - 0.4, to: wind.from + 0.3))) { q, t in
                 let a = q.x / tip, front = (2 * Double.pi + 0.9) * wind.steady(t), on = Ease.smooth((front - a) / 0.8), d = side * (s.w / 2 + 0.6)
                 // folded over the seam allowance; where it hasn't arrived yet it is still open and away from the edge
                 let out: Double = tip - abs(q.y) * on + (1 - on) * 26, x: Double = d + q.y * (1 - on) + (q.y < 0 ? -2.4 : 2.4) * on * min(1, abs(q.y) / 1.6)
@@ -800,7 +800,7 @@ extension FilmMaker {
     // MARK: Raw edges
 
     private static func neaten(_ bag: BagPattern) -> Film {
-        let body = Body(bag), s = bag.spec, r = Reel(bag, size: max(body.wide + s.d, body.tall))
+        let body = BagBody(bag), s = bag.spec, r = Reel(bag, size: max(body.wide + s.d, body.tall))
         r.look(-24, 36)
         r.wait(0.5)
         switch body.kind {
@@ -846,14 +846,14 @@ extension FilmMaker {
 
     /// The barrel comes out through its own zip.
     private static func turnOut(_ bag: BagPattern) -> Film {
-        let body = Body(bag), s = bag.spec, d = s.h, r = Reel(bag, size: max(s.w, d * 1.5))
+        let body = BagBody(bag), s = bag.spec, d = s.h, r = Reel(bag, size: max(s.w, d * 1.5))
         r.look(-26, 26)
         r.wait(0.5)
         let pull = r.act(4.4), over = r.act(1.8, after: 0.15)
         let fold: (Double) -> Double = { t in -24 + (d + 48) * pull(t) }
         let sock = Sock(fold: fold, necks: [(y: d, kx: 0.62, kz: 0.34, reach: d * 0.36, z: 0, when: { t in let f = fold(t) / d; return Ease.smooth(f / 0.25) * (1 - Ease.smooth((f - 0.82) / 0.2)) })])
         func world(_ v: V3, _ t: Double) -> V3 {
-            let g = sock(Body.inside(v), t), f = fold(t), y = g.y - max(0, f) - 25 * Ease.smooth((f - d + 20) / 44)
+            let g = sock(BagBody.inside(v), t), f = fold(t), y = g.y - max(0, f) - 25 * Ease.smooth((f - d + 20) / 44)
             return rolled(V3(g.x, y, g.z), Double.pi * over(t), about: d / 2)
         }
         var first = 0
@@ -861,7 +861,7 @@ extension FilmMaker {
             let host = r.sheet(outline(r.piece(part.id), .stitch), .cloth(.outer, wrong: false), s.lined ? .cloth(.lining, wrong: false) : .cloth(.outer, wrong: true), cell: 9) { q, t in world(body.at(part.id, part.copy, q, 1), t) }
             if i == 0 { first = host }
         }
-        r.sheet(Weave.rect(V2(-s.w / 2, -5), V2(s.w / 2, 5)), .zip, .zip, cell: 12) { q, t in world(V3(q.x, d, q.y), t) }
+        r.sheet(Lattice.rect(V2(-s.w / 2, -5), V2(s.w / 2, 5)), .zip, .zip, cell: 12) { q, t in world(V3(q.x, d, q.y), t) }
         handles(r, first)
         r.look(24, 26, at: over.from)
         return r.finish(hold: 1.8, poster: pull.from + 2.3)
