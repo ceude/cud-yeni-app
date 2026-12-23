@@ -70,6 +70,37 @@ final class Taps: XCTestCase {
         }
         walk(["7 mm", "1.5 cm", "1 cm"], "seam after switches")
     }
+    func testFullScreenAndBack() {
+        start(); openTote()
+        let next = app.buttons["Get the pattern"].firstMatch
+        for i in 0..<2 {
+            tap("Full screen")
+            XCTAssertTrue(app.buttons["Exit full screen"].waitForExistence(timeout: 5)); sleep(1)
+            XCTAssertFalse(next.exists && next.isHittable, "the panel is still there")
+            // turning the bag must not leave the screen
+            let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            mid.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+            mid.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+            app.images["Tote bag"].firstMatch.pinch(withScale: 2, velocity: 2); sleep(1)
+            shoot("full-\(i)")
+            tap("Look inside"); sleep(1); shoot("full-inside-\(i)"); tap("Outside")
+            tap("Unfold"); sleep(2); shoot("full-open-\(i)"); tap("Fold")
+            tap("Exit full screen"); sleep(1)
+            XCTAssertTrue(next.isHittable, "the panel did not come back"); shoot("back-\(i)")
+        }
+        tap("Details"); walk(["1.5 cm", "7 mm", "1 cm"], "seam after full screen")
+    }
+    /// Turning the bag above the panel must never go back to the start page.
+    func testTurningStaysInStudio() {
+        start(); openTote()
+        for (a, b) in [(0.25, 0.95), (0.8, 0.1), (0.25, 0.95)] {
+            app.coordinate(withNormalizedOffset: CGVector(dx: a, dy: 0.3)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: b, dy: 0.32)))
+            sleep(1)
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        sleep(1)
+        XCTAssertTrue(app.buttons["Get the pattern"].firstMatch.isHittable, "turning the bag left the studio"); shoot("turned")
+    }
     func testFabricAndSheets() {
         start(); openTote(); tap("Fabric")
         walk(["Lining", "Outer fabric", "Lining", "Outer fabric"], "cloth")

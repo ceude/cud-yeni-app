@@ -135,7 +135,7 @@ extension View {
     }
     static func route(_ path: inout [Route]) {
         switch scene {
-        case "studio", "fabric", "details", "open", "inside": path = [.studio(design)]
+        case "studio", "fabric", "details", "open", "inside", "full": path = [.studio(design)]
         case "pieces", "plan", "steps", "print", "pay", "film": path = [.pattern(design)]
         default: break
         }

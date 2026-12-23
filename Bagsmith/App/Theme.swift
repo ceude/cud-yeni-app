@@ -24,6 +24,8 @@ enum Theme {
 
     static let spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
     static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.8)
+    /// A panel that makes room for the bag. The stage moves with the same spring (`BagStage.fill`).
+    static let sheet = Animation.spring(response: 0.5, dampingFraction: 1)
 }
 
 /// One family of corners, all of them Apple's continuous curve: tiles and cards, the controls among them,

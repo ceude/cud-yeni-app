@@ -6,21 +6,27 @@ import UIKit
 final class Sewer {
     private let queue = DispatchQueue(label: "sewer", qos: .userInteractive)
     private let lock = NSLock()
-    private var waiting: (BagSpec, Bool, (StageFrame) -> Void)?
+    private var waiting: (spec: BagSpec, quick: Bool, fine: Bool, done: (StageFrame) -> Void)?
     private var busy = false
 
-    func sew(_ s: BagSpec, quick: Bool, _ done: @escaping (StageFrame) -> Void) {
+    /// `quick` is good enough while something moves. With `fine` the careful version follows as soon as nothing newer is waiting.
+    func sew(_ s: BagSpec, quick: Bool, fine: Bool = false, _ done: @escaping (StageFrame) -> Void) {
         lock.lock(); defer { lock.unlock() }
-        waiting = (s, quick, done)
+        waiting = (s, quick, quick && fine, done)
         if !busy { busy = true; queue.async { self.run() } }
     }
     private func run() {
         while true {
             lock.lock()
-            guard let (s, q, d) = waiting else { busy = false; lock.unlock(); return }
+            guard let job = waiting else { busy = false; lock.unlock(); return }
             waiting = nil
             lock.unlock()
-            d(StageFrame.make(s, quick: q))
+            job.done(StageFrame.make(job.spec, quick: job.quick))
+            if job.fine {
+                lock.lock()
+                if waiting == nil { waiting = (job.spec, false, false, job.done) }
+                lock.unlock()
+            }
         }
     }
 }
@@ -43,7 +49,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     private var open: Float = 0, openSpeed: Float = 0, openGoal: Float = 0
     private var yaw: Float = -1.5, pitch: Float = 0.16, yawSpeed: Float = 0, pitchSpeed: Float = 0
     private var yawGoal: Float? = -0.5, holding = false
-    private var zoom: Float = 1
+    private var zoom: Float = 1, zoomGoal: Float?
+    /// The part of the view's height that is free for the bag, and how far it has gone from there to all of it.
+    private var share: Float = 1, full: Float = 0, fullSpeed: Float = 0, fullGoal: Float = 0, lens: Float = 1
     private var insideGoal: Float = 0, inside: Float = 0, pocketShown: Float = 0, pitchGoal: Float?
     private var frameSize = SIMD3<Float>(3, 4, 1), frameMid: Float = 2, framed = false
     private var measured: DimField?, tapeAlpha: [DimField: Float] = [:]
@@ -95,13 +103,13 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
 
     // MARK: What to show
 
-    func show(_ d: Design, quick: Bool = false, inch: Bool = false) {
+    func show(_ d: Design, quick: Bool = false, fine: Bool = false, inch: Bool = false) {
         lock.lock()
         let restyle = d.outer != outer || d.lining != lining || d.spec.lined != lined || d.spec.webbing != webbing || materials.isEmpty
         outer = d.outer; lining = d.lining; lined = d.spec.lined; webbing = d.spec.webbing; self.inch = inch
         if restyle { style() }
         lock.unlock()
-        sewer.sew(d.spec, quick: quick) { [weak self] f in self?.take(f) }
+        sewer.sew(d.spec, quick: quick, fine: fine) { [weak self] f in self?.take(f) }
         wake()
     }
 
@@ -121,6 +129,9 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
     func enter(at: Float = 0, hold: Bool = false, turns: Bool = true) { lock.lock(); cruise = turns ? 0.15 : 0; entry = min(1, max(0, at)); entering = true; posed = hold; lock.unlock(); wake() }
 
     func measure(_ f: DimField?) { lock.lock(); measured = f; lock.unlock(); wake() }
+    func room(_ s: Float) { lock.lock(); share = min(1, max(0.2, s)); lock.unlock(); wake() }
+    /// The bag alone, on the whole screen. Moves with the same spring as the panel (`Theme.sheet`).
+    func fill(_ on: Bool) { lock.lock(); fullGoal = on ? 1 : 0; if !on && zoom != 1 { zoomGoal = 1 }; lock.unlock(); wake() }
     func unfold(_ on: Bool) { lock.lock(); openGoal = on ? 1 : 0; lock.unlock(); wake() }
     /// The side towards the viewer turns to glass, and the camera looks down into the bag.
     func lookInside(_ on: Bool) {
@@ -170,8 +181,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         lock.unlock(); wake()
     }
     func release(_ vx: Float, _ vy: Float) { lock.lock(); holding = false; yawSpeed = vx * 0.0085; pitchSpeed = vy * 0.003; if window { pitchGoal = 0.15 }; lock.unlock(); wake() }
-    func pinch(_ s: Float) { lock.lock(); zoom = min(2.4, max(0.75, zoom * s)); lock.unlock(); wake() }
-    func reset() { lock.lock(); zoom = 1; yawGoal = (yaw / (2 * .pi)).rounded() * 2 * .pi - 0.5; pitchSpeed = 0; pitchGoal = insideGoal > 0 ? 0.5 : 0.16; lock.unlock(); wake() }
+    func pinch(_ s: Float) { lock.lock(); zoomGoal = nil; zoom = min(fullGoal > 0 ? 4 : 2.4, max(0.75, zoom * s)); lock.unlock(); wake() }
+    func reset() { lock.lock(); zoomGoal = 1; yawGoal = (yaw / (2 * .pi)).rounded() * 2 * .pi - 0.5; pitchSpeed = 0; pitchGoal = insideGoal > 0 ? 0.5 : 0.16; lock.unlock(); wake() }
 
     func wake() {
         lock.lock(); quietSince = 0; lock.unlock()
@@ -246,6 +257,13 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         turn.eulerAngles.y = yaw + (front - yaw) * flat
         let tilt = pitch * (1 - flat)
 
+        // the whole screen or the part above the panel: the view keeps its size, only the lens opens
+        let speed: Float = 2 * .pi / 0.5, pull: Float = (fullGoal - full) * speed * speed - 2 * speed * fullSpeed
+        fullSpeed += pull * dt; full += fullSpeed * dt
+        if abs(fullGoal - full) > 0.0005 || abs(fullSpeed) > 0.001 { moving = true } else { full = fullGoal; fullSpeed = 0 }
+        if let g = zoomGoal { let d: Float = g - zoom; zoom += d * (1 - exp(-dt * 9)); if abs(d) > 0.002 { moving = true } else { zoom = g; zoomGoal = nil } }
+        let part: Float = share + (1 - share) * full
+
         // camera distance follows the bag
         let (s, mid) = extent(f)
         let slow = 1 - exp(-dt * 6)
@@ -253,15 +271,18 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         if max(gapX, gapY, gapM) > 0.002 { moving = true }
         frameSize += (s - frameSize) * slow; frameMid += (mid - frameMid) * slow
         let fov = Float(24) * .pi / 180 / 2
-        let half: Float = 2 * tan(fov), shape: Float = max(aspect, 0.2)
-        func distance(_ w: Float, _ h: Float) -> Float { let tall: Float = h / half * air, wide: Float = w / half / shape; return max(tall, wide) * margin }
+        let half: Float = 2 * tan(fov), shape: Float = max(aspect / part, 0.2)
+        if part != lens { lens = part; camera.camera?.fieldOfView = CGFloat(2 * atan(tan(fov) / part) * 180 / Float.pi) }
+        let above: Float = air + (min(air, 1.12) - air) * full, edge: Float = margin + (min(margin, 1.12) - margin) * full
+        func distance(_ w: Float, _ h: Float) -> Float { let tall: Float = h / half * above, wide: Float = w / half / shape; return max(tall, wide) * edge }
         let seenW: Float = frameSize.x * 0.94 + frameSize.z * 0.5, seenH: Float = frameSize.y + frameSize.z * 0.25
         let share: Float = 0.5 + 0.05 * come, shown: Float = max(frameSize.x / (share * half * shape), frameSize.y / (0.53 * half))
         let round: Float = window ? shown : distance(seenW, seenH) + frameSize.z / 2
         let table = distance(f.flatSize.x * Self.k, f.flatSize.y * Self.k)
         let far2: Float = (round + (table - round) * flat) / zoom
         let deskMid: Float = f.flatCentre * Self.k, mid2: Float = frameMid + (deskMid - frameMid) * flat
-        camera.position = SCNVector3(0, mid2 + sin(tilt) * far2 + drop * half * far2, cos(tilt) * far2)
+        let low: Float = drop + (-0.02 - drop) * full          // on the whole screen it stands a little higher, over the buttons
+        camera.position = SCNVector3(0, mid2 + sin(tilt) * far2 + low * half * far2, cos(tilt) * far2)
         camera.eulerAngles = SCNVector3(-tilt, 0, 0)
 
         ground.opacity = CGFloat(max(0, 1 - flat * 3))
@@ -287,7 +308,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         // tapes fade in and out
         for n in tapes.childNodes {
             guard let id = n.name.flatMap(DimField.init) else { continue }
-            let want: Float = measured == id ? 1 - min(1, flat * 5) : 0, now: Float = tapeAlpha[id] ?? 0, pull: Float = 1 - exp(-dt * 11), next: Float = now + (want - now) * pull
+            let clear: Float = max(0, 1 - flat * 5) * (fullGoal > 0 ? 0 : 1)
+            let want: Float = measured == id ? clear : 0, now: Float = tapeAlpha[id] ?? 0, pull: Float = 1 - exp(-dt * 11), next: Float = now + (want - now) * pull
             if abs(want - now) > 0.004 { moving = true }
             tapeAlpha[id] = next
             n.opacity = CGFloat(next); n.isHidden = next < 0.01

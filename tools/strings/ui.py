@@ -138,6 +138,8 @@ UI = {
 "studio.fold": ("Fold", "Falten", "Plier", "Plegar", "Katla", "たたむ", "접기"),
 "studio.inside": ("Look inside", "Hineinsehen", "Voir l’intérieur", "Ver por dentro", "İçine bak", "中を見る", "안쪽 보기"),
 "studio.outside": ("Outside", "Von außen", "Extérieur", "Por fuera", "Dıştan bak", "外側を見る", "바깥쪽 보기"),
+"studio.full": ("Full screen", "Vollbild", "Plein écran", "Pantalla completa", "Tam ekran", "全画面", "전체 화면"),
+"studio.small": ("Exit full screen", "Vollbild beenden", "Quitter le plein écran", "Salir de pantalla completa", "Tam ekrandan çık", "全画面を閉じる", "전체 화면 종료"),
 "studio.pattern": ("Get the pattern", "Zum Schnittmuster", "Voir le patron", "Ver el patrón", "Kalıbı al", "型紙を見る", "패턴 보기"),
 "studio.photo": ("My fabric", "Mein Stoff", "Mon tissu", "Mi tela", "Benim kumaşım", "自分の布", "내 원단"),
 "studio.saved": ("Saved to My bags", "In „Meine Taschen“ gespeichert", "Ajouté à Mes sacs", "Guardado en Mis bolsos", "Çantalarım’a kaydedildi", "マイバッグに保存しました", "내 가방에 저장했어요"),

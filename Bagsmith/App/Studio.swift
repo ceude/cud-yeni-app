@@ -2,7 +2,11 @@ import AVFoundation
 import PhotosUI
 import SwiftUI
 
-final class StageBox: ObservableObject { let stage = BagStage() }
+final class StageBox: ObservableObject {
+    let stage = BagStage()
+    /// The measuring tape is on the move.
+    var sliding = false
+}
 
 struct Studio: View {
     @State var design: Design
@@ -23,27 +27,17 @@ struct Studio: View {
     @State private var shooting = false
     @State private var denied = false
     @State private var shot: UIImage?
+    @State private var full = false          // the bag alone, on the whole screen
+    @State private var room: CGFloat = 0     // height above the panel
 
     private var info: PatternInfo { Catalog.info(design.spec.pattern) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .bottom) {
-                Theme.tile.ignoresSafeArea()
-                BagView(stage: box.stage).ignoresSafeArea(edges: .top)
-                    .accessibilityElement().accessibilityLabel(design.title).accessibilityAddTraits(.isImage)
-                HStack(spacing: 8) {
-                    pill(loc(peek ? "studio.outside" : "studio.inside"), peek ? "eye.slash" : "eye") { see(!peek) }
-                    pill(loc(open ? "studio.fold" : "studio.unfold"), open ? "handbag" : "square.on.square.dashed") {
-                        if peek { see(false) }
-                        open.toggle(); box.stage.unfold(open)
-                    }
-                }
-                .padding(.horizontal, 18).padding(.bottom, 36)
-            }
-            panel
-        }
-        .background(Color.white)
+        GeometryReader { all in layout(all.size.height + all.safeAreaInsets.top + all.safeAreaInsets.bottom, all.safeAreaInsets.bottom) }
+        .background(Theme.tile)
+        .statusBarHidden(full)
+        .persistentSystemOverlays(full ? .hidden : .automatic)
+        .toolbar(full ? .hidden : .visible, for: .navigationBar)
         .navigationTitle(design.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -67,12 +61,14 @@ struct Studio: View {
             box.stage.measure(tab == .size ? field : nil)
             #if DEBUG
             switch Demo.scene { case "fabric": tab = .fabric; case "details": tab = .details; case "open": open = true; box.stage.unfold(true)
+            case "full": DispatchQueue.main.asyncAfter(deadline: .now() + 1) { fill(true) }
             case "inside": tab = .details; if info.canPocket { design.spec.pocket = true }; see(true)
             default: break }
             #endif
         }
         .onChange(of: design) { old, new in
-            box.stage.show(new, quick: old.spec != new.spec && old.spec.lined == new.spec.lined && old.spec.pocket == new.spec.pocket, inch: prefs.units == .inch)
+            let resized: Bool = old.spec != new.spec && old.spec.lined == new.spec.lined && old.spec.pocket == new.spec.pocket
+            box.stage.show(new, quick: resized, fine: !box.sliding, inch: prefs.units == .inch)
             if library.has(new) { library.save(new) }
         }
         // a pocket nobody can see looks like a switch that does nothing
@@ -86,7 +82,7 @@ struct Studio: View {
             Button(loc("photo.settings")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
             Button(loc("photo.later"), role: .cancel) {}
         } message: { Text(loc("photo.denied.b")) }
-        .onChange(of: tab) { _, t in box.stage.measure(t == .size ? field : nil) }
+        .onChange(of: tab) { _, t in box.sliding = false; box.stage.measure(t == .size ? field : nil) }
         .onChange(of: field) { _, f in box.stage.measure(tab == .size ? f : nil) }
         .onChange(of: photo) { _, item in
             guard let item else { return }
@@ -104,6 +100,46 @@ struct Studio: View {
         }
     }
 
+    /// The 3D view is always as tall as the screen and only slides, so going to the whole screen and back never has to rebuild it.
+    private func layout(_ whole: CGFloat, _ foot: CGFloat) -> some View {
+        let low: CGFloat = max(0, whole - room + 24)
+        return VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                GeometryReader { g in
+                    BagView(stage: box.stage)
+                        .accessibilityElement().accessibilityLabel(design.title).accessibilityAddTraits(.isImage)
+                        .frame(width: g.size.width, height: whole)
+                        .position(x: g.size.width / 2, y: (full ? whole : g.size.height) / 2)
+                        .onChange(of: g.size.height, initial: true) { _, h in
+                            guard whole > 0, h > 0 else { return }
+                            room = h; box.stage.room(Float(h / whole))
+                        }
+                }
+                .ignoresSafeArea(edges: .top)
+                HStack(spacing: 8) {
+                    pill(loc(peek ? "studio.outside" : "studio.inside"), peek ? "eye.slash" : "eye") { see(!peek) }
+                    pill(loc(open ? "studio.fold" : "studio.unfold"), open ? "handbag" : "square.on.square.dashed") {
+                        if peek { see(false) }
+                        open.toggle(); box.stage.unfold(open)
+                    }
+                    Button { Haptic.tap(); fill(!full) } label: { RoundIcon(name: full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") }
+                        .buttonStyle(Press())
+                        .accessibilityLabel(loc(full ? "studio.small" : "studio.full"))
+                }
+                .padding(.horizontal, 18).padding(.bottom, 36)
+                .offset(y: full ? low - foot : 0)
+            }
+            panel
+                .offset(y: full ? low : 0)
+                .allowsHitTesting(!full).accessibilityHidden(full)
+        }
+    }
+
+    private func fill(_ on: Bool) {
+        box.stage.fill(on)
+        withAnimation(Theme.sheet) { full = on }
+    }
+
     private func see(_ on: Bool) {
         if on && open { open = false; box.stage.unfold(false) }
         peek = on; box.stage.lookInside(on)
@@ -111,7 +147,7 @@ struct Studio: View {
 
     private func pill(_ title: String, _ icon: String, _ act: @escaping () -> Void) -> some View {
         Button { Haptic.tap(); act() } label: {
-            Label(title, systemImage: icon).contentTransition(.symbolEffect(.replace))
+            Label(title, systemImage: icon).contentTransition(.symbolEffect(.replace)).lineLimit(1).minimumScaleFactor(0.7)
                 .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 .padding(.horizontal, 14).frame(height: 44).background(.white, in: Capsule())
         }
@@ -171,8 +207,8 @@ struct Studio: View {
             }
             .padding(.horizontal, 12)
             TapePicker(value: Binding(get: { design.spec[dim.field] }, set: { set($0) }), range: Limits.range(dim, design.spec), units: prefs.units, label: loc("dim." + dim.kind.rawValue),
-                       moving: { raw in var d = design; d.spec[dim.field] = raw; d.spec = Limits.valid(d.spec); box.stage.show(d, quick: true, inch: prefs.units == .inch) },
-                       ended: { box.stage.show(design, inch: prefs.units == .inch) })
+                       moving: { raw in box.sliding = true; var d = design; d.spec[dim.field] = raw; d.spec = Limits.valid(d.spec); box.stage.show(d, quick: true, inch: prefs.units == .inch) },
+                       ended: { box.sliding = false; box.stage.show(design, inch: prefs.units == .inch) })
                 .id(dim.field)
                 .frame(height: TapeView.height)
             ScrollView(.horizontal, showsIndicators: false) {
