@@ -15,6 +15,31 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Check key
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          # rebuilds the key file from whatever survived pasting, and never prints any of it
+          python3 - <<'PY'
+          import base64, os, re, sys
+          def stop(m): print("::error::" + m); sys.exit(1)
+          raw, kid, iss = (os.environ[k].strip() for k in ("P8", "KEY_ID", "ISSUER"))
+          if not re.fullmatch(r"[A-Z0-9]{8,14}", kid): stop("ASC_KEY_ID does not look like a Key ID (about 10 capital letters and digits)")
+          if not re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", iss): stop("ASC_ISSUER_ID does not look like an Issuer ID (8-4-4-4-12 characters with dashes)")
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", re.sub(r"-+\s*(BEGIN|END)[A-Z ]*-*", "", raw.replace("\\n", "\n")))
+          if len(body) < 150: stop("ASC_KEY_P8 is too short: %d key characters, about 200 expected. Paste the whole .p8 file" % len(body))
+          try: der = base64.b64decode(body, validate=True)
+          except Exception: stop("ASC_KEY_P8 is not a .p8 key: %d key characters, not valid base64" % len(body))
+          if der[:1] != b"\x30": stop("ASC_KEY_P8 is not a .p8 private key")
+          path = os.path.join(os.environ["RUNNER_TEMP"], "key.p8")
+          with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+              b = base64.b64encode(der).decode()
+              f.write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(b[i:i+64] for i in range(0, len(b), 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          openssl pkey -in "$RUNNER_TEMP/key.p8" -noout 2> /dev/null || { echo "::error::ASC_KEY_P8 is incomplete or damaged"; exit 1; }
       - name: Archive
         run: |
           X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1); sudo xcode-select -s "$X"
@@ -31,10 +56,8 @@ jobs:
         env:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
-          P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$P8" ] || { echo "::error::Secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 are missing"; exit 1; }
-          K="$RUNNER_TEMP/key.p8"; (umask 077; printf '%s\n' "$P8" > "$K"); trap 'rm -f "$K"' EXIT
+          K="$RUNNER_TEMP/key.p8"; trap 'rm -f "$K"' EXIT
           cat > "$RUNNER_TEMP/export.plist" <<'P'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
