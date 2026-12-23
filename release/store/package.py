@@ -100,7 +100,7 @@ ADIM 8: App Review Information
 - Sign-in required: kapalı.
 - Ad, telefon ve e-posta alanlarını boş bırak, onları ben yazacağım.
 - Notes:
-Bagsmith works offline and needs no account. The tote bag is free, printing included. All other patterns open with one non-consumable purchase (com.ceude.bagsmith.full). To see it: open any other bag, for example Crossbody bag, and tap "Get the pattern". The camera is used only when the user photographs a fabric; the photo stays on the device.
+Bagsmith works offline and needs no account. The tote bag is free, printing included. All other patterns open with one non-consumable purchase (com.ceude.bagsmith.full). To see it: open any other bag, for example Crossbody bag, and tap the printer button at the bottom right. The camera is used only when the user photographs a fabric; the photo stays on the device.
 - App Store Version Release: "Manually release this version".
 
 BİTİNCE

@@ -255,8 +255,8 @@ struct MainButton: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 if busy { ProgressView().tint(text) } else {
-                    Text(title).font(.headline)
-                    if let icon { Image(systemName: icon).font(.subheadline.weight(.bold)) }
+                    Text(title).font(.headline).contentTransition(.opacity)
+                    if let icon { Image(systemName: icon).font(.subheadline.weight(.bold)).contentTransition(.symbolEffect(.replace)) }
                 }
             }
             .multilineTextAlignment(.center)
@@ -269,6 +269,42 @@ struct MainButton: View {
         .buttonStyle(Press())
         .disabled(busy)
     }
+}
+
+/// The foot of every screen on the way to a bag: on to the next step, and printing at any time beside it.
+/// On the last step printing is the next step, and the big button takes the whole width.
+struct NextBar: View {
+    var design: Design
+    /// Nil on the last step.
+    var next: String?
+    @Binding var printing: Bool
+    @Binding var pay: Bool
+    var go: () -> Void = {}
+    @Environment(Shop.self) private var shop
+
+    var body: some View {
+        let free = shop.can(design.spec.pattern)
+        HStack(spacing: 10) {
+            MainButton(title: next ?? loc("sheet.print"), icon: next != nil ? "arrow.right" : (free ? "printer" : "lock.fill")) {
+                Haptic.tap()
+                if next != nil { go() } else { output(free) }
+            }
+            if next != nil {
+                Button { Haptic.tap(); output(free) } label: {
+                    Image(systemName: "printer").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .frame(width: 56, height: 56).background(Theme.tile, in: .control)
+                        .overlay(alignment: .topTrailing) { if !free { Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.soft).padding(9) } }
+                }
+                .buttonStyle(Press())
+                .accessibilityLabel(loc("sheet.print"))
+                .transition(.scale(scale: 0.7, anchor: .trailing).combined(with: .opacity))
+            }
+        }
+        .sheet(isPresented: $printing) { PrintScreen(design: design).wideSheet() }
+        .fullScreenCover(isPresented: $pay) { Paywall(design: design) }
+    }
+
+    private func output(_ free: Bool) { if free { printing = true } else { pay = true } }
 }
 
 struct RoundIcon: View {

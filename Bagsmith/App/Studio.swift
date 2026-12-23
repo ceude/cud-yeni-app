@@ -29,6 +29,8 @@ struct Studio: View {
     @State private var shot: UIImage?
     @State private var full = false          // the bag alone, on the whole screen
     @State private var room: CGFloat = 0     // height above the panel
+    @State private var printing = false
+    @State private var pay = false
 
     private var info: PatternInfo { Catalog.info(design.spec.pattern) }
 
@@ -177,11 +179,23 @@ struct Studio: View {
                 }
             }
             .frame(height: 226, alignment: .top)
-            MainButton(title: loc("studio.pattern"), icon: "arrow.right") { Haptic.tap(); path.append(.pattern(design)) }.padding(.horizontal, 18)
+            NextBar(design: design, next: loc(onward), printing: $printing, pay: $pay, go: advance).padding(.horizontal, 18)
         }
         .padding(.top, 8).padding(.bottom, 8)
         .background { UnevenRoundedRectangle(topLeadingRadius: Corner.card, topTrailingRadius: Corner.card, style: .continuous).fill(.white).ignoresSafeArea(edges: .bottom) }
         .padding(.top, -24)
+    }
+
+    /// Size, fabric, details, and then the pattern itself.
+    private var onward: String {
+        switch tab { case .size: return "next.fabric"; case .fabric: return "next.details"; case .details: return "next.pieces" }
+    }
+    private func advance() {
+        switch tab {
+        case .size: withAnimation(Theme.spring) { tab = .fabric }
+        case .fabric: withAnimation(Theme.spring) { tab = .details }
+        case .details: path.append(.pattern(design))
+        }
     }
 
     private var dim: DimDef { info.dims.first { $0.field == field } ?? info.dims[0] }

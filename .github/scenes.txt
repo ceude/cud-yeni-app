@@ -21,3 +21,5 @@ doorsd|-demo doors -at 6 -AppleLanguages (tr) -AppleLocale tr_TR|9
 doorse|-demo doors -at 6 -pattern tote|9
 doorsf|-demo doors -at 6 -pattern pouch -AppleLanguages (ja) -AppleLocale ja_JP|9
 printlow|-demo print -pattern tote -AppleLanguages (tr) -AppleLocale tr_TR|9
+full|-demo full -pattern crossbody|8
+fulltote|-demo full|8

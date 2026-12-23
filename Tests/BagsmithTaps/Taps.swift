@@ -72,7 +72,7 @@ final class Taps: XCTestCase {
     }
     func testFullScreenAndBack() {
         start(); openTote()
-        let next = app.buttons["Get the pattern"].firstMatch
+        let next = app.buttons["Print or save"].firstMatch
         for i in 0..<2 {
             tap("Full screen")
             XCTAssertTrue(app.buttons["Exit full screen"].waitForExistence(timeout: 5)); sleep(1)
@@ -90,6 +90,26 @@ final class Taps: XCTestCase {
         }
         tap("Details"); walk(["1.5 cm", "7 mm", "1 cm"], "seam after full screen")
     }
+    /// The big button leads through every step to printing, and printing is there from the start.
+    func testNextStepAndPrint() {
+        start(); openTote()
+        tap("Print or save"); XCTAssertTrue(app.buttons["Print"].waitForExistence(timeout: 10), "no print sheet in the studio"); shoot("next-print"); tap("Done")
+        shoot("next-1"); tap("Choose fabric"); XCTAssertTrue(chosen("Fabric")); shoot("next-2")
+        tap("Add details"); XCTAssertTrue(chosen("Details")); shoot("next-3")
+        tap("See the pieces"); XCTAssertTrue(chosen("Pieces")); sleep(1); shoot("next-4")
+        app.swipeUp(); app.swipeUp()
+        tap("Fabric to buy"); XCTAssertTrue(chosen("Fabric")); sleep(1); shoot("next-5")
+        XCTAssertTrue(app.buttons["Pieces"].firstMatch.isHittable, "the page did not start at the top")
+        tap("Start sewing"); XCTAssertTrue(chosen("Sewing")); sleep(2); shoot("next-6")
+        tap("Print or save"); XCTAssertTrue(app.buttons["Print"].waitForExistence(timeout: 10), "no print sheet at the end"); shoot("next-7")
+    }
+    /// A bag that is not free shows the offer instead of the print sheet.
+    func testPrintingLockedBag() {
+        start()
+        let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Zip pouch'")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 40)); tile.tap()
+        tap("Print or save"); XCTAssertTrue(app.buttons["Restore purchase"].waitForExistence(timeout: 10), "no offer"); shoot("locked")
+    }
     /// Turning the bag above the panel must never go back to the start page.
     func testTurningStaysInStudio() {
         start(); openTote()
@@ -99,12 +119,12 @@ final class Taps: XCTestCase {
         }
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
         sleep(1)
-        XCTAssertTrue(app.buttons["Get the pattern"].firstMatch.isHittable, "turning the bag left the studio"); shoot("turned")
+        XCTAssertTrue(app.buttons["Print or save"].firstMatch.isHittable, "turning the bag left the studio"); shoot("turned")
     }
     func testFabricAndSheets() {
         start(); openTote(); tap("Fabric")
         walk(["Lining", "Outer fabric", "Lining", "Outer fabric"], "cloth")
-        tap("Get the pattern")
+        tap("Add details"); tap("See the pieces")
         walk(["Fabric", "Sewing", "Pieces", "Fabric"], "sheets")
         walk(["110 cm", "150 cm", "140 cm", "110 cm"], "fabric width")
         tap("Print or save")

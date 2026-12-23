@@ -13,42 +13,48 @@ struct PatternScreen: View {
     @State private var printing = false
 
     private var free: Bool { shop.can(design.spec.pattern) }
+    private var onward: String? {
+        switch tab { case .pieces: return "next.needs"; case .fabric: return "next.sewing"; case .steps: return nil }
+    }
 
     var body: some View {
         let bag = Drafter.build(design.spec), v = prefs.voice, colors = FabricArt.bookColors(design)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .center, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(design.title).font(.display(31, .largeTitle)).fixedSize(horizontal: false, vertical: true)
-                        Text(loc(design.spec.pattern == .sleeve ? "sheet.fits" : "sheet.finished") + " " + PatternBook.finished(design.spec, v)).font(.subheadline).foregroundStyle(Theme.soft)
+        ScrollViewReader { page in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(alignment: .center, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(design.title).font(.display(31, .largeTitle)).fixedSize(horizontal: false, vertical: true)
+                            Text(loc(design.spec.pattern == .sleeve ? "sheet.fits" : "sheet.finished") + " " + PatternBook.finished(design.spec, v)).font(.subheadline).foregroundStyle(Theme.soft)
+                        }
+                        Spacer(minLength: 0)
+                        if let i = gallery.picture(design) { Image(uiImage: i).resizable().scaledToFit().frame(width: 96, height: 96) }
                     }
-                    Spacer(minLength: 0)
-                    if let i = gallery.picture(design) { Image(uiImage: i).resizable().scaledToFit().frame(width: 96, height: 96) }
-                }
-                Tabs(items: [(Tab.pieces, loc("sheet.pieces")), (.fabric, loc("sheet.fabric")), (.steps, loc("sheet.steps"))], value: $tab)
-                Group {
-                    switch tab {
-                    case .pieces: Pieces(bag: bag, voice: v, colors: colors)
-                    case .fabric: FabricNeeds(bag: bag, voice: v, colors: colors)
-                    case .steps: Steps(bag: bag, voice: v, colors: colors, design: $design, free: free) { pay = true }
+                    .id("top")
+                    Tabs(items: [(Tab.pieces, loc("sheet.pieces")), (.fabric, loc("sheet.fabric")), (.steps, loc("sheet.steps"))], value: $tab)
+                    Group {
+                        switch tab {
+                        case .pieces: Pieces(bag: bag, voice: v, colors: colors)
+                        case .fabric: FabricNeeds(bag: bag, voice: v, colors: colors)
+                        case .steps: Steps(bag: bag, voice: v, colors: colors, design: $design, free: free) { pay = true }
+                        }
                     }
+                    .transition(.opacity)
                 }
-                .transition(.opacity)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 24)
+                .frame(maxWidth: 720).frame(maxWidth: .infinity)
             }
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 24)
-            .frame(maxWidth: 720).frame(maxWidth: .infinity)
-        }
-        .background(Theme.page)
-        .safeAreaInset(edge: .bottom) {
-            MainButton(title: loc("sheet.print"), icon: free ? "printer" : "lock.fill") { Haptic.tap(); if free { printing = true } else { pay = true } }
-                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 8).frame(maxWidth: 720).frame(maxWidth: .infinity)
-                .foot()
+            .background(Theme.page)
+            .safeAreaInset(edge: .bottom) {
+                NextBar(design: design, next: onward.map { loc($0) }, printing: $printing, pay: $pay) {
+                    withAnimation(Theme.spring) { tab = tab == .pieces ? .fabric : .steps; page.scrollTo("top", anchor: .top) }
+                }
+                    .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 8).frame(maxWidth: 720).frame(maxWidth: .infinity)
+                    .foot()
+            }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $printing) { PrintScreen(design: design).wideSheet() }
-        .fullScreenCover(isPresented: $pay) { Paywall(design: design) }
         .onChange(of: design) { _, d in library.save(d) }
         .onAppear {
             gallery.load(design)
