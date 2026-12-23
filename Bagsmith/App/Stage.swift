@@ -483,13 +483,23 @@ enum Looks {
         let n = 256, cells = 16.0
         var px = [UInt8](repeating: 255, count: n * n * 4)
         func height(_ x: Int, _ y: Int) -> Double {
-            let u = Double((x + n) % n) / Double(n) * cells, v = Double((y + n) % n) / Double(n) * cells
-            let over = (Int(u) + Int(v)) % 2 == 0, fu = u - u.rounded(.down) - 0.5, fv = v - v.rounded(.down) - 0.5
-            return over ? (1 - 4 * fv * fv) * (0.75 + 0.25 * cos(fu * .pi)) : (1 - 4 * fu * fu) * (0.75 + 0.25 * cos(fv * .pi))
+            let u: Double = Double((x + n) % n) / Double(n) * cells
+            let v: Double = Double((y + n) % n) / Double(n) * cells
+            let over: Bool = (Int(u) + Int(v)) % 2 == 0
+            let fu: Double = u - u.rounded(.down) - 0.5
+            let fv: Double = v - v.rounded(.down) - 0.5
+            let across: Double = over ? fv : fu, along: Double = over ? fu : fv
+            let round: Double = 1 - 4 * across * across
+            let arch: Double = 0.75 + 0.25 * cos(along * Double.pi)
+            return round * arch
         }
+        func byte(_ v: Double) -> UInt8 { UInt8((v * 0.5 + 0.5) * 255) }
         for y in 0..<n { for x in 0..<n {
-            let dx = (height(x - 1, y) - height(x + 1, y)) * 0.9, dy = (height(x, y - 1) - height(x, y + 1)) * 0.9, l = (dx * dx + dy * dy + 1).squareRoot(), i = (y * n + x) * 4
-            px[i] = UInt8((dx / l * 0.5 + 0.5) * 255); px[i + 1] = UInt8((dy / l * 0.5 + 0.5) * 255); px[i + 2] = UInt8((1 / l * 0.5 + 0.5) * 255)
+            let dx: Double = (height(x - 1, y) - height(x + 1, y)) * 0.9
+            let dy: Double = (height(x, y - 1) - height(x, y + 1)) * 0.9
+            let l: Double = (dx * dx + dy * dy + 1).squareRoot()
+            let i: Int = (y * n + x) * 4
+            px[i] = byte(dx / l); px[i + 1] = byte(dy / l); px[i + 2] = byte(1 / l)
         } }
         let c = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         return UIImage(cgImage: c.makeImage()!)
