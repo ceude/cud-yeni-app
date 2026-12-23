@@ -161,6 +161,19 @@ def phase(pid, isa, name, items):
 
 sections = {}
 
+# The tests that tap through the app live in their own bundle and never ship with it.
+TAPS_FILE, TAPS_BUILD, TAPS_PRODUCT, TAPS, TAPS_LIST = (oid("taps", x) for x in ("file", "build", "product", "target", "list"))
+TAPS_SRC, TAPS_FW, TAPS_DEP, TAPS_PROXY = (oid("taps", x) for x in ("sources", "frameworks", "dependency", "proxy"))
+TAPS_DEBUG, TAPS_RELEASE = oid("taps", "debug"), oid("taps", "release")
+TAPS_SETTINGS = """CODE_SIGN_STYLE = Automatic;
+GENERATE_INFOPLIST_FILE = YES;
+PRODUCT_BUNDLE_IDENTIFIER = com.ceude.bagsmith.taps;
+PRODUCT_NAME = "$(TARGET_NAME)";
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+SWIFT_VERSION = 5.0;
+TARGETED_DEVICE_FAMILY = "1,2";
+TEST_TARGET_NAME = Bagsmith;"""
+
 
 def put(isa, id_, body, comment):
     sections.setdefault(isa, []).append((id_, body, comment))
@@ -173,8 +186,8 @@ for b, f, n in sources:
 for b, f, n in resources:
     put("PBXBuildFile", b, f"{{isa = PBXBuildFile; fileRef = {f} /* {n} */; }}", f"{n} in Resources")
 put("PBXFileReference", PRODUCT, "{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bagsmith.app; sourceTree = BUILT_PRODUCTS_DIR; }", "Bagsmith.app")
-put("PBXGroup", MAIN, f"{{\n\t\t\tisa = PBXGroup;\n\t\t\tchildren = (\n\t\t\t\t{app_group} /* {APP} */,\n\t\t\t\t{PRODUCTS} /* Products */,\n\t\t\t);\n\t\t\tsourceTree = \"<group>\";\n\t\t}}", "")
-put("PBXGroup", PRODUCTS, f"{{\n\t\t\tisa = PBXGroup;\n\t\t\tchildren = (\n\t\t\t\t{PRODUCT} /* Bagsmith.app */,\n\t\t\t);\n\t\t\tname = Products;\n\t\t\tsourceTree = \"<group>\";\n\t\t}}", "Products")
+put("PBXGroup", MAIN, f"{{\n\t\t\tisa = PBXGroup;\n\t\t\tchildren = (\n\t\t\t\t{app_group} /* {APP} */,\n\t\t\t\t{TAPS_FILE} /* Taps.swift */,\n\t\t\t\t{PRODUCTS} /* Products */,\n\t\t\t);\n\t\t\tsourceTree = \"<group>\";\n\t\t}}", "")
+put("PBXGroup", PRODUCTS, f"{{\n\t\t\tisa = PBXGroup;\n\t\t\tchildren = (\n\t\t\t\t{PRODUCT} /* Bagsmith.app */,\n\t\t\t\t{TAPS_PRODUCT} /* BagsmithTaps.xctest */,\n\t\t\t);\n\t\t\tname = Products;\n\t\t\tsourceTree = \"<group>\";\n\t\t}}", "Products")
 put("PBXSourcesBuildPhase", SRC_PHASE, phase(SRC_PHASE, "PBXSourcesBuildPhase", "Sources", sources), "Sources")
 put("PBXResourcesBuildPhase", RES_PHASE, phase(RES_PHASE, "PBXResourcesBuildPhase", "Resources", resources), "Resources")
 put("PBXFrameworksBuildPhase", FW_PHASE, phase(FW_PHASE, "PBXFrameworksBuildPhase", "Frameworks", []), "Frameworks")
@@ -195,6 +208,30 @@ put("PBXNativeTarget", TARGET, f"""{{
 \t\t\tproductReference = {PRODUCT} /* Bagsmith.app */;
 \t\t\tproductType = "com.apple.product-type.application";
 \t\t}}""", "Bagsmith")
+put("PBXFileReference", TAPS_FILE, "{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Taps.swift; path = Tests/BagsmithTaps/Taps.swift; sourceTree = SOURCE_ROOT; }", "Taps.swift")
+put("PBXFileReference", TAPS_PRODUCT, "{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BagsmithTaps.xctest; sourceTree = BUILT_PRODUCTS_DIR; }", "BagsmithTaps.xctest")
+put("PBXBuildFile", TAPS_BUILD, f"{{isa = PBXBuildFile; fileRef = {TAPS_FILE} /* Taps.swift */; }}", "Taps.swift in Sources")
+put("PBXSourcesBuildPhase", TAPS_SRC, phase(TAPS_SRC, "PBXSourcesBuildPhase", "Sources", [(TAPS_BUILD, TAPS_FILE, "Taps.swift")]), "Sources")
+put("PBXFrameworksBuildPhase", TAPS_FW, phase(TAPS_FW, "PBXFrameworksBuildPhase", "Frameworks", []), "Frameworks")
+put("PBXContainerItemProxy", TAPS_PROXY, f"{{\n\t\t\tisa = PBXContainerItemProxy;\n\t\t\tcontainerPortal = {PROJECT} /* Project object */;\n\t\t\tproxyType = 1;\n\t\t\tremoteGlobalIDString = {TARGET};\n\t\t\tremoteInfo = Bagsmith;\n\t\t}}", "PBXContainerItemProxy")
+put("PBXTargetDependency", TAPS_DEP, f"{{\n\t\t\tisa = PBXTargetDependency;\n\t\t\ttarget = {TARGET} /* Bagsmith */;\n\t\t\ttargetProxy = {TAPS_PROXY} /* PBXContainerItemProxy */;\n\t\t}}", "PBXTargetDependency")
+put("PBXNativeTarget", TAPS, f"""{{
+\t\t\tisa = PBXNativeTarget;
+\t\t\tbuildConfigurationList = {TAPS_LIST} /* Build configuration list for PBXNativeTarget "BagsmithTaps" */;
+\t\t\tbuildPhases = (
+\t\t\t\t{TAPS_SRC} /* Sources */,
+\t\t\t\t{TAPS_FW} /* Frameworks */,
+\t\t\t);
+\t\t\tbuildRules = (
+\t\t\t);
+\t\t\tdependencies = (
+\t\t\t\t{TAPS_DEP} /* PBXTargetDependency */,
+\t\t\t);
+\t\t\tname = BagsmithTaps;
+\t\t\tproductName = BagsmithTaps;
+\t\t\tproductReference = {TAPS_PRODUCT} /* BagsmithTaps.xctest */;
+\t\t\tproductType = "com.apple.product-type.bundle.ui-testing";
+\t\t}}""", "BagsmithTaps")
 put("PBXProject", PROJECT, f"""{{
 \t\t\tisa = PBXProject;
 \t\t\tattributes = {{
@@ -204,6 +241,10 @@ put("PBXProject", PROJECT, f"""{{
 \t\t\t\tTargetAttributes = {{
 \t\t\t\t\t{TARGET} = {{
 \t\t\t\t\t\tCreatedOnToolsVersion = 15.0;
+\t\t\t\t\t}};
+\t\t\t\t\t{TAPS} = {{
+\t\t\t\t\t\tCreatedOnToolsVersion = 15.0;
+\t\t\t\t\t\tTestTargetID = {TARGET};
 \t\t\t\t\t}};
 \t\t\t\t}};
 \t\t\t}};
@@ -227,12 +268,15 @@ put("PBXProject", PROJECT, f"""{{
 \t\t\tprojectRoot = "";
 \t\t\ttargets = (
 \t\t\t\t{TARGET} /* Bagsmith */,
+\t\t\t\t{TAPS} /* BagsmithTaps */,
 \t\t\t);
 \t\t}}""", "Project object")
 for cid, isa, body, name in [config(PROJ_DEBUG, "Debug", COMMON + "\n" + PROJ_DEBUG_EXTRA), config(PROJ_RELEASE, "Release", COMMON + "\n" + PROJ_RELEASE_EXTRA),
-                             config(TGT_DEBUG, "Debug", TARGET_SETTINGS), config(TGT_RELEASE, "Release", TARGET_SETTINGS)]:
+                             config(TGT_DEBUG, "Debug", TARGET_SETTINGS), config(TGT_RELEASE, "Release", TARGET_SETTINGS),
+                             config(TAPS_DEBUG, "Debug", TAPS_SETTINGS), config(TAPS_RELEASE, "Release", TAPS_SETTINGS)]:
     put(isa, cid, body, name)
-for lid, debug, release, label in [(PROJ_LIST, PROJ_DEBUG, PROJ_RELEASE, 'PBXProject "Bagsmith"'), (TARGET_LIST, TGT_DEBUG, TGT_RELEASE, 'PBXNativeTarget "Bagsmith"')]:
+for lid, debug, release, label in [(PROJ_LIST, PROJ_DEBUG, PROJ_RELEASE, 'PBXProject "Bagsmith"'), (TARGET_LIST, TGT_DEBUG, TGT_RELEASE, 'PBXNativeTarget "Bagsmith"'),
+                                   (TAPS_LIST, TAPS_DEBUG, TAPS_RELEASE, 'PBXNativeTarget "BagsmithTaps"')]:
     put("XCConfigurationList", lid, f"{{\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\t{debug} /* Debug */,\n\t\t\t\t{release} /* Release */,\n\t\t\t);\n\t\t\tdefaultConfigurationIsVisible = 0;\n\t\t\tdefaultConfigurationName = Release;\n\t\t}}", f"Build configuration list for {label}")
 
 out = ["// !$*UTF8*$!", "{", "\tarchiveVersion = 1;", "\tclasses = {", "\t};", "\tobjectVersion = 56;", "\tobjects = {"]
@@ -258,7 +302,13 @@ SCHEME = f"""<?xml version="1.0" encoding="UTF-8"?>
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
-   <TestAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv = "YES" shouldAutocreateTestPlan = "YES">
+   <TestAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv = "YES">
+      <Testables>
+         <TestableReference skipped = "NO">
+            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "{TAPS}" BuildableName = "BagsmithTaps.xctest" BlueprintName = "BagsmithTaps" ReferencedContainer = "container:{APP}.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+      </Testables>
    </TestAction>
    <LaunchAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle = "0" useCustomWorkingDirectory = "NO" ignoresPersistentStateOnLaunch = "NO" debugDocumentVersioning = "YES" debugServiceExtension = "internal" allowLocationSimulation = "YES">
       <BuildableProductRunnable runnableDebuggingMode = "0">

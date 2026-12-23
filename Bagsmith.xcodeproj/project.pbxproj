@@ -18,6 +18,7 @@
 		33E70B933131F827A36B3C04 /* FilmStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39EB15F4FCAE9A46BCFA5750 /* FilmStage.swift */; };
 		348A89BA1239EED9C10C985A /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4698F696FBE5D572D5EE918 /* Library.swift */; };
 		4119E16803009E9266ECDAF2 /* Ink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6858A251D7254CC554DB0BB /* Ink.swift */; };
+		4A96769582DFF5DF8D0CAD34 /* Taps.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0BA78414976D7CC40F8D3C /* Taps.swift */; };
 		563A0E2CD8893234350142D6 /* PatternBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8386D7560AA7810E1D7B6FC8 /* PatternBook.swift */; };
 		5B46929E78517E82AA2FBC8A /* InkPen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D456F25ADDE11FCE244118 /* InkPen.swift */; };
 		5E3B15BA324B9C33BE951B81 /* StageFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B9346C40EDEA28C714C933 /* StageFrame.swift */; };
@@ -48,6 +49,16 @@
 		FC2B5203984DF96DF439FD7B /* Shop.swift in Sources */ = {isa = PBXBuildFile; fileRef = E217ECF8049D465FC4341875 /* Shop.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		B21176A6D768582F2ABA943F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 42AEFBAE01D2DFD981F7DA7D;
+			remoteInfo = Bagsmith;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		02FF9E76EC7A80238B0B2264 /* PatternScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PatternScreen.swift"; sourceTree = "<group>"; };
 		0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
@@ -61,6 +72,7 @@
 		5795E61B278AF3A9EDBA9052 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
 		5B43E2836546C186363B6ED7 /* PrintScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PrintScreen.swift"; sourceTree = "<group>"; };
 		5C6958332EC99A4EECCBE1F7 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Localizable.xcstrings"; sourceTree = "<group>"; };
+		5FF1EE385D2F305C16B7ABC6 /* BagsmithTaps.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BagsmithTaps.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		66F2ED4A318E8B828C8624B9 /* Solids.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Solids.swift"; sourceTree = "<group>"; };
 		6AA1F846082FCEBB905A056A /* Patterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Patterns.swift"; sourceTree = "<group>"; };
 		6C2677450A43F6DFCD335305 /* Home.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Home.swift"; sourceTree = "<group>"; };
@@ -73,6 +85,7 @@
 		A0CD54E9CC194FCD8C320442 /* FilmSteps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilmSteps.swift"; sourceTree = "<group>"; };
 		A43775CA8F1403556713D990 /* Tape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tape.swift"; sourceTree = "<group>"; };
 		AC388FF1111CD6A34F1896B3 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "OFL.txt"; sourceTree = "<group>"; };
+		AD0BA78414976D7CC40F8D3C /* Taps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Taps.swift; path = Tests/BagsmithTaps/Taps.swift; sourceTree = SOURCE_ROOT; };
 		B2D759184F5AE42E1A039CF1 /* Relief.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Relief.swift"; sourceTree = "<group>"; };
 		B6FC781254C3B17BA679C3DF /* Nesting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Nesting.swift"; sourceTree = "<group>"; };
 		B747E54C5A920B10DFD85C0C /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Studio.swift"; sourceTree = "<group>"; };
@@ -92,6 +105,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		18D4410D643CFC523C31C226 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4FCBC29864E7C7752B7E193F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -153,6 +173,7 @@
 			isa = PBXGroup;
 			children = (
 				F5BF48AA40CAD7891EB709FC /* Bagsmith.app */,
+				5FF1EE385D2F305C16B7ABC6 /* BagsmithTaps.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -184,6 +205,7 @@
 			isa = PBXGroup;
 			children = (
 				D5B2B5D1F5CA955AE2C12251 /* Bagsmith */,
+				AD0BA78414976D7CC40F8D3C /* Taps.swift */,
 				86024CAD1E83101D97359D73 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -208,6 +230,23 @@
 			productReference = F5BF48AA40CAD7891EB709FC /* Bagsmith.app */;
 			productType = "com.apple.product-type.application";
 		};
+		E926EEBAC5ACB3DB53D26DA3 /* BagsmithTaps */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1E7CF2CBACC6FD60BC97967C /* Build configuration list for PBXNativeTarget "BagsmithTaps" */;
+			buildPhases = (
+				97CB474C6F1FBAF607923E56 /* Sources */,
+				18D4410D643CFC523C31C226 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				486181DC4FAF0B0DAB43E08D /* PBXTargetDependency */,
+			);
+			name = BagsmithTaps;
+			productName = BagsmithTaps;
+			productReference = 5FF1EE385D2F305C16B7ABC6 /* BagsmithTaps.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -220,6 +259,10 @@
 				TargetAttributes = {
 					42AEFBAE01D2DFD981F7DA7D = {
 						CreatedOnToolsVersion = 15.0;
+					};
+					E926EEBAC5ACB3DB53D26DA3 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = 42AEFBAE01D2DFD981F7DA7D;
 					};
 				};
 			};
@@ -243,6 +286,7 @@
 			projectRoot = "";
 			targets = (
 				42AEFBAE01D2DFD981F7DA7D /* Bagsmith */,
+				E926EEBAC5ACB3DB53D26DA3 /* BagsmithTaps */,
 			);
 		};
 /* End PBXProject section */
@@ -264,6 +308,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		97CB474C6F1FBAF607923E56 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A96769582DFF5DF8D0CAD34 /* Taps.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C197A1D4E0DE673615AC32CB /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -305,6 +357,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		486181DC4FAF0B0DAB43E08D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 42AEFBAE01D2DFD981F7DA7D /* Bagsmith */;
+			targetProxy = B21176A6D768582F2ABA943F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		0CF8206AA0B385A93D33097D /* Release */ = {
@@ -458,9 +518,46 @@
 			};
 			name = Release;
 		};
+		D7D563796BDEEE73E2FA3AC8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ceude.bagsmith.taps;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Bagsmith;
+			};
+			name = Release;
+		};
+		FD1C7A87A66EB2265BE1849D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ceude.bagsmith.taps;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Bagsmith;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		1E7CF2CBACC6FD60BC97967C /* Build configuration list for PBXNativeTarget "BagsmithTaps" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD1C7A87A66EB2265BE1849D /* Debug */,
+				D7D563796BDEEE73E2FA3AC8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		3705C4875D11BB865EF727AA /* Build configuration list for PBXNativeTarget "Bagsmith" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

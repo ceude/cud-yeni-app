@@ -1,0 +1,50 @@
+name: Taps
+# Uses the app with real taps on simulators and reports every control that does not answer. Results and pictures: branches ci-taps-*.
+on:
+  workflow_dispatch:
+    inputs:
+      runners: { type: string, default: '["macos-26-intel","macos-15-intel"]', description: 'JSON list of machines' }
+      only: { type: string, default: '', description: 'one test, for example testSeamFromHome' }
+concurrency: { group: taps, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  taps:
+    strategy: { fail-fast: false, matrix: { os: "${{ fromJSON(inputs.runners) }}" } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          mkdir -p shots
+          X=$(ls -d /Applications/Xcode_2[67]*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          # the oldest system on macOS 15, the newest one elsewhere
+          case ${{ matrix.os }} in macos-15*) N=head;; *) N=tail;; esac
+          RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | $N -n 1)
+          DEV=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[678]-Pro ' | tail -n 1); [ -z "$DEV" ] && DEV=com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro
+          U=$(xcrun simctl create taps $DEV "$RT"); echo "U=$U" >> $GITHUB_ENV; xcrun simctl boot $U &
+          set +e
+          xcodebuild build-for-testing -project Bagsmith.xcodeproj -scheme Bagsmith -configuration Debug -destination "platform=iOS Simulator,id=$U" \
+            -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= SWIFT_OPTIMIZATION_LEVEL=-O > build.log 2>&1
+          R=$?
+          { echo "$X exit $R"; echo "$RT $DEV"; grep -E "error:|BUILD" build.log | sort -u | head -40; } | tee shots/build.txt; exit $R
+      - name: Taps
+        run: |
+          xcrun simctl bootstatus $U -b > /dev/null
+          set +e
+          ONLY="${{ inputs.only }}"; [ -n "$ONLY" ] && ONLY="-only-testing:BagsmithTaps/Taps/$ONLY"
+          xcodebuild test-without-building -project Bagsmith.xcodeproj -scheme Bagsmith -destination "platform=iOS Simulator,id=$U" \
+            -derivedDataPath dd -resultBundlePath r.xcresult $ONLY > test.log 2>&1
+          R=$?
+          grep -E "error:|Test Case .*(passed|failed)|Executed|TEST" test.log | sed 's/.*Taps.swift/Taps.swift/' | tee shots/result.txt
+          xcrun xcresulttool export attachments --path r.xcresult --output-path att > /dev/null 2>&1
+          [ -d att ] && find att -name '*.png' -size -6000k | head -30 | while read f; do cp "$f" shots/; done; cp att/manifest.json shots/ 2>/dev/null
+          find ~/Library/Logs/DiagnosticReports -name 'Bagsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
+          exit $R
+      - name: Publish
+        if: always()
+        run: |
+          B=ci-taps-${{ matrix.os }}
+          cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
+          echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Taps for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
