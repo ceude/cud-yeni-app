@@ -40,8 +40,8 @@ private struct Rise: ViewModifier {
 }
 extension View { func rises(_ n: Int) -> some View { modifier(Rise(n: n)) } }
 
-/// A needle races round and sews a bag, leather runs in behind it under a passing light and the initial is struck into it. The name lands
-/// below, both stand together for a moment and glide to their place on the page as one, while the light takes the leather with it.
+/// A needle sews a bag, leather with the initial in it appears between the stitches and the name lands below. Both stand together for a
+/// moment and glide to their place on the page as one, while the leather fades back to the stitches. Nothing hits, nothing flashes.
 struct Opening: View {
     @Environment(Curtain.self) private var curtain
     @Environment(\.accessibilityReduceMotion) private var still
@@ -89,39 +89,19 @@ struct Opening: View {
 
     private func emblem(_ t: Double, _ s: OpeningScore, _ side: CGFloat, _ go: CGFloat) -> some View {
         let sewn: CGFloat = still ? 1 : s.part(s.sew, t), tilt: Double = still ? 0 : Double(1 - s.part(s.lean, t))
-        let off: CGFloat = min(1, max(0, (go - 0.42) / 0.5))
+        let off: CGFloat = min(1, max(0, (go - 0.3) / 0.62))
         return ZStack {
             BagStitches(sewn: sewn).fill(Theme.thread)
-            if curtain.full && !still && off < 1 && t > s.hide.0 { leather(t, s, side, off * off * (3 - 2 * off)) }
+            if curtain.full && !still && off < 1 && t > s.hide.0 {
+                // larger than the emblem because of its shadow, but it must not make the stitches larger too
+                Image("EmblemStamped").resizable().frame(width: side / 0.74, height: side / 0.74).frame(width: side, height: side)
+                    .offset(y: side * 0.005).opacity(s.part(s.hide, t) * (1 - off * off * (3 - 2 * off)))
+            }
             if !still { needle(t, s, side) }
         }
         .frame(width: side, height: side)
-        .scaleEffect(curtain.full && !still ? s.strike(t) : 1)
         .rotationEffect(.degrees(-10 * tilt))
         .rotation3DEffect(.degrees(46 * tilt), axis: (x: 1, y: 0.18, z: 0), perspective: 0.55)
-    }
-
-    private func leather(_ t: Double, _ s: OpeningScore, _ side: CGFloat, _ off: CGFloat) -> some View {
-        let w: CGFloat = side / 0.74, k: CGFloat = s.part(s.hide, t), press: CGFloat = s.part((s.stamp, s.stamp + 0.05), t), light: CGFloat = s.part(s.light, t)
-        // comes and goes with the same soft edge, corner to corner
-        let x: CGFloat = -0.35 + 1.35 * (off > 0 ? off : k), edge: [Color] = off > 0 ? [.black.opacity(0), .black] : [.black, .black.opacity(0)], g: CGFloat = -0.5 + 1.8 * light
-        let bag = ZStack {
-            Image("EmblemPlain").resizable()
-            Image("EmblemStamped").resizable().opacity(press)
-        }
-        return bag
-            .overlay {
-                LinearGradient(stops: [.init(color: .white.opacity(0), location: 0), .init(color: .white.opacity(0.85), location: 0.5), .init(color: .white.opacity(0), location: 1)],
-                               startPoint: UnitPoint(x: g - 0.2, y: g - 0.32), endPoint: UnitPoint(x: g + 0.2, y: g + 0.08))
-                    .mask { Image("EmblemPlain").resizable() }
-                    .blendMode(.softLight)
-            }
-            .compositingGroup()
-            .mask { LinearGradient(colors: edge, startPoint: UnitPoint(x: x, y: x), endPoint: UnitPoint(x: x + 0.35, y: x + 0.35)) }
-            .frame(width: w, height: w)
-            // larger than the emblem because of its shadow, but it must not make the stitches larger too
-            .frame(width: side, height: side)
-            .offset(y: side * 0.005)
     }
 
     /// Every letter comes from a little below and outside, out of focus, and lands sharp.
@@ -176,14 +156,14 @@ private struct Needle: Shape {
 
 /// When everything happens, in seconds. Sewn briskly, then a moment for the name, then an unhurried way to the page.
 struct OpeningScore {
-    var sew: (Double, Double), lean: (Double, Double), hide: (Double, Double), light: (Double, Double), stamp: Double, move: (Double, Double), name: Double, step: Double, landing: Double
+    var sew: (Double, Double), lean: (Double, Double), hide: (Double, Double), move: (Double, Double), name: Double, step: Double, landing: Double
     /// The page starts to rise when the way is clear.
     var lift: Double { move.0 + (move.1 - move.0) * 0.52 }
     init(_ full: Bool) {
         if full {
-            sew = (0.05, 1.1); lean = (0, 1.45); hide = (0.84, 1.32); light = (1.0, 1.95); stamp = 1.42; move = (2.35, 3.8); name = 1.56; step = 0.05; landing = 0.85
+            sew = (0.05, 1.1); lean = (0, 1.45); hide = (0.8, 1.6); move = (2.0, 3.6); name = 1.25; step = 0.05; landing = 0.85
         } else {
-            sew = (0.02, 0.75); lean = (0, 0.9); hide = (9, 9); light = (9, 9); stamp = 9; move = (0.8, 1.9); name = 0.4; step = 0.03; landing = 0.6
+            sew = (0.02, 0.75); lean = (0, 0.9); hide = (9, 9); move = (0.8, 1.9); name = 0.4; step = 0.03; landing = 0.6
         }
     }
     func part(_ a: (Double, Double), _ t: Double) -> CGFloat {
@@ -199,20 +179,11 @@ struct OpeningScore {
         let from: Double = name + step * Double(i), x: Double = min(1, max(0, (t - from) / landing))
         return CGFloat(1 - pow(1 - x, 3.2))
     }
-    /// Drawn back a little, struck, and ringing out.
-    func strike(_ t: Double) -> CGFloat {
-        let u: Double = t - stamp
-        if u < 0 { return 1 + 0.03 * part((stamp - 0.18, stamp), t) }
-        if u < 0.045 { return 1.03 - 0.085 * CGFloat(u / 0.045) }
-        let v: Double = u - 0.045
-        return 1 - 0.055 * CGFloat(exp(-13 * v) * cos(24 * v))
-    }
 }
 
 /// Runs with the pictures that are really shown, so a busy moment at launch makes the opening wait instead of jump.
 @MainActor final class OpeningClock {
-    private var t = 0.0, last: Date?, struck = false, lifted = false, ended = false
-    private let press = UIImpactFeedbackGenerator(style: .rigid)
+    private var t = 0.0, last: Date?, lifted = false, ended = false
 
     func tick(_ now: Date, _ c: Curtain, _ still: Bool) -> Double {
         let s = OpeningScore(c.full)
@@ -221,11 +192,10 @@ struct OpeningScore {
         #if DEBUG
         if Demo.scene == "opening" { t = UserDefaults.standard.double(forKey: "at") }
         #endif
-        if c.full && !struck && t > 0.9 && !still { struck = true; press.prepare(); after(s.stamp - t + 0.02) { self.press.impactOccurred(intensity: 1) } }
         if !lifted && (still || t > s.lift) { lifted = true; after(0) { c.lift() } }
         if !ended && t >= (still ? 0.4 : s.move.1 + 0.04) { ended = true; after(0) { c.end() } }
         return t
     }
-    func skip(_ c: Curtain) { let s = OpeningScore(c.full); if t < s.move.0 { t = s.move.0; struck = true } }
+    func skip(_ c: Curtain) { let s = OpeningScore(c.full); if t < s.move.0 { t = s.move.0 } }
     private func after(_ d: Double, _ f: @escaping @MainActor () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + max(0, d)) { f() } }
 }

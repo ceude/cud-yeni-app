@@ -37,12 +37,12 @@ xgym|-demo films -pattern gym|22
 xbarrel|-demo films -pattern barrel|22
 filmiron|-demo film -pattern basket -film 1 -at 0.5|12
 opena|-demo opening -at 0.6|6
-openb|-demo opening -at 1.05|6
-openc|-demo opening -at 1.9|6
-opend|-demo opening -at 2.3|6
-opene|-demo opening -at 3.1|6
-openf|-demo opening -at 3.3 -hi 1|8
-openg|-demo opening -at 3.83 -hi 1|8
+openb|-demo opening -at 1.0|6
+openc|-demo opening -at 1.3|6
+opend|-demo opening -at 1.95|6
+opene|-demo opening -at 2.75|6
+openf|-demo opening -at 3.05 -hi 1|8
+openg|-demo opening -at 3.63 -hi 1|8
 openh|-demo opening -short 1 -at 0.6|6
 openi|-demo opening -short 1 -at 1.5|8
 openj|-demo opening -short 1 -at 2.2|10
