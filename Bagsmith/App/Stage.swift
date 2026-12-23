@@ -528,20 +528,13 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
     }
 
     private func threads(_ list: [StageFrame.Stitch], _ v: [SIMD3<Float>], _ n: [SIMD3<Float>]) -> SCNGeometry {
-        var p: [SCNVector3] = [], q: [SCNVector3] = [], idx: [Int32] = []
-        p.reserveCapacity(list.count * 4); q.reserveCapacity(list.count * 4)
-        for s in list {
-            let i = Int(s.tri.x), j = Int(s.tri.y), l = Int(s.tri.z)
-            func at(_ w: SIMD3<Float>, _ x: [SIMD3<Float>]) -> SIMD3<Float> { let a: SIMD3<Float> = x[i] * w.x, b: SIMD3<Float> = x[j] * w.y, c: SIMD3<Float> = x[l] * w.z; return a + b + c }
-            let up: SIMD3<Float> = simd_normalize(at(SIMD3<Float>(repeating: 1.0 / 3), n))
-            let lift: SIMD3<Float> = up * 0.5
-            let a: SIMD3<Float> = at(s.a, v) + lift, b: SIMD3<Float> = at(s.b, v) + lift
-            let side: SIMD3<Float> = simd_normalize(simd_cross(up, b - a)) * 0.55
-            let base = Int32(p.count)
-            for c in [a - side, b - side, b + side, a + side] { p.append(SCNVector3(c.x * Self.k, c.y * Self.k, c.z * Self.k)); q.append(SCNVector3(up.x, up.y, up.z)) }
-            idx += [base, base + 1, base + 2, base, base + 2, base + 3]
+        let t = Stitching(list, v, n), k = Self.k
+        func source<T>(_ a: [T], _ s: SCNGeometrySource.Semantic, _ c: Int) -> SCNGeometrySource {
+            SCNGeometrySource(data: a.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: s, vectorCount: a.count, usesFloatComponents: true, componentsPerVector: c, bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<T>.stride)
         }
-        return SCNGeometry(sources: [SCNGeometrySource(vertices: p), SCNGeometrySource(normals: q)], elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)])
+        let e = SCNGeometryElement(data: t.index.withUnsafeBufferPointer { Data(buffer: $0) }, primitiveType: .triangles, primitiveCount: t.index.count / 3, bytesPerIndex: 4)
+        let p: [SIMD3<Float>] = t.pos.map { (q: SIMD3<Float>) -> SIMD3<Float> in q * k }
+        return SCNGeometry(sources: [source(p, .vertex, 3), source(t.nrm, .normal, 3), source(t.uv, .texcoord, 2), source(t.tone, .color, 4)], elements: [e])
     }
 
     private func geometry(_ v: [SIMD3<Float>], _ n: [SIMD3<Float>], _ p: StageFrame.Part, inside: Bool = false) -> SCNGeometry {
@@ -593,7 +586,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
     private func thread(_ key: String, on c: Ink) {
         let m = material(key + "/sew"), light: Bool = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.7
         m.diffuse.contents = (light ? Ink.mix(c, Ink(0x7A6A50), 0.55) : Ink.mix(c, Ink(0xFFFFFF), 0.72)).ui
-        m.roughness.contents = 0.7; m.isDoubleSided = true; m.multiply.contents = Looks.dim
+        m.roughness.contents = 0.7; m.isDoubleSided = true
+        m.multiply.contents = Looks.twist; m.multiply.wrapS = .repeat; m.multiply.wrapT = .clamp; m.multiply.mipFilter = .linear; m.multiply.maxAnisotropy = 8
     }
 
     private func material(_ key: String) -> SCNMaterial {
@@ -722,6 +716,19 @@ enum Looks {
     static let weaveSize = CGSize(width: 120, height: 120)
     /// The middle of `grain`, for everything else in the same light.
     static let dim = UIColor(red: 0.906, green: 0.906, blue: 0.906, alpha: 1)
+
+    /// The turns of a twisted thread, as light as `dim` on top and darker between them.
+    static let twist: UIImage = {
+        let n = 96
+        var px = [UInt8](repeating: 255, count: n * n * 4)
+        for y in 0..<n { for x in 0..<n {
+            let a: Double = Double(x) / Double(n) * 3 + Double(y) / Double(n) * 1.5
+            let off: Double = abs(a - a.rounded(.down) - 0.5) * 2, light: Double = 231 * (1 - 0.4 * off * off * off), i: Int = (y * n + x) * 4
+            for c in 0..<3 { px[i + c] = UInt8(light) }
+        } }
+        let c = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        return UIImage(cgImage: c.makeImage()!)
+    }()
 
     /// Normal map of a plain weave.
     static let threads: UIImage = {

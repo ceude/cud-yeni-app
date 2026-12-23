@@ -156,4 +156,21 @@ final class ReliefTests: XCTestCase {
             }
         } }
     }
+
+    /// Every stitch is a whole piece of thread that rises out of the cloth and ends in it.
+    func testStitchesAreThread() {
+        for info in Catalog.all {
+            for p in StageFrame.make(info.base).parts where !p.stitches.isEmpty {
+                let t = Stitching(p.stitches, p.pos, p.nrm), each = t.pos.count / p.stitches.count
+                XCTAssertEqual(t.nrm.count, t.pos.count); XCTAssertEqual(t.uv.count, t.pos.count); XCTAssertEqual(t.tone.count, t.pos.count)
+                XCTAssertTrue(t.index.allSatisfy { $0 >= 0 && Int($0) < t.pos.count })
+                XCTAssertTrue(t.pos.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+                for (k, s) in p.stitches.enumerated() {
+                    let own = t.pos[(k * each)..<((k + 1) * each)], i = Int(s.tri.x), up = p.nrm[i], high = own.map { (($0 - p.pos[i]) * up).sum() }
+                    XCTAssertLessThan((own.first! - own.last!).x.magnitude, 5, "\(info.id) \(p.key)")
+                    XCTAssertGreaterThan(high.max()! - high.min()!, 0.4, "\(info.id) \(p.key)")
+                }
+            }
+        }
+    }
 }

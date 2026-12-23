@@ -33,6 +33,7 @@
 		7DFEF967B5DE593EDB857472 /* FilmPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC988B5E56751657A6AF40F /* FilmPlayer.swift */; };
 		8DF23C3A4DF59F74300C83EF /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BA98300E0D440EBA5B5E70 /* Extras.swift */; };
 		945EC6EEE2F16E006EB0CFF2 /* Patterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA1F846082FCEBB905A056A /* Patterns.swift */; };
+		9B82C6CFD1451037615F10B2 /* Stitching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07C37FD9E36D9F852B7B852B /* Stitching.swift */; };
 		9DDB6CDE6BC281BCE9359F9E /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */; };
 		A2A2BA2C9630988B7EAD8AC4 /* FilmKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F6BE96750E1CAADD3A0DC6F /* FilmKit.swift */; };
 		A68D1F3D13ECB870BF9211DB /* FilmEdges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B3212DC3A1AD2F561A2C2FB /* FilmEdges.swift */; };
@@ -71,6 +72,7 @@
 /* Begin PBXFileReference section */
 		02FF9E76EC7A80238B0B2264 /* PatternScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PatternScreen.swift"; sourceTree = "<group>"; };
 		06B863183F08FD5465BFC719 /* Hands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Hands.swift"; sourceTree = "<group>"; };
+		07C37FD9E36D9F852B7B852B /* Stitching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stitching.swift"; sourceTree = "<group>"; };
 		0C785DF94E788C0913FEF7E9 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
 		1377EB8EECA75AEBAF9BF17E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		189AC0FD692AE1D06D4A9496 /* BagsmithDisplay-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BagsmithDisplay-Regular.ttf"; sourceTree = "<group>"; };
@@ -191,6 +193,7 @@
 				B2D759184F5AE42E1A039CF1 /* Relief.swift */,
 				66F2ED4A318E8B828C8624B9 /* Solids.swift */,
 				72B9346C40EDEA28C714C933 /* StageFrame.swift */,
+				07C37FD9E36D9F852B7B852B /* Stitching.swift */,
 				F3D549D912B1E6F581B4270F /* Trims.swift */,
 			);
 			path = "Core";
@@ -388,6 +391,7 @@
 				75E9149D88D1F93557D41DAC /* Relief.swift in Sources */,
 				B89CE059E256AF6D5A4D4034 /* Solids.swift in Sources */,
 				5E3B15BA324B9C33BE951B81 /* StageFrame.swift in Sources */,
+				9B82C6CFD1451037615F10B2 /* Stitching.swift in Sources */,
 				C502D10E92F53FD721BBC697 /* Trims.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -101,7 +101,8 @@ if args.count > 1, args[1] == "look" {
         let open = ProcessInfo.processInfo.environment["FLAT"] != nil
         func flat(_ a: [SIMD3<Float>]) -> [Double] { a.flatMap { [Double($0.x), Double($0.y), Double($0.z)] } }
         let parts = f.parts.map { (p: StageFrame.Part) -> [String: Any] in
-            ["m": "\(p.material)", "b": p.backed, "bk": flat(p.back), "p": flat(open ? p.flat : p.pos), "n": flat(open ? p.pos.map { _ in SIMD3(0, 0, 1) } : p.nrm), "uv": p.uv.flatMap { [Double($0.x), Double($0.y)] }, "i": p.index.map { Int($0) }, "s": p.shade.map { Double($0.x) }, "in": p.inner.map { Double($0.x) }, "d": p.depth.map { Double($0) },
+            let sewn = Stitching(p.stitches, open ? p.flat : p.pos, open ? p.pos.map { _ in SIMD3(0, 0, 1) } : p.nrm)
+            return ["sp": flat(sewn.pos), "sn": flat(sewn.nrm), "st": sewn.uv.flatMap { [Double($0.x), Double($0.y)] }, "sl": sewn.tone.map { Double($0.x) }, "si": sewn.index.map { Int($0) }, "m": "\(p.material)", "b": p.backed, "bk": flat(p.back), "p": flat(open ? p.flat : p.pos), "n": flat(open ? p.pos.map { _ in SIMD3(0, 0, 1) } : p.nrm), "uv": p.uv.flatMap { [Double($0.x), Double($0.y)] }, "i": p.index.map { Int($0) }, "s": p.shade.map { Double($0.x) }, "in": p.inner.map { Double($0.x) }, "d": p.depth.map { Double($0) },
              "t": p.stitches.flatMap { [Double($0.tri.x), Double($0.tri.y), Double($0.tri.z), Double($0.a.x), Double($0.a.y), Double($0.a.z), Double($0.b.x), Double($0.b.y), Double($0.b.z)] }] }
         let o: [String: Any] = ["low": flat([f.low]), "high": flat([f.high]), "parts": parts, "ground": f.ground.dark.map { Int($0) }, "reach": Double(f.ground.reach), "mid": [Double(f.ground.middle.x), Double(f.ground.middle.y)]]
         write(info.id.rawValue + ".json", o)
