@@ -825,6 +825,20 @@ struct BagView: UIViewRepresentable {
         }
     }
 
+    #if DEBUG
+    /// The same view, larger and from either side, with the distance of the camera so that several bags can be shown at one scale.
+    nonisolated static func large(_ d: Design, side: CGFloat, yaw: Float) -> (UIImage, Float) {
+        let st = BagStage()
+        st.margin = 1.2; st.drop = 0; st.air = 1
+        st.showNow(d)
+        st.look(yaw: yaw, pitch: 0.2, at: true)
+        st.step(1.0 / 60, aspect: 1)
+        let r = SCNRenderer(device: nil, options: nil)
+        r.scene = st.scene; r.pointOfView = st.camera
+        return (r.snapshot(atTime: 0, with: CGSize(width: side, height: side), antialiasingMode: .multisampling4X), st.camera.position.z / cos(st.camera.eulerAngles.x))
+    }
+    #endif
+
     nonisolated static func render(_ d: Design, side: CGFloat) -> UIImage {
         let st = BagStage()
         st.margin = 1.12; st.drop = 0; st.air = 1

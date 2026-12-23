@@ -56,6 +56,7 @@ struct Root: View {
         }
         .onAppear {
             #if DEBUG
+            if Demo.scene == "renders" { Demo.renders() }
             if Demo.on { Demo.route(&path); welcome = Demo.scene == "welcome" || (Demo.scene == "opening" && UserDefaults.standard.bool(forKey: "hi")); offer = Demo.scene == "offer" || Demo.scene == "doors"; return }
             #endif
             if !prefs.welcomed { welcome = true }
@@ -116,6 +117,21 @@ extension View {
         for b in library.bags { library.remove(b) }
         let shelf: [(PatternID, Weave, Int)] = [(.gym, .wide, 10), (.basket, .check, 16), (.sleeve, .plain, 14), (.bucket, .plain, 13), (.cosmetic, .gingham, 14), (.tote, .stripe, 10), (.crossbody, .plain, 12)]
         for s in shelf { var b = bag(s.0); b.outer = FabricChoice(s.1, s.2); library.save(b) }
+    }
+    /// Every bag as a large picture on nothing, for the App Store pictures. Lands in the app's documents.
+    static func renders() {
+        guard let home = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let all: [Design] = Catalog.all.map { bag($0.id) }
+        Task.detached {
+            var facts: [String: Double] = [:]
+            for d in all { for (name, yaw) in [("l", Float(-0.48)), ("r", Float(0.42))] {
+                let (img, far) = Gallery.large(d, side: 1800, yaw: yaw)
+                let key: String = d.spec.pattern.rawValue + "-" + name
+                facts[key] = Double(far)
+                try? img.pngData()?.write(to: home.appendingPathComponent(key + ".png"))
+            } }
+            try? JSONEncoder().encode(facts).write(to: home.appendingPathComponent("facts.json"))
+        }
     }
     static func route(_ path: inout [Route]) {
         switch scene {
