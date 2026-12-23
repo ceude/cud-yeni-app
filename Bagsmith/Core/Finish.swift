@@ -195,10 +195,39 @@ extension Relief.Sheet {
         for e in rim {
             guard let a = section(e.a, e.kind), let b = section(e.b, e.kind) else { continue }
             let count: Int32 = e.kind == .seam ? 9 : (e.kind == .zip ? 13 : 14)
-            for k in 0..<(count - 1) { strips += [a + k, b + k, a + k + 1, b + k, b + k + 1, a + k + 1] }
+            let host: Int = beside[Self.key(e.a, e.b)].map { Int($0.x) } ?? -1
+            for k in 0..<(count - 1) {
+                lay(a + k, b + k, a + k + 1, host, &strips)
+                lay(b + k, b + k + 1, a + k + 1, host, &strips)
+            }
         }
         index += strips
     }
+
+    /// Where strips meet in a corner a triangle can stand upright or fold back. On the flat cloth it is then a line, and without a direction of
+    /// the threads the light on it, and on everything around it, turns black. Such a triangle gets its own points, measured in its own plane.
+    private mutating func lay(_ a: Int32, _ b: Int32, _ c: Int32, _ host: Int, _ to: inout [Int32]) {
+        let i = Int(a), j = Int(b), k = Int(c), e: F3 = pos[j] - pos[i], f: F3 = pos[k] - pos[i], g: F3 = cross(e, f), size: Float = dot(g, g).squareRoot()
+        if size < 1e-4 { return }
+        func turn(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> Float { p.x * q.y - p.y * q.x }
+        guard host >= 0 else { to += [a, b, c]; return }
+        let x0 = Int(index[host]), x1 = Int(index[host + 1]), x2 = Int(index[host + 2])
+        let p: SIMD2<Float> = uv[x1] - uv[x0], q: SIMD2<Float> = uv[x2] - uv[x0], det: Float = turn(p, q), way: Float = det < 0 ? -1 : 1
+        if turn(uv[j] - uv[i], uv[k] - uv[i]) * way > size * 0.06 || abs(det) < 1e-7 { to += [a, b, c]; return }
+        // the threads of the cloth it lies on, turned into its plane
+        let up: F3 = g / size, s: F3 = pos[x1] - pos[x0], t: F3 = pos[x2] - pos[x0]
+        let across: F3 = unit((s * q.y - t * p.y) / det), along: F3 = unit((t * p.x - s * q.x) / det)
+        var x: F3 = across - up * dot(across, up)
+        if dot(x, x) < 0.1 { let y: F3 = along - up * dot(along, up); x = cross(y, up) * way }
+        x = unit(x)
+        let y: F3 = cross(up, x) * way, from: SIMD2<Float> = uv[i]
+        for (v, d) in [(i, F3(0, 0, 0)), (j, e), (k, f)] {
+            to.append(Int32(pos.count))
+            pos.append(pos[v]); nrm.append(nrm[v]); uv.append(from + SIMD2(dot(d, x), dot(d, y))); flat.append(flat[v])
+            out.append(out[v]); inside.append(inside[v]); room.append(room[v]); far.append(far[v]); dip.append(dip[v])
+        }
+    }
+    private func cross(_ a: F3, _ b: F3) -> F3 { F3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
 
     private func dot(_ a: F3, _ b: F3) -> Float { (a * b).sum() }
     private func unit(_ a: F3) -> F3 { let l: Float = dot(a, a).squareRoot(); return l > 1e-6 ? a / l : F3(0, 0, 1) }

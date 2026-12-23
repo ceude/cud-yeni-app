@@ -71,7 +71,9 @@ final class ReliefTests: XCTestCase {
                 XCTAssertGreaterThan(p.index.count, p.cloth, "\(p.key) has plain edges")
                 for t in stride(from: 0, to: p.index.count, by: 3) { for k in 0..<3 {
                     let a = Int(p.index[t + k]), b = Int(p.index[t + (k + 1) % 3]), d = p.flat[a] - p.flat[b], u = p.uv[a] - p.uv[b]
-                    XCTAssertEqual((d * d).sum().squareRoot(), (u * u).sum().squareRoot(), accuracy: 1.4, "\(p.key)")
+                    let lies: Float = (d * d).sum().squareRoot(), long: Float = (u * u).sum().squareRoot()
+                    // a few triangles in the corners of the edges are measured where they stand; none is longer than one cell of the cloth, so none reaches another piece
+                    if t < p.cloth { XCTAssertEqual(lies, long, accuracy: 1.4, "\(p.key)") } else { XCTAssertLessThan(lies, max(long + 1.4, 14), "\(p.key)") }
                 } }
             }
         }
@@ -126,5 +128,32 @@ final class ReliefTests: XCTestCase {
                 XCTAssertLessThan(wide[wide.count - 1], 1.2, "\(info.id) \(id)")
             }
         }
+    }
+
+    /// The light on the weave needs to know which way the threads run, at every point and on every triangle.
+    func testEveryThreadHasADirection() {
+        for info in Catalog.all { for lined in [true, false] {
+            var s = info.base
+            s.lined = lined
+            for p in StageFrame.make(s).parts {
+                guard case .cloth = p.material else { continue }
+                var sum = [SIMD3<Float>](repeating: SIMD3(0, 0, 0), count: p.pos.count), hand = [Float](repeating: 0, count: p.pos.count), flat = 0, twisted = 0
+                for t in stride(from: 0, to: p.index.count, by: 3) {
+                    let i = Int(p.index[t]), j = Int(p.index[t + 1]), k = Int(p.index[t + 2])
+                    let a = p.uv[j] - p.uv[i], b = p.uv[k] - p.uv[i], det = a.x * b.y - a.y * b.x
+                    if abs(det) < 1e-7 { flat += 1; continue }
+                    let du = ((p.pos[j] - p.pos[i]) * b.y - (p.pos[k] - p.pos[i]) * a.y) / det, l = (du * du).sum().squareRoot()
+                    if l < 1e-6 { flat += 1; continue }
+                    for v in [i, j, k] {
+                        sum[v] += du / l
+                        if hand[v] * det < 0 { twisted += 1 } else { hand[v] = det < 0 ? -1 : 1 }
+                    }
+                }
+                let lost = p.index.filter { let d = sum[Int($0)]; return (d * d).sum() < 0.01 }.count
+                XCTAssertEqual(flat, 0, "\(info.id) \(p.key) lined \(lined)")
+                XCTAssertEqual(twisted, 0, "\(info.id) \(p.key) lined \(lined)")
+                XCTAssertEqual(lost, 0, "\(info.id) \(p.key) lined \(lined)")
+            }
+        } }
     }
 }
