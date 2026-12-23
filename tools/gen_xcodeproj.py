@@ -189,7 +189,7 @@ put("PBXNativeTarget", TARGET, f"""{{
 \t\t\t);
 \t\t\tdependencies = (
 \t\t\t);
-\t\t\t);
+\t\t\tname = Bagsmith;
 \t\t\tproductName = Bagsmith;
 \t\t\tproductReference = {PRODUCT} /* Bagsmith.app */;
 \t\t\tproductType = "com.apple.product-type.application";

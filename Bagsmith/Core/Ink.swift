@@ -100,12 +100,14 @@ enum SVG {
             let lines = width.map { wrap(t, size, bold, $0) } ?? [t]
             let rot = angle == 0 ? "" : " transform=\"rotate(\(n(angle)) \(n(at.x)) \(n(at.y)))\""
             let family = display ? "Bagsmith Display" : "Inter, Helvetica, Arial, sans-serif"
-            return lines.enumerated().map { i, l in
-                "<text x=\"\(n(at.x))\" y=\"\(n(at.y + size * (0.95 + 1.3 * Double(i))))\" font-size=\"\(n(size))\" font-family=\"\(family)\" font-weight=\"\(bold ? 700 : 400)\" fill=\"\(css(ink))\" text-anchor=\"\(anchor)\"\(rot)>\(esc(l))</text>"
+            return lines.enumerated().map { (i: Int, l: String) -> String in
+                let y: Double = at.y + size * (0.95 + 1.3 * Double(i))
+                return "<text x=\"\(n(at.x))\" y=\"\(n(y))\" font-size=\"\(n(size))\" font-family=\"\(family)\" font-weight=\"\(bold ? 700 : 400)\" fill=\"\(css(ink))\" text-anchor=\"\(anchor)\"\(rot)>\(esc(l))</text>"
             }.joined(separator: "\n")
         case let .image(_, b): return "<rect x=\"\(n(b.minX))\" y=\"\(n(b.minY))\" width=\"\(n(b.w))\" height=\"\(n(b.h))\" fill=\"#e9ebe6\"/>"
         case let .clip(b, items):
-            let id = "c\(abs(Int(b.minX * 7 + b.minY * 131 + b.w * 1009 + b.h * 77)))"
+            let sum: Double = b.minX * 7 + b.minY * 131, more: Double = b.w * 1009 + b.h * 77
+            let id = "c\(abs(Int(sum + more)))"
             return "<clipPath id=\"\(id)\"><rect x=\"\(n(b.minX))\" y=\"\(n(b.minY))\" width=\"\(n(b.w))\" height=\"\(n(b.h))\"/></clipPath><g clip-path=\"url(#\(id))\">" + items.map { render($0, wrap: wrap) }.joined(separator: "\n") + "</g>"
         }
     }

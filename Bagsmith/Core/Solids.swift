@@ -257,8 +257,11 @@ enum Solids {
         let full = 2 * Double.pi * r
         let bodySamples: [Double] = (0...n).map { (i: Int) -> Double in (z + Double(i) / Double(n) * around) / full }
         let us: [Double] = bodySamples + [1.0, 1.0 + z / full]
-        let ends = [1.0, -1.0].map { side in
-            disc(.cloth(.end, .outer), r, us, div(r, k), mirror: side > 0, copy: side > 0 ? 0 : 1, { $0 * 2 * .pi }, { V3(side * w / 2, r + $1, $0) })
+        let ends: [Patch] = [1.0, -1.0].map { (side: Double) -> Patch in
+            let x: Double = side * w / 2, right = side > 0
+            let angle: (Double) -> Double = { (u: Double) -> Double in u * 2 * Double.pi }
+            let place: (Double, Double) -> V3 = { (a: Double, b: Double) -> V3 in V3(x, r + b, a) }
+            return disc(.cloth(.end, .outer), r, us, div(r, k), mirror: right, copy: right ? 0 : 1, angle, place)
         }
         return BagSolid(patches: [body, zip] + ends, pressure: 1.0, size: V3(w, d, d))
     }

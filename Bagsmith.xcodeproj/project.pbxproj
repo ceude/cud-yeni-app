@@ -164,7 +164,7 @@
 			);
 			dependencies = (
 			);
-			);
+			name = Bagsmith;
 			productName = Bagsmith;
 			productReference = F5BF48AA40CAD7891EB709FC /* Bagsmith.app */;
 			productType = "com.apple.product-type.application";
