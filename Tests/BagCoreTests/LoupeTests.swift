@@ -104,4 +104,28 @@ final class LoupeTests: XCTestCase {
         for i in 0..<100 { _ = Loupe.cloth(over: SIMD3(Float(i) * 0.01, 0, 0), towards: v, f.parts, 1, Self.k) }
         print("one look \(Date().timeIntervalSince(t) * 10) ms")
     }
+
+    /// Close to a rim the handle in front of it gives way; a look at the handle itself shows it.
+    func testHandlesGiveWay() {
+        let f = StageFrame.make(Catalog.info(.tote).base), straps = f.parts.filter { $0.material == .strap }
+        var (l, mid) = loupe(f, 0, 0.9)
+        XCTAssertTrue(straps.allSatisfy { l.glass($0, mid, Self.k) == 1 })
+        for p in straps {
+            // the highest point of each handle, from where one looks at it
+            let top = p.pos.max { $0.y < $1.y }! * Self.k, at = SIMD3<Float>(top.x, top.y - mid, top.z)
+            l.hold(at, among: f.parts, mid: mid, scale: Self.k); l.visit(at, l.most)
+            for _ in 0..<200 { if !l.step(1 / 30, among: f.parts, mid: mid, scale: Self.k) { break } }
+            XCTAssertGreaterThan(l.glass(p, mid, Self.k), 0.95)
+        }
+        // whatever the camera comes nearer to than 8 cm is gone, all around
+        for a in 0..<24 { for t in 0..<5 {
+            l.yaw = Float(a) * .pi / 12; l.tilt = Float(t) * 0.28
+            l.spot = SIMD3(0, f.solid.y * Self.k - mid, f.solid.z * Self.k / 2); l.zoom = l.most
+            for p in straps {
+                let e = Loupe.turn(l.eye, -l.yaw), near = p.pos.map { q -> Float in let d = SIMD3<Float>(q.x * Self.k, q.y * Self.k - mid, q.z * Self.k) - e; return (d * d).sum() }.min()!.squareRoot()
+                if near < 0.8 { XCTAssertEqual(l.glass(p, mid, Self.k), 0) }
+            }
+        } }
+        mid = 0
+    }
 }

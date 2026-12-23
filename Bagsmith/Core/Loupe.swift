@@ -92,7 +92,19 @@ struct Loupe {
     /// From the spot to the camera, in the bag's own directions.
     private var towards: F3 { let v: F3 = Self.turn(F3(0, sin(tilt) + rise, cos(tilt)), -yaw); return v / (v * v).sum().squareRoot() }
 
-    // MARK: Cloth in the way
+    // MARK: Things in the way
+
+    /// How much of a strap or a cord is left when the camera comes close to it: it turns to glass before the camera could cut through it.
+    func glass(_ p: StageFrame.Part, _ mid: Float, _ scale: Float) -> Float {
+        guard zoom > 1 else { return 1 }
+        let e: F3 = Self.turn(eye, -yaw)
+        var near: Float = .infinity
+        for i in stride(from: 0, to: p.pos.count, by: 7) { let q = p.pos[i], d = F3(q.x * scale - e.x, q.y * scale - mid - e.y, q.z * scale - e.z); near = min(near, (d * d).sum()) }
+        // the nearest look at the strap itself is from further away than this
+        let t: Float = min(1, max(0, (near.squareRoot() / nearest - 0.42) / 0.26))
+        return t * t * (3 - 2 * t)
+    }
+
 
     /// How far away the last cloth on the way from a spot towards the viewer is; 0 if nothing is in the way. `mid` is the height of the bag's middle, `scale` the length of a millimetre.
     static func cloth(over spot: F3, towards v: F3, _ parts: [StageFrame.Part], _ mid: Float, _ scale: Float) -> Float {

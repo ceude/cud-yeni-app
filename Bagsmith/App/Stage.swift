@@ -51,6 +51,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
     private var yawGoal: Float? = -0.5, holding = false, tall: Float = 800
     /// Nearer than the whole bag, wherever the fingers want it.
     private var loupe = Loupe()
+    /// Straps right in front of the camera turn to glass.
+    private var clear: [String: Float] = [:]
     /// The part of the view's height that is free for the bag, and how far it has gone from there to all of it.
     private var share: Float = 1, full: Float = 0, fullSpeed: Float = 0, fullGoal: Float = 0, lens: Float = 1
     private var insideGoal: Float = 0, inside: Float = 0, pocketShown: Float = 0, pitchGoal: Float?
@@ -367,7 +369,14 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
         camera.eulerAngles = SCNVector3(-tilt, 0, 0)
 
         ground.opacity = CGFloat(max(0, 1 - flat * 3))
-        for p in f.parts where p.material == .metal { nodes[p.key]?.opacity = CGFloat(max(0, 1 - flat * 6)) }
+        for p in f.parts where p.material == .metal || p.material == .strap || p.material == .cord {
+            let want: Float = flat > 0.01 ? 1 : loupe.glass(p, frameMid, Self.k), was: Float = clear[p.key] ?? 1, gap: Float = want - was
+            let now: Float = abs(gap) < 0.004 ? want : was + gap * (1 - exp(-dt * 10))
+            if now != was { moving = true }
+            clear[p.key] = now
+            let there: Float = now * (p.material == .metal ? max(0, 1 - flat * 6) : 1)
+            for k in [p.key, p.key + "/sew"] { nodes[k]?.opacity = CGFloat(there); nodes[k]?.castsShadow = now > 0.4 }
+        }
 
         // glass: only the outside facing the viewer fades, the inside of the far walls stays
         let gapI: Float = insideGoal - inside

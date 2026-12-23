@@ -121,7 +121,10 @@ struct Studio: View {
                         .position(x: g.size.width / 2, y: (full ? whole : g.size.height) / 2)
                         .onChange(of: g.size.height, initial: true) { _, h in
                             guard whole > 0, h > 0 else { return }
-                            room = h; box.stage.room(Float(h / whole))
+                            room = h
+                            // on a small phone title and buttons take more of it
+                            box.stage.margin = h < 380 ? 1.34 : 1.2; box.stage.drop = h < 380 ? -0.005 : 0.02
+                            box.stage.room(Float(h / whole))
                         }
                 }
                 .ignoresSafeArea(edges: .top)

@@ -106,8 +106,9 @@ final class Taps: XCTestCase {
             for _ in 0..<4 {
                 let old = s.value as? String
                 s.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-                usleep(900_000)
-                XCTAssertNotEqual(s.value as? String, old, "\(name) did not switch")
+                let end = Date().addingTimeInterval(6)
+                while Date() < end, s.value as? String == old { usleep(200_000) }
+                if s.value as? String == old { shoot("switch-\(name)"); XCTFail("\(name) did not switch") }
             }
         }
         walk(["7 mm", "1,5 cm", "1 cm"], "seam after switches")
