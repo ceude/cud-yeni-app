@@ -72,13 +72,14 @@ struct BagStitches: Shape {
                 return CGPoint(x: x + rx * cos(a), y: y + ry * sin(a))
             }
         }
-        var body: [CGPoint] = arc(20, 44, 5, 5, 180, 270)
-        body += arc(80, 44, 5, 5, 270, 360)
+        // from the middle of the top edge, so both sides get the same stitches
+        var body: [CGPoint] = [CGPoint(x: 50, y: 39)] + arc(80, 44, 5, 5, 270, 360)
         body += arc(83, 87, 9, 9, 0, 90)
         body += arc(17, 87, 9, 9, 90, 180)
+        body += arc(20, 44, 5, 5, 180, 270)
         body.append(body[0])
-        let handle: [CGPoint] = [CGPoint(x: 31, y: 34)] + arc(50, 24, 19, 20, 180, 360) + [CGPoint(x: 69, y: 34)]
-        return [(body, 26), (handle, 9)]
+        let handle: [CGPoint] = [CGPoint(x: 27, y: 35)] + arc(50, 25, 23, 22, 180, 360) + [CGPoint(x: 73, y: 35)]
+        return [(body, 26), (handle, 11)]
     }()
 
     func path(in r: CGRect) -> Path {
@@ -100,7 +101,7 @@ struct BagStitches: Shape {
                 let a = seam.line[j - 1], b = seam.line[j], gap: CGFloat = max(far[j] - far[j - 1], 0.001), f: CGFloat = (d - far[j - 1]) / gap
                 let x: CGFloat = a.x + (b.x - a.x) * f, y: CGFloat = a.y + (b.y - a.y) * f
                 // every stitch leans a little, as saddle stitches do
-                let turn: CGFloat = atan2(b.y - a.y, b.x - a.x) - 0.2, ux: CGFloat = cos(turn) * half, uy: CGFloat = sin(turn) * half
+                let turn: CGFloat = atan2(b.y - a.y, b.x - a.x) - 0.11, ux: CGFloat = cos(turn) * half, uy: CGFloat = sin(turn) * half
                 p.move(to: CGPoint(x: r.midX + (x - ux - 50) * k, y: r.midY + (y - uy - 50) * k))
                 p.addLine(to: CGPoint(x: r.midX + (x - ux + 2 * ux * e - 50) * k, y: r.midY + (y - uy + 2 * uy * e - 50) * k))
             }
