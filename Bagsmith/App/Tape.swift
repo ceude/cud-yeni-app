@@ -92,7 +92,7 @@ final class TapeView: UIView, UIScrollViewDelegate {
         strip.frame = CGRect(x: 0, y: 0, width: len, height: bounds.height)
         strip.subviews.forEach { $0.removeFromSuperview() }
         // the tape runs past both ends under the edges of the screen
-        let piece = 260.0, pad = bounds.width / 2 + 200
+        let piece: CGFloat = 260, pad: CGFloat = bounds.width / 2 + 200
         var x = -pad
         while x < len + pad {
             let p = StripView(frame: CGRect(x: x, y: Self.band.minY, width: piece, height: Self.band.height))
