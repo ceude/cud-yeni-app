@@ -1,0 +1,18 @@
+{
+  "identifier" : "B4A65317",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "12.99",
+      "familyShareable" : true,
+      "internalID" : "6700000001",
+      "localizations" : [ { "description" : "All patterns in any size, printing and steps", "displayName" : "Full version", "locale" : "en_US" } ],
+      "productID" : "com.ceude.bagsmith.full",
+      "referenceName" : "Full version",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {},
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

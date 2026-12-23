@@ -13,7 +13,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: swift test --parallel
+      - run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          swift test --parallel > t.log 2>&1 || { grep -E "error|failed" t.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
   screens:
     runs-on: macos-15
     timeout-minutes: 40
