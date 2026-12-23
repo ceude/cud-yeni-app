@@ -1,4 +1,4 @@
-# Bagsmith: GitHub → Xcode Cloud → TestFlight
+# Bagsmith: GitHub → TestFlight
 
 Kod `main` dalında, şema paylaşımlı, paket bağımlılığı yok. Sıra şu:
 
@@ -7,13 +7,15 @@ Kod `main` dalında, şema paylaşımlı, paket bağımlılığı yok. Sıra şu
 2. Ad: `Bagsmith: Bag Sewing Patterns`, dil: İngilizce (ABD), paket kimliği: `com.ceude.bagsmith`, SKU: `bagsmith`
    - Paket kimliği listede yoksa: developer.apple.com → Identifiers → **+** → App IDs → `com.ceude.bagsmith` (In-App Purchase zaten açık gelir).
 
-## 2. Xcode Cloud
-1. Xcode'da `Bagsmith.xcodeproj` dosyasını aç, Signing & Capabilities'te takımını seç.
-2. Product → Xcode Cloud → Create Workflow → Bagsmith.
-3. GitHub'da `ceude/cud-yeni-app` erişimine izin ver.
-4. Workflow: Start Condition `main`, Action **Archive – iOS**, dağıtım **TestFlight (Internal Testing Only)** veya App Store.
-5. Environment: Xcode **Latest Release**.
-6. Start Build. Derleme numarasını Xcode Cloud kendisi verir.
+## 2. Yükleme: GitHub Actions (Mac gerekmez)
+1. App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → **+**. Rol: **Admin** (dağıtım imzası için gerekli). `.p8` dosyası bir kez indirilebilir.
+2. GitHub → repo → Settings → Secrets and variables → Actions → New repository secret:
+   - `ASC_KEY_ID`: Key ID
+   - `ASC_ISSUER_ID`: Issuer ID
+   - `ASC_KEY_P8`: `.p8` dosyasının tüm içeriği
+3. Actions → **TestFlight** → Run workflow. Derleme numarası kendiliğinden artar.
+
+Mac varsa Xcode Cloud da kullanılabilir: Xcode → Product → Xcode Cloud → Create Workflow. İlk kurulum yalnızca Xcode'dan açılıyor.
 
 ## 3. Uygulama içi satın alma
 App Store Connect → Bagsmith → In-App Purchases → **+**
