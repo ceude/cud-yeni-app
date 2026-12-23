@@ -4,6 +4,8 @@ name: TestFlight
 # A push that changes this file only tests the archive; it never uploads.
 on:
   workflow_dispatch:
+    inputs:
+      runner: { type: choice, options: [macos-26, xcode-27], default: macos-26, description: 'xcode-27 machines are rare and may never come' }
   push:
     branches: [main]
     paths: ['.github/workflows/testflight.yml']
@@ -11,7 +13,7 @@ concurrency: { group: testflight, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   upload:
-    runs-on: xcode-27
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +44,7 @@ jobs:
           openssl pkey -in "$RUNNER_TEMP/key.p8" -noout 2> /dev/null || { echo "::error::ASC_KEY_P8 is incomplete or damaged"; exit 1; }
       - name: Archive
         run: |
-          X=$(ls -d /Applications/Xcode_27*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          X=$(ls -d /Applications/Xcode_2[67]*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
           # unsigned here: the export below signs for distribution, so no registered device is needed
           xcodebuild archive -project Bagsmith.xcodeproj -scheme Bagsmith -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Bagsmith.xcarchive" \
