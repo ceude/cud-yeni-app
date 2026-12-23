@@ -9,15 +9,15 @@ concurrency: { group: screens, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   tests:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: |
-          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1); sudo xcode-select -s "$X"
           swift test --parallel > t.log 2>&1 || { grep -E "error|failed" t.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
   screens:
-    runs-on: macos-15
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
