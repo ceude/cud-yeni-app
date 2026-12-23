@@ -191,17 +191,29 @@ extension Relief.Sheet {
             made[id] = base
             return base
         }
-        var strips: [Int32] = []
+        var strips: [Int32] = [], odd: [(a: Int32, b: Int32, c: Int32, host: Int)] = []
         for e in rim {
             guard let a = section(e.a, e.kind), let b = section(e.b, e.kind) else { continue }
             let count: Int32 = e.kind == .seam ? 9 : (e.kind == .zip ? 13 : 14)
             let host: Int = beside[Self.key(e.a, e.b)].map { Int($0.x) } ?? -1
             for k in 0..<(count - 1) {
-                lay(a + k, b + k, a + k + 1, host, &strips)
-                lay(b + k, b + k + 1, a + k + 1, host, &strips)
+                if fits(a + k, b + k, a + k + 1, host) { strips += [a + k, b + k, a + k + 1] } else { odd.append((a + k, b + k, a + k + 1, host)) }
+                if fits(b + k, b + k + 1, a + k + 1, host) { strips += [b + k, b + k + 1, a + k + 1] } else { odd.append((b + k, b + k + 1, a + k + 1, host)) }
             }
         }
+        // their points come last: how many there are changes with the size, the others stay in their places
+        whole = pos.count
+        for t in odd { lay(t.a, t.b, t.c, t.host, &strips) }
         index += strips
+    }
+
+    private func turn(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> Float { p.x * q.y - p.y * q.x }
+    /// Whether the threads run through this triangle as they do in the cloth below it.
+    private func fits(_ a: Int32, _ b: Int32, _ c: Int32, _ host: Int) -> Bool {
+        guard host >= 0 else { return true }
+        let i = Int(a), j = Int(b), k = Int(c), g: F3 = cross(pos[j] - pos[i], pos[k] - pos[i]), size: Float = dot(g, g).squareRoot()
+        let o = uv[Int(index[host])], way: Float = turn(uv[Int(index[host + 1])] - o, uv[Int(index[host + 2])] - o)
+        return size >= 1e-4 && turn(uv[j] - uv[i], uv[k] - uv[i]) * (way < 0 ? -1 : 1) > size * 0.06
     }
 
     /// Where strips meet in a corner a triangle can stand upright or fold back. On the flat cloth it is then a line, and without a direction of
@@ -209,11 +221,9 @@ extension Relief.Sheet {
     private mutating func lay(_ a: Int32, _ b: Int32, _ c: Int32, _ host: Int, _ to: inout [Int32]) {
         let i = Int(a), j = Int(b), k = Int(c), e: F3 = pos[j] - pos[i], f: F3 = pos[k] - pos[i], g: F3 = cross(e, f), size: Float = dot(g, g).squareRoot()
         if size < 1e-4 { return }
-        func turn(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> Float { p.x * q.y - p.y * q.x }
-        guard host >= 0 else { to += [a, b, c]; return }
         let x0 = Int(index[host]), x1 = Int(index[host + 1]), x2 = Int(index[host + 2])
         let p: SIMD2<Float> = uv[x1] - uv[x0], q: SIMD2<Float> = uv[x2] - uv[x0], det: Float = turn(p, q), way: Float = det < 0 ? -1 : 1
-        if turn(uv[j] - uv[i], uv[k] - uv[i]) * way > size * 0.06 || abs(det) < 1e-7 { to += [a, b, c]; return }
+        if abs(det) < 1e-7 { to += [a, b, c]; return }
         // the threads of the cloth it lies on, turned into its plane
         let up: F3 = g / size, s: F3 = pos[x1] - pos[x0], t: F3 = pos[x2] - pos[x0]
         let across: F3 = unit((s * q.y - t * p.y) / det), along: F3 = unit((t * p.x - s * q.x) / det)

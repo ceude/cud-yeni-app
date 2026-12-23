@@ -140,3 +140,32 @@ if args.count > 1, args[1] == "stretch" {
         }
     }
 }
+// How long the thread of all stitches takes, as it is laid anew in every frame while a bag changes its size: `bagtool thread`
+if args.count > 1, args[1] == "thread" {
+    for info in Catalog.all {
+        var s = info.base
+        for d in info.dims { s[d.field] = d.max }
+        let f = StageFrame.make(Limits.valid(s)), t = Date()
+        var points = 0
+        for _ in 0..<20 { points = 0; for p in f.parts where !p.stitches.isEmpty { points += Stitching(p.stitches, p.pos, p.nrm).pos.count } }
+        print(info.id.rawValue, "stitches", f.parts.reduce(0) { $0 + $1.stitches.count }, "points", points, String(format: "%.2f ms", -t.timeIntervalSinceNow * 50))
+    }
+}
+// Does the cloth keep its number of points while a bag changes its size? Else it cannot glide. `bagtool glide`
+if args.count > 1, args[1] == "glide" {
+    for info in Catalog.all {
+        var line = info.id.rawValue
+        for d in info.dims {
+            var same = 0, all = 0, last: [String: Int] = [:]
+            for i in 0..<14 {
+                var s = info.base
+                s[d.field] = min(d.max, max(d.min, s[d.field] + Double(i - 7) * 5))
+                let now = Dictionary(uniqueKeysWithValues: StageFrame.make(Limits.valid(s), quick: true).parts.map { ($0.key, $0.whole) })
+                for (k, n) in now where last[k] != nil { all += 1; if last[k] == n { same += 1 } }
+                last = now
+            }
+            line += " \(d.field) \(same)/\(all)"
+        }
+        print(line)
+    }
+}

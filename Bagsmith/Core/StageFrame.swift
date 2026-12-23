@@ -16,6 +16,8 @@ struct StageFrame {
         var index: [Int32]
         /// How many entries of `index` are the cloth itself; strips along its edges follow.
         var cloth: Int
+        /// So many points keep their places while the bag changes its size; a few more follow.
+        var whole = 0
         var stitches: [Stitch]
         /// The lining lies behind all of it, so its back is never seen.
         var backed: Bool { !depth.isEmpty && index.prefix(cloth).allSatisfy { depth[Int($0)] > Self.least } }
@@ -64,7 +66,7 @@ struct StageFrame {
             }
             for r in p.rows { row(p, r.0, r.1, count: light.cloth[number], &stitches) }
             return Part(key: "\(p.material)#\(number)", material: p.material, pos: p.positions.map(f), nrm: p.normals.map(f), flat: p.flat.map(f),
-                        uv: p.uv.map { SIMD2(Float($0.x), Float($0.y)) }, shade: light.out[number], inner: light.inside[number], depth: light.room[number].map { Relief.thick($0.x) }, back: light.back[number], index: p.indices, cloth: light.cloth[number], stitches: stitches)
+                        uv: p.uv.map { SIMD2(Float($0.x), Float($0.y)) }, shade: light.out[number], inner: light.inside[number], depth: light.room[number].map { Relief.thick($0.x) }, back: light.back[number], index: p.indices, cloth: light.cloth[number], whole: light.whole[number], stitches: stitches)
         }
         let made: Pocket? = bag.piece(.pocket).flatMap { sewPocket($0, bag, m, parts) }
         return StageFrame(parts: parts, low: f(m.low), high: f(m.high), flatSize: SIMD2(Float(m.flatSize.x), Float(m.flatSize.y)), flatCentre: Float(m.flatCentre),

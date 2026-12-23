@@ -53,6 +53,10 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
     private var loupe = Loupe()
     /// Straps right in front of the camera turn to glass.
     private var clear: [String: Float] = [:]
+    /// How many points of a part keep their places from one size to the next.
+    private var whole: [String: Int] = [:]
+    /// The thread was drawn for a moving bag and has to be drawn again when it rests.
+    private var coarse = false
     /// The part of the view's height that is free for the bag, and how far it has gone from there to all of it.
     private var share: Float = 1, full: Float = 0, fullSpeed: Float = 0, fullGoal: Float = 0, lens: Float = 1
     private var insideGoal: Float = 0, inside: Float = 0, pocketShown: Float = 0, pitchGoal: Float?
@@ -164,7 +168,12 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
         lock.lock()
         target = f
         // same mesh layout: glide to it. A new layout is so close to the old one that it can simply replace it.
-        for p in f.parts where pos[p.key]?.count != p.pos.count { pos[p.key] = p.pos; nrm[p.key] = p.nrm }
+        for p in f.parts {
+            if let a = pos[p.key], let b = nrm[p.key], a.count != p.pos.count, p.whole > 0, whole[p.key] == p.whole {
+                pos[p.key] = Array(a.prefix(p.whole)) + p.pos.dropFirst(p.whole); nrm[p.key] = Array(b.prefix(p.whole)) + p.nrm.dropFirst(p.whole)
+            } else if pos[p.key]?.count != p.pos.count { pos[p.key] = p.pos; nrm[p.key] = p.nrm }
+            whole[p.key] = p.whole
+        }
         if !framed { (frameSize, frameMid) = extent(f); framed = true }
         let keep = Set(f.parts.map(\.key) + (f.pocket == nil ? [] : ["pocket"]))
         if f.pocket == nil { pocketShown = 0 }
@@ -303,7 +312,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
             pos[p.key] = a; nrm[p.key] = b
         }
         if far > 0.05 { moving = true; dirty = true }
-        if dirty { rebuild(f); dirty = false }
+        let shifting: Bool = far > 0.05 || abs(openGoal - open) > 0.0005 || abs(openSpeed) > 0.001
+        if dirty || (coarse && !shifting) { coarse = shifting; rebuild(f); dirty = false }
 
         // turning
         if !holding {
@@ -528,7 +538,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
     }
 
     private func threads(_ list: [StageFrame.Stitch], _ v: [SIMD3<Float>], _ n: [SIMD3<Float>]) -> SCNGeometry {
-        let t = Stitching(list, v, n), k = Self.k
+        let t = Stitching(list, v, n, moving: coarse), k = Self.k
         func source<T>(_ a: [T], _ s: SCNGeometrySource.Semantic, _ c: Int) -> SCNGeometrySource {
             SCNGeometrySource(data: a.withUnsafeBufferPointer { Data(buffer: $0) }, semantic: s, vectorCount: a.count, usesFloatComponents: true, componentsPerVector: c, bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<T>.stride)
         }

@@ -157,6 +157,20 @@ final class ReliefTests: XCTestCase {
         } }
     }
 
+    /// The points that keep their places are the same ones from one size to the next, or the cloth would jump instead of gliding.
+    func testClothGlides() {
+        for info in Catalog.all {
+            var one = info.base, two = info.base
+            one[.w] = info.base.w - 1; two[.w] = info.base.w + 1
+            let a = StageFrame.make(Limits.valid(one), quick: true), b = StageFrame.make(Limits.valid(two), quick: true)
+            for (p, q) in zip(a.parts, b.parts) where p.whole == q.whole && p.key == q.key {
+                XCTAssertGreaterThan(p.whole, 0, "\(info.id) \(p.key)"); XCTAssertLessThanOrEqual(p.whole, p.pos.count)
+                XCTAssertLessThan(p.pos.count - p.whole, p.whole, "\(info.id) \(p.key)")
+                for i in stride(from: 0, to: p.whole, by: 7) { let d = p.pos[i] - q.pos[i]; XCTAssertLessThan((d * d).sum().squareRoot(), 16, "\(info.id) \(p.key)") }
+            }
+        }
+    }
+
     /// Every stitch is a whole piece of thread that rises out of the cloth and ends in it.
     func testStitchesAreThread() {
         for info in Catalog.all {

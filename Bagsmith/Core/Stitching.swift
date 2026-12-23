@@ -14,9 +14,13 @@ struct Stitching {
     /// The twist repeats after this many millimetres.
     static let twist: Float = 2.1
 
+    /// While the bag moves a stitch is a narrow strip.
+    private static let quick: [(s: Float, high: Float, thick: Float, light: Float)] = [(0.06, 0.5, 0.5, 0.86), (0.94, 0.5, 0.5, 0.86)]
+
     /// `v` and `n` are the points of the cloth the stitches hang on, in millimetres.
-    init(_ list: [StageFrame.Stitch], _ v: [SIMD3<Float>], _ n: [SIMD3<Float>]) {
-        let rows = Self.line.count, cols = Self.round.count, each = rows * cols
+    init(_ list: [StageFrame.Stitch], _ v: [SIMD3<Float>], _ n: [SIMD3<Float>], moving: Bool = false) {
+        let line = moving ? Self.quick : Self.line, round = moving ? [(side: Float(-1), up: Float(0), light: Float(1)), (side: Float(1), up: Float(0), light: Float(1))] : Self.round
+        let rows = line.count, cols = round.count, each = rows * cols
         pos.reserveCapacity(list.count * each); nrm.reserveCapacity(list.count * each); uv.reserveCapacity(list.count * each); tone.reserveCapacity(list.count * each)
         index.reserveCapacity(list.count * (rows - 1) * (cols - 1) * 6)
         for s in list {
@@ -29,12 +33,12 @@ struct Stitching {
             // from hole to hole, with hardly any cloth between two stitches
             let apart: F3 = b0 - a0, long: Float = min(3.8, (apart * apart).sum().squareRoot() + 0.9), run: F3 = way * long
             let from: F3 = (a0 + b0) * 0.5 - run * 0.5, base = Int32(pos.count)
-            for p in Self.line {
+            for p in line {
                 let mid: F3 = from + run * p.s + up * p.high, lean: Float = p.s < 0.1 ? -0.7 : (p.s > 0.9 ? 0.7 : 0)
-                for (k, r) in Self.round.enumerated() {
+                for (k, r) in round.enumerated() {
                     let out: F3 = side * r.side + up * r.up
                     pos.append(mid + out * p.thick)
-                    nrm.append(Self.unit(out + way * lean))
+                    nrm.append(moving ? up : Self.unit(out + way * lean))
                     uv.append(SIMD2(p.s * long / Self.twist, Float(k) / Float(cols - 1)))
                     let t: Float = p.light * r.light
                     tone.append(SIMD4(t, t, t, 1))

@@ -12,6 +12,8 @@ enum Relief {
         var room: [[SIMD2<Float>]]
         /// How many entries of every part's index are the cloth itself; the strips along its edges follow.
         var cloth: [Int]
+        /// How many points of every part keep their places while the bag changes its size.
+        var whole: [Int]
         /// From every point of the cloth to the lining behind it. The same on both sides of a seam, so the lining is closed there too.
         var back: [[F3]]
         var ground: Ground
@@ -82,7 +84,7 @@ enum Relief {
             m.parts[i].indices = sheets[i].index
         }
         func grey(_ a: [Float], _ low: Float) -> [SIMD4<Float>] { a.map { (o: Float) -> SIMD4<Float> in let v: Float = low + (1 - low) * o; return SIMD4<Float>(v, v, v, 1) } }
-        return Light(out: sheets.map { grey($0.out, 0.12) }, inside: sheets.map { grey($0.inside, 0.3) }, room: sheets.map(\.room), cloth: cloth, back: back, ground: ground(sheets))
+        return Light(out: sheets.map { grey($0.out, 0.12) }, inside: sheets.map { grey($0.inside, 0.3) }, room: sheets.map(\.room), cloth: cloth, whole: sheets.map { $0.whole > 0 ? $0.whole : $0.pos.count }, back: back, ground: ground(sheets))
     }
 
     /// How steep a fold in lying or hanging cloth may be.
@@ -133,7 +135,7 @@ enum Relief {
         var room: [SIMD2<Float>]
         var cloth: PieceID?, fabric: Bool
         /// A cuff: lining turned to the outside, lying over the wall.
-        var over = false, metal = false
+        var over = false, metal = false, whole = 0
         var ring: Int?
         /// Open borders, how far every point is from the outline, and how deep its seam sinks in.
         var rim: [Edge] = [], far: [Float], dip: [Float]
