@@ -327,7 +327,8 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         }
         let flat = smooth(open)
         let front = (yaw / (2 * .pi)).rounded() * 2 * .pi
-        turn.eulerAngles.y = yaw + (front - yaw) * flat
+        let facing: Float = yaw + (front - yaw) * flat
+        turn.eulerAngles = SCNVector3(0, facing, 0)
         let tilt = pitch * (1 - flat)
 
         // the whole screen or the part above the panel: the view keeps its size, only the lens opens
@@ -354,7 +355,7 @@ final class BagStage: NSObject, SCNSceneRendererDelegate {
         let deskMid: Float = f.flatCentre * Self.k, mid2: Float = frameMid + (deskMid - frameMid) * flat
         let low: Float = drop + (-0.02 - drop) * full          // on the whole screen it stands a little higher, over the buttons
         loupe.base = round + (table - round) * flat
-        loupe.yaw = turn.eulerAngles.y; loupe.tilt = tilt; loupe.rise = low * half
+        loupe.yaw = facing; loupe.tilt = tilt; loupe.rise = low * half
         // 10 cm of the bag fill the part above the panel: near enough to count threads
         loupe.nearest = 100 * Self.k / half
         let desk = SIMD3<Float>(f.flatSize.x, f.flatSize.y, 0.2) * Self.k
