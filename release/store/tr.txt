@@ -1,0 +1,27 @@
+NAME
+Bagsmith: Çanta Dikiş Kalıbı
+
+SUBTITLE
+Her ölçüde, gerçek boyut PDF
+
+KEYWORDS
+dikiş,kalıp,çanta,bez çanta,kumaş,pdf,terzi,makyaj çantası,fermuar,hobi,el işi,laptop kılıfı
+
+PROMOTIONAL TEXT
+Bitmiş ölçüyü ayarla. Çantayı kendi kumaşında gör. Tam oturan kalıbı yazdır.
+
+DESCRIPTION
+Bagsmith, çanta kalıbını istediğin ölçüde çizer.
+
+Genişliği, yüksekliği ve derinliği mezuradan ayarla, çantanın 3D olarak değiştiğini izle; içine de bak. Desenleri ve renkleri gerçek boyutta dene ya da kendi kumaşını fotoğrafla. Sonra kalıbı evde yazdır.
+
+NELER VAR
+• 11 kalıp: bez çanta, fermuarlı kese, makyaj çantası, kutu çanta, büzgülü kese, kumaş sepet, laptop kılıfı, çapraz çanta, kova çanta, ipli sırt çantası, silindir çanta
+• A4, Letter, A3 ya da kopyacı için gerçek boyutta PDF, kontrol karesiyle
+• Senin ölçüne göre kesim listesi, kumaş yerleşimi ve alışveriş listesi
+• Her dikiş adımı 3D film: çevir, durdur, yavaşlat; ölçülerin içinde yazılı
+• Herkesin takıldığı yerler için püf noktaları: fermuar, köşe, kıvrım, sap
+• Kesim makineleri ve projeksiyon için SVG
+• Santimetre ya da inç
+
+Bez çanta ücretsiz, yazdırma dahil. Tek ödeme geri kalan her şeyi açar. Abonelik yok, hesap yok, internetsiz çalışır. Diktiğin çantaları satabilirsin.
