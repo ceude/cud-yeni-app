@@ -94,3 +94,8 @@ if args.count > 1, args[1] == "look" {
         write(info.id.rawValue + ".json", o)
     }
 }
+
+// `bagtool cut <dir>` writes the cut file of every bag.
+if args.count > 1, args[1] == "cut" {
+    for info in Catalog.all { try! PatternBook.cutFile(Drafter.build(info.base)).write(toFile: dir + "/" + info.id.rawValue + ".svg", atomically: true, encoding: .utf8) }
+}

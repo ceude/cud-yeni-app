@@ -10,7 +10,7 @@ def bags(i):
     if i in (0, 2, 3, 4): names = [("i" if n[0] in "İ" else n[0].lower()) + n[1:] for n in names]
     return ("、" if i == 5 else ", ").join(names)
 T = {
-"en-US": ("Bagsmith: Bag Sewing Patterns", "Any size, true-scale PDF", "tote,pouch,zipper,quilt,sew,pdf,maker,template,purse,backpack,basket,laptop,sleeve,cricut,craft",
+"en-US": ("Bagsmith: Bag Sewing Patterns", "Any size, true-scale PDF", "tote,pouch,zipper,quilt,sew,pdf,maker,template,purse,backpack,basket,laptop,sleeve,handmade,craft",
 "Set the finished size. See the bag in your fabric. Print a pattern that fits.",
 """Bagsmith drafts bag patterns in the size you want.
 
