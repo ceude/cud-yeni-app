@@ -52,6 +52,8 @@ jobs:
             [ -z "$N" ] && continue
             xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep $((W * SLOW))
             xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1
+            # a page that is still white is a small file: give a slow machine more time
+            for t in 1 2 3 4; do [ $(stat -f %z shots/$N.png) -gt 220000 ] && break; sleep 6; xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1; done
             xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$N: not running" >> shots/build.txt
             xcrun simctl terminate $U $ID < /dev/null
           done < $F
