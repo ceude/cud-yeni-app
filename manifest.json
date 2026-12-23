@@ -1,0 +1,164 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "50443132-8042-4B84-80A0-118969381F01.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.ceude_0_36893849-BE55-4AE8-86A9-61D8F4498D25.bagsmith",
+        "timestamp" : 1798054443.1
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "5B3F8C08-1B5C-43B9-B204-A8A283343336",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-23 at 07.34.03 PM",
+        "timestamp" : 1798054443.101
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "AF1D5B00-1CCC-452C-BDD7-B3940F9F9CB3",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-23 at 07.27.24 PM",
+        "timestamp" : 1798054044.853
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "49290A1A-3718-4EF7-8691-7FE5388EB3F1.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_69F5CBD0-8043-49F3-B3E4-B6D8C1EDC1CE.txt",
+        "timestamp" : 1798054040.505
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "DF9F003C-7176-4198-8DDD-0C15A1AE4107.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-23 at 07.26.44 PM.mp4",
+        "timestamp" : 1798054004.407
+      }
+    ],
+    "testIdentifier" : "Taps/testFabricAndSheets()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testFabricAndSheets"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "C7DF1EF2-C8EF-4753-85CC-7173AA1BFCA4.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-23 at 07.37.04 PM.mp4",
+        "timestamp" : 1798054624.88
+      }
+    ],
+    "testIdentifier" : "Taps/testSeamFromHome()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSeamFromHome"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "7125CD23-1056-4A30-8AA8-28FD4DF4ED0E.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-23 at 07.38.17 PM.mp4",
+        "timestamp" : 1798054697.648
+      }
+    ],
+    "testIdentifier" : "Taps/testSeamInInches()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSeamInInches"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "0FBBBAAB-5FBA-466A-8274-6C203EE936D8.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Save\" Button`_0_6F4F6C2C-A16A-404C-A3FF-2BF1B58F2663.txt",
+        "timestamp" : 1798054918.291
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "F175FCBD-B089-42EB-9C37-934FFDF2D61C",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-23 at 07.41.40 PM",
+        "timestamp" : 1798054900.535
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "E6F3B8A7-5EBD-4F6C-94EB-EE28D903C024.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-23 at 07.39.30 PM.mp4",
+        "timestamp" : 1798054770.001
+      }
+    ],
+    "testIdentifier" : "Taps/testSeamOfSavedBag()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSeamOfSavedBag"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "BBD1E984-D5ED-45A9-9835-1D8FF88F6A2A.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-23 at 07.43.43 PM.mp4",
+        "timestamp" : 1798055023.821
+      }
+    ],
+    "testIdentifier" : "Taps/testSeamWhileLookingInside()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSeamWhileLookingInside"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "8FB6861A-5FED-4F1E-B49B-470292018ABA.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Details\" Button`_0_86E6AE00-E607-4BDA-93D0-EF66B1E5A75D.txt",
+        "timestamp" : 1798055124.398
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "B4665061-43CA-42C6-93CB-07155530BEAE",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-23 at 07.45.05 PM",
+        "timestamp" : 1798055105.721
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5F09D567-4578-425D-AAF1-4CA2D4D2A9B4",
+        "deviceName" : "taps",
+        "exportedFileName" : "D472D05B-E1C7-4244-98D7-CB99CD617A3E.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-23 at 07.44.50 PM.mp4",
+        "timestamp" : 1798055090.766
+      }
+    ],
+    "testIdentifier" : "Taps/testSwitches()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSwitches"
+  }
+]

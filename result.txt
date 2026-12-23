@@ -1,0 +1,17 @@
+Taps.swift:74: error: -[BagsmithTaps.Taps testFabricAndSheets] : Failed to timed out while evaluating UI query.
+Test Case '-[BagsmithTaps.Taps testFabricAndSheets]' failed (621.167 seconds).
+Taps.swift:41: error: -[BagsmithTaps.Taps testSeamFromHome] : Failed to terminate com.ceude.bagsmith:19507: Failed to terminate com.ceude.bagsmith:0
+Test Case '-[BagsmithTaps.Taps testSeamFromHome]' failed (72.767 seconds).
+Taps.swift:50: error: -[BagsmithTaps.Taps testSeamInInches] : Failed to launch <XCUIApplicationImpl: 0x600001743100 com.ceude.bagsmith at /Users/runner/work/cud-yeni-app/cud-yeni-app/dd/Build/Products/Debug-iphonesimulator/Bagsmith.app> via Xcode: Timed out while launching application via Xcode.
+Test Case '-[BagsmithTaps.Taps testSeamInInches]' failed (72.343 seconds).
+2026-12-23 19:41:28.280 xcodebuild[16366:68168]  IDELaunchReport: 202e7adafa8d3c0:202e7adafa8d3c0: Finished with error: Failed to send signal 19 to process 20484: 3
+Taps.swift:46: error: -[BagsmithTaps.Taps testSeamOfSavedBag] : Failed to get matching snapshots: Timed out while evaluating UI query.
+Test Case '-[BagsmithTaps.Taps testSeamOfSavedBag]' failed (253.814 seconds).
+Taps.swift:54: error: -[BagsmithTaps.Taps testSeamWhileLookingInside] : Failed to terminate com.ceude.bagsmith:20515: Failed to terminate com.ceude.bagsmith:0
+Test Case '-[BagsmithTaps.Taps testSeamWhileLookingInside]' failed (66.980 seconds).
+Taps.swift:60: error: -[BagsmithTaps.Taps testSwitches] : Failed to get matching snapshots: Timed out while evaluating UI query.
+Test Case '-[BagsmithTaps.Taps testSwitches]' failed (138.877 seconds).
+	 Executed 6 tests, with 6 failures (0 unexpected) in 1225.948 (1225.983) seconds
+	 Executed 6 tests, with 6 failures (0 unexpected) in 1225.948 (1225.986) seconds
+	 Executed 6 tests, with 6 failures (0 unexpected) in 1225.948 (1225.994) seconds
+** TEST EXECUTE FAILED **
