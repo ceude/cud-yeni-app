@@ -53,7 +53,7 @@ struct Studio: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     if library.has(design) { library.remove(design) } else { library.save(design); Haptic.done() }
-                } label: { Image(systemName: library.has(design) ? "bookmark.fill" : "bookmark").contentTransition(.symbolEffect(.replace)) }
+                } label: { Image(systemName: library.has(design) ? "bookmark.fill" : "bookmark").contentTransition(.symbolEffect(.replace)).foregroundStyle(look.text.color) }
                     .accessibilityLabel(loc("ok.save"))
             }
         }

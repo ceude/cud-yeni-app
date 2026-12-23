@@ -94,8 +94,12 @@ private struct Pieces: View {
 
     /// Each piece once, on a mat with a real grid.
     private var layout: (V2, [InkItem]) {
-        let list = bag.pieces, sizes = list.map { (w: $0.cutBox.w, h: $0.cutBox.h, canTurn: $0.ruler) }
-        let widest = max(list.map { $0.ruler ? min($0.cutBox.w, $0.cutBox.h) : $0.cutBox.w }.max() ?? 100, 100), pad = 20.0
+        let list = bag.pieces.sorted { !$0.ruler && $1.ruler }
+        // long strips are drawn shortened, with a break line, so the shaped pieces stay large
+        let shaped = max(list.filter { !$0.ruler }.map(\.cutBox.w).max() ?? 200, 100), limit = shaped * 1.6
+        let squeeze = list.map { $0.ruler ? min(1, limit / $0.cutBox.w) : 1 }
+        let sizes = zip(list, squeeze).map { (w: $0.cutBox.w * $1, h: $0.cutBox.h, canTurn: false) }
+        let widest = max(sizes.map(\.w).max() ?? 100, 100), pad = 20.0
         var best: ([Nesting.Slot], Double, Double)?
         for f in [1.0, 1.25, 1.6, 2.1, 2.6, 3.4] {
             let w = widest * f + 1
@@ -110,11 +114,17 @@ private struct Pieces: View {
         for i in 0...Int(size.x / step) { let x = Double(i) * step; out.append(.line(V2(x, 0), V2(x, size.y), Ink(0xFFFFFF, i % per == 0 ? 0.26 : 0.09), px * 0.6)) }
         for i in 0...Int(size.y / step) { let y = Double(i) * step; out.append(.line(V2(0, y), V2(size.x, y), Ink(0xFFFFFF, i % per == 0 ? 0.26 : 0.09), px * 0.6)) }
         for s in b.0 {
-            let p = list[s.index], c = p.cutBox
-            func T(_ q: V2) -> V2 { s.turned ? V2(s.x + pad + c.maxY - q.y, s.y + pad + q.x - c.minX) : V2(s.x + pad + q.x - c.minX, s.y + pad + q.y - c.minY) }
+            let p = list[s.index], c = p.cutBox, q0 = squeeze[s.index]
+            func T(_ q: V2) -> V2 { V2(s.x + pad + (q.x - c.minX) * q0, s.y + pad + q.y - c.minY) }
             let fill = (p.quantity[.outer] ?? 0) > 0 ? colors.outer : colors.lining
             out.append(.path(p.cut.map { T($0) + V2(px, px * 2) }, closed: true, fill: Ink(0x000000, 0.22), stroke: nil, width: 0, dash: []))
             out.append(.path(p.cut.map(T), closed: true, fill: fill, stroke: Ink(0xFFFFFF), width: px * 1.1, dash: []))
+            if q0 < 1 {
+                let x = s.x + pad + s.w * 0.8, y = s.y + pad, g = px * 3
+                let gap = [V2(x + g * 2, y - px * 2), V2(x + g * 4, y - px * 2), V2(x, y + s.h + px * 2), V2(x - g * 2, y + s.h + px * 2)]
+                out.append(.path(gap, closed: true, fill: Ink(0x17534F), stroke: nil, width: 0, dash: []))
+                out += [.line(gap[0], gap[3], Ink(0xFFFFFF), px), .line(gap[1], gap[2], Ink(0xFFFFFF), px)]
+            }
             let light = fill.r * 0.3 + fill.g * 0.59 + fill.b * 0.11 > 0.6, pen = light ? Ink(0x20243A) : Ink(0xFFFFFF)
             var soft = pen; soft.a = 0.55
             out.append(.path(p.stitch.map(T), closed: true, fill: nil, stroke: soft, width: px * 0.8, dash: [px * 4, px * 3]))
@@ -125,7 +135,6 @@ private struct Pieces: View {
             let fs = min(px * 14, along / (Double(t.count) * 0.62 + 1), thin * 0.42)
             if fs > px * 5 {
                 let up = box.h > box.w * 2.2
-                // a plate behind the name keeps it readable on any fabric colour
                 out.append(.label(t, up ? V2(mid.x + fs * 0.65, mid.y) : V2(mid.x, mid.y - fs * 0.65), fs, bold: true, pen, .center, angle: up ? 90 : 0))
             }
         }
