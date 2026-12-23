@@ -44,7 +44,7 @@ if args.count > 3, args[1] == "book", let id = PatternID(rawValue: args[3]) {
     print(id.rawValue, pages.count, "pages")
 }
 
-// `bagtool film <dir> <pattern> [frames]` writes every step's film as JSON for tools/filmsheet.js.
+// `bagtool film <dir> <pattern> [frames] [lined|unlined] [steps]` writes every step's film (or those whose key matches) as JSON for tools/filmsheet.js.
 if args.count > 3, args[1] == "film" {
     func n(_ v: Double) -> Double { (v * 100).rounded() / 100 }
     func a(_ v: V3) -> [Double] { [n(v.x), n(v.y), n(v.z)] }
@@ -54,6 +54,7 @@ if args.count > 3, args[1] == "film" {
         if args.count > 5, args[5] == "unlined" { spec.lined = false; spec.pocket = false }
         let bag = Drafter.build(spec), count = args.count > 4 ? Int(args[4])! : 8
         for (k, step) in bag.steps.enumerated() {
+            if args.count > 6, step.key.range(of: args[6], options: .regularExpression) == nil { continue }
             guard let f = FilmMaker.film(step, bag) else { print("no film", id.rawValue, step.key); continue }
             var frames: [[String: Any]] = []
             let t0 = Date()

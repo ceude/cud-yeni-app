@@ -638,6 +638,7 @@ enum Looks {
     }
     static let brass = solid(Ink(0xDEBF80), metal: 1, rough: 0.28), steel = solid(Ink(0xD9DADC), metal: 1, rough: 0.22)
     static let lacquer = solid(Ink(0x1E1C1A), metal: 0, rough: 0.35), enamel = solid(Ink(0xF4EFE4), metal: 0, rough: 0.3)
+    static let bead = solid(Ink(0xB4552D), metal: 0, rough: 0.18)
 
     private static func image(_ w: CGFloat, _ h: CGFloat, opaque: Bool = true, _ d: (CGContext) -> Void) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = opaque

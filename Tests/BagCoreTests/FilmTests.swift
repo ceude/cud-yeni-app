@@ -23,7 +23,7 @@ final class FilmTests: XCTestCase {
             for step in bag.steps {
                 let name = "\(id.rawValue) \(step.key) \(Int(spec.w))x\(Int(spec.h))x\(Int(spec.d))\(spec.lined ? "" : " unlined")"
                 guard let f = FilmMaker.film(step, bag) else { XCTFail("no film: " + name, file: file, line: line); continue }
-                XCTAssertGreaterThan(f.length, 3, name); XCTAssertLessThan(f.length, 22, name)
+                XCTAssertGreaterThan(f.length, 3, name); XCTAssertLessThan(f.length, 26, name)
                 XCTAssertFalse(f.sheets.isEmpty && f.ropes.isEmpty, name)
                 for k in 0...6 {
                     let t = f.length * Double(k) / 6

@@ -47,7 +47,7 @@ final class Film {
     }
 
     struct Prop {
-        enum Kind: Hashable { case snapTop, snapBase, ring(Double), slider(Double), pull, pin, iron, knot }
+        enum Kind: Hashable { case snapTop, snapBase, ring(Double), slider(Double), pull, pin, iron, knot, stick(Double) }
         var kind: Kind
         var alpha: (Double) -> Double
         /// Where it is, which way is up, and which way it points.

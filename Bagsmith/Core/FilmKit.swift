@@ -150,6 +150,19 @@ final class Reel {
     }
 
     func prop(_ k: Film.Prop.Kind, alpha: @escaping Fade = Reel.shown, _ place: @escaping (Double) -> (at: V3, up: V3, along: V3)) { film.props.append(Film.Prop(kind: k, alpha: alpha, place: place)) }
+    /// Pins across a seam, heads outside, taken out one by one: `gone` says when. `into` points from the raw edge into the cloth.
+    func pins(_ at: [(host: Int, q: V2, into: V2)], side: Double, long: Double? = nil, from: Double, gone: @escaping (Int) -> Double) {
+        let l = long ?? min(46, max(24, size * 0.1))
+        for (i, k) in at.enumerated() {
+            let start = from + 0.13 * Double(i), end = gone(i), host = film.sheets[k.host]
+            let come = Act(from: start, to: start + 0.45), go = Act(from: end - 0.3, to: end)
+            prop(.stick(l), alpha: { come($0) * (1 - go($0)) }) { t in
+                let p = host.pose(k.q, t), d = (host.pose(k.q + k.into * 4, t) - p).unit, up = host.up(k.q, t) * side
+                // slides in along the cloth and out again the same way
+                return (p + up * 1.6 - d * (l * 0.8 * (1 - come(t)) + l * 0.7 * go(t)), up, d)
+            }
+        }
+    }
     func rope(_ r: Double, alpha: @escaping Fade = Reel.shown, _ path: @escaping (Double) -> [V3]) { film.ropes.append(Film.Rope(radius: r, path: path, alpha: alpha)) }
 
     func finish(hold: Double = 1.0, poster: Double? = nil) -> Film {

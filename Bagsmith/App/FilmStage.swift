@@ -436,6 +436,12 @@ enum FilmProps {
             n.addChildNode(part(rod(0.7, 34), Looks.steel, 3, 0, -8, turn: SCNVector3(quarter, 0, 0)))
             let coil = SCNTorus(ringRadius: 0.03, pipeRadius: 0.008)
             n.addChildNode(part(coil, Looks.steel, 0, 0, -27)); n.addChildNode(part(rod(4.6, 13), Looks.brass, 0, 0, 10, turn: SCNVector3(0, 0, quarter)))
+        case .stick(let l):
+            // a dressmaker's pin, lying on the cloth: the point ahead, the glass head outside the edge
+            let long = CGFloat(l), at = Float(l)
+            n.addChildNode(part(rod(long * 0.014, long), Looks.steel, 0, 0, -at * 0.12, turn: SCNVector3(quarter, 0, 0)))
+            let bead = SCNSphere(radius: long * 0.062 * 0.01); bead.segmentCount = 24
+            n.addChildNode(part(bead, Looks.bead, 0, 0, -at * 0.62))
         case .iron: n.addChildNode(iron())
         }
         return n

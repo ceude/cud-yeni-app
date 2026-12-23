@@ -35,11 +35,12 @@ struct PrintScreen: View {
                     if !pages.isEmpty {
                         Text(loc("print.pages", "\(pages.count)", "\(tiles)")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft).frame(maxWidth: .infinity).contentTransition(.numericText())
                     }
-                    if !pages.isEmpty, tiles > 1 { joined }
+                    // above the drawing, whose height changes with the paper: the choices must stay under the finger
                     VStack(alignment: .leading, spacing: 8) {
                         Text(loc("print.paper")).font(.subheadline.weight(.semibold))
                         Slider3(items: Paper.allCases.map { ($0, loc("paper." + $0.rawValue)) }, value: $prefs.paper)
                     }
+                    if !pages.isEmpty, tiles > 1 { joined }
                     if Drafter.build(design.spec).pieces.contains(where: \.ruler) {
                         Toggle(isOn: $strips) { VStack(alignment: .leading, spacing: 2) { Text(loc("print.strips")).font(.body.weight(.medium)); Text(loc("print.strips.b")).font(.footnote).foregroundStyle(Theme.soft) } }.tint(Theme.ink)
                     }

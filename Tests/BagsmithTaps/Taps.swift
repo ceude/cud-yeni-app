@@ -39,12 +39,33 @@ final class Taps: XCTestCase {
 
     func testSeamFromHome() {
         start(); openTote(); tap("Details")
-        walk(["1.5 cm", "7 mm", "1 cm", "1.5 cm", "1 cm", "7 mm"], "seam")
+        walk(["1,5 cm", "7 mm", "1 cm", "1,5 cm", "1 cm", "7 mm"], "seam")
         shoot("seam")
     }
     func testSeamOfSavedBag() {
         start(); openTote(); tap("Save"); tap("Details")
-        walk(["7 mm", "1.5 cm", "1 cm", "7 mm"], "seam saved")
+        walk(["7 mm", "1,5 cm", "1 cm", "7 mm"], "seam saved")
+    }
+    /// As the tester had it: a Turkish phone.
+    func testSeamInTurkish() {
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-welcomed", "YES", "-units", "cm", "-paper", "a4"]
+        app.launch()
+        let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bez çanta'")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 40)); tile.tap(); tap("Detaylar")
+        walk(["1,5 cm", "7 mm", "1,5 cm", "1 cm", "1,5 cm", "7 mm", "1 cm"], "seam tr"); shoot("seam-tr")
+        // away and back, then again
+        tap("Kumaş"); tap("Detaylar"); walk(["7 mm", "1,5 cm", "1 cm"], "seam tr again")
+        app.terminate(); app.launch()
+        XCTAssertTrue(tile.waitForExistence(timeout: 40)); tile.tap(); tap("Detaylar"); walk(["1,5 cm", "7 mm", "1 cm"], "seam tr new start")
+    }
+    /// Every bag, everything unlocked.
+    func testSeamOfEveryBag() {
+        for id in ["pouch", "cosmetic", "boxy", "drawstring", "basket", "sleeve", "crossbody", "bucket", "gym", "barrel"] {
+            start(["-owner", "YES", "-demo", "details", "-pattern", id])
+            XCTAssertTrue(app.buttons["7 mm"].firstMatch.waitForExistence(timeout: 40), id)
+            walk(["1,5 cm", "7 mm", "1 cm", "1,5 cm"], "seam \(id)")
+        }
     }
     func testSeamInInches() {
         start(["-units", "inch"]); openTote(); tap("Details")
@@ -52,9 +73,9 @@ final class Taps: XCTestCase {
     }
     func testSeamWhileLookingInside() {
         start(); openTote(); tap("Look inside"); tap("Details")
-        walk(["1.5 cm", "7 mm", "1 cm"], "seam inside")
+        walk(["1,5 cm", "7 mm", "1 cm"], "seam inside")
         tap("Unfold")
-        walk(["1.5 cm", "7 mm", "1 cm"], "seam unfolded")
+        walk(["1,5 cm", "7 mm", "1 cm"], "seam unfolded")
     }
     func testSwitches() {
         start(); openTote(); tap("Details")
@@ -68,7 +89,7 @@ final class Taps: XCTestCase {
                 XCTAssertNotEqual(s.value as? String, old, "\(name) did not switch")
             }
         }
-        walk(["7 mm", "1.5 cm", "1 cm"], "seam after switches")
+        walk(["7 mm", "1,5 cm", "1 cm"], "seam after switches")
     }
     func testFullScreenAndBack() {
         start(); openTote()
@@ -88,7 +109,7 @@ final class Taps: XCTestCase {
             tap("Exit full screen"); sleep(1)
             XCTAssertTrue(next.isHittable, "the panel did not come back"); shoot("back-\(i)")
         }
-        tap("Details"); walk(["1.5 cm", "7 mm", "1 cm"], "seam after full screen")
+        tap("Details"); walk(["1,5 cm", "7 mm", "1 cm"], "seam after full screen")
     }
     /// The big button leads through every step to printing, and printing is there from the start.
     func testNextStepAndPrint() {
@@ -123,7 +144,7 @@ final class Taps: XCTestCase {
         pull(from: 0.9, to: 0.15, at: seg); XCTAssertTrue(chosen("Details"), "no swipe to the details"); shoot("swipe-2")
         pull(from: 0.15, to: 0.9, at: seg); XCTAssertTrue(chosen("Fabric"), "no swipe back")
         walk(["Details", "Size", "Details", "Fabric", "Size"], "tabs")
-        tap("Details"); walk(["1.5 cm", "7 mm", "1 cm"], "seam after swiping")
+        tap("Details"); walk(["1,5 cm", "7 mm", "1 cm"], "seam after swiping")
         tap("See the pieces"); XCTAssertTrue(chosen("Pieces")); sleep(1); shoot("swipe-3")
         pull(from: 0.9, to: 0.15, at: 0.45); XCTAssertTrue(chosen("Fabric"), "no swipe to the fabric needed"); shoot("swipe-4")
         pull(from: 0.9, to: 0.15, at: 0.6); XCTAssertTrue(chosen("Sewing"), "no swipe to the sewing"); sleep(2); shoot("swipe-5")

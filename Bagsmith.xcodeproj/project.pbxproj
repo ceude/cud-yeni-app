@@ -10,6 +10,7 @@
 		00DC9B1F351AD71C7933DCCC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1377EB8EECA75AEBAF9BF17E /* Assets.xcassets */; };
 		05EA180C1EBA5401EC029398 /* Film.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5266D82DA0960B36D2673190 /* Film.swift */; };
 		0A0847F6CDD001BACDA05B18 /* Home.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2677450A43F6DFCD335305 /* Home.swift */; };
+		0F3F84FAD3D63222B7BA5489 /* FilmCorners.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF8A0AD88A5AF7298AF0C43 /* FilmCorners.swift */; };
 		11584DD7848B53BAE09335F6 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5795E61B278AF3A9EDBA9052 /* Theme.swift */; };
 		1553088A9BF07A0957D5DCA5 /* Stage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0AC5449E8F6FEE32EF2A11 /* Stage.swift */; };
 		26E08F61926168DE83D34206 /* Geometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250C55F7E00CA1BC1752E491 /* Geometry.swift */; };
@@ -91,6 +92,7 @@
 		B747E54C5A920B10DFD85C0C /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Studio.swift"; sourceTree = "<group>"; };
 		C04CE65B88CB7DE09B483D25 /* Doors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Doors.swift"; sourceTree = "<group>"; };
 		C2881DB5C7D80F0982785EA6 /* Opening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Opening.swift"; sourceTree = "<group>"; };
+		CBF8A0AD88A5AF7298AF0C43 /* FilmCorners.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilmCorners.swift"; sourceTree = "<group>"; };
 		CC0AC5449E8F6FEE32EF2A11 /* Stage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stage.swift"; sourceTree = "<group>"; };
 		D4698F696FBE5D572D5EE918 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Library.swift"; sourceTree = "<group>"; };
 		D4D456F25ADDE11FCE244118 /* InkPen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InkPen.swift"; sourceTree = "<group>"; };
@@ -151,6 +153,7 @@
 			children = (
 				D7165AF54E760EFED8F532EB /* Cloth.swift */,
 				5266D82DA0960B36D2673190 /* Film.swift */,
+				CBF8A0AD88A5AF7298AF0C43 /* FilmCorners.swift */,
 				4EFA3FF141462464F1623EC2 /* FilmForms.swift */,
 				9F6BE96750E1CAADD3A0DC6F /* FilmKit.swift */,
 				DD15C6DC2995B40192860242 /* FilmMesh.swift */,
@@ -339,6 +342,7 @@
 				11584DD7848B53BAE09335F6 /* Theme.swift in Sources */,
 				E4BC6577B60F2D691AC099BA /* Cloth.swift in Sources */,
 				05EA180C1EBA5401EC029398 /* Film.swift in Sources */,
+				0F3F84FAD3D63222B7BA5489 /* FilmCorners.swift in Sources */,
 				CE093EC3F976405B1F0EB24A /* FilmForms.swift in Sources */,
 				A2A2BA2C9630988B7EAD8AC4 /* FilmKit.swift in Sources */,
 				F70AD6956B1E1675732828B2 /* FilmMesh.swift in Sources */,

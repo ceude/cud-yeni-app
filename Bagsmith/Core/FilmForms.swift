@@ -34,15 +34,16 @@ struct BagBody {
     /// Lines the cloth folds along, so the mesh has edges there.
     func breaks(_ id: PieceID) -> (xs: [Double], ys: [Double], splits: [(V2, V2)]) {
         switch (kind, id) {
-        case (.box, _): return ([0, c, c + s.w, s.w + 2 * c, s.w / 2 + c], [0, tall, tall + c], [])
+        case (.box, _): return ([0, c, c + s.w, s.w + 2 * c, s.w / 2 + c], [0, tall, tall + c], diagonals(tall))
         case (.wedge, _):
             let h = bag.piece(.panel)!.corner, lean = Box2(bag.piece(.panel)!.stitch).maxY - h, len = s.w + 2 * c, a = V2(c, lean).unit
             // three lines close together make a clean crease
             let creases = [-3.0, 0, 3].flatMap { k in [(V2(k, 0), V2(a.y, -a.x)), (V2(len - k, 0), V2(-a.y, -a.x))] }
-            return ([0, c, c + s.w, len], [0, lean, lean + c], creases)
+            return ([0, c, c + s.w, len], [0, lean, lean + c], creases + diagonals(lean))
         case (.brick, _):
             let e = s.h / 2, t = s.w + s.h, half = (s.d - Drafter.zipGap) / 2
-            return ([0, e, t - e, t], [0, half, half + e, half + s.h, half + s.h + s.d / 2], [])
+            let folds = [-3.0, 0, 3].flatMap { k in [(V2(e, half + k), V2(1, 1).unit), (V2(t - e, half + k), V2(-1, 1).unit), (V2(e, half + s.h + k), V2(-1, 1).unit), (V2(t - e, half + s.h + k), V2(1, 1).unit)] }
+            return ([0, e, t - e, t], [0, half, half + e, half + s.h, half + s.h + s.d / 2], folds)
         case (.satchel, .gusset):
             let run = Solids.uLength(w: s.w, h: s.h, r: min(s.w, s.h) * 0.22)
             return ([0, run], [0, s.d], [])
@@ -50,6 +51,11 @@ struct BagBody {
         case (.drum, .side): return ([0, Box2(bag.piece(.side)!.stitch).maxX], [0, s.h], [])
         default: return ([], [0], [])
         }
+    }
+
+    /// The lines along which front and back fold when a corner is pulled flat.
+    private func diagonals(_ y: Double) -> [(V2, V2)] {
+        [-4.0, 0, 4].flatMap { k in [(V2(c, y + k), V2(1, 1).unit), (V2(c + s.w, y + k), V2(-1, 1).unit)] }
     }
 
     /// Two folds meeting in a corner with the square cut out: `u` and `v` are the distances beyond each fold.
@@ -67,16 +73,96 @@ struct BagBody {
         return (u * Ease.mix(1, q, k) - side, r.0 + u * q * k + side, r.1)
     }
 
-    /// `slit` opens the turning gap by that many millimetres.
-    func at(_ id: PieceID, _ copy: Int, _ q: V2, _ open: Double, slit: Double = 0) -> V3 {
-        var p = half(id, copy, q, open, slit)
-        // two seam allowances lying on each other are still two layers
-        switch kind {
-        case .box, .wedge, .pillow, .sleeve: p.z += id == .back ? -0.7 : 0.7
-        default: break
+    /// The angle between the two strips that meet at a corner, for the side of the bag (-1 or 1) and the front (0) or back (1):
+    /// a quarter turn in a box, 0 pulled flat.
+    typealias Pull = (Double, Int) -> Double
+
+    /// `slit` opens the turning gap by that many millimetres. `spread` lays the allowances of side and bottom seams open:
+    /// 0 = still together, 1 = flat on both sides of the seam. `tug` pulls corners flat.
+    func at(_ id: PieceID, _ copy: Int, _ q: V2, _ open: Double, slit: Double = 0, spread: Double = 0, tug: Pull? = nil) -> V3 {
+        let paired = kind == .box || kind == .wedge || kind == .pillow || kind == .sleeve
+        /// Before the back is turned round: two seam allowances lying on each other are still two layers.
+        func one(_ q: V2) -> V3 {
+            var p = half(id, copy, q, open, slit)
+            if paired { p.z += id == .back ? -0.7 : 0.7 }
+            return p
         }
+        var p: V3
+        if spread > 0, let r = reach(id) {
+            // the point on the seam, and how far beyond it the allowance reaches
+            let side: Double = q.x < 0 ? -q.x : max(0, q.x - r.x), foot: Double = paired ? max(0, q.y - r.y) : 0
+            let e = V2(min(r.x, max(0, q.x)), foot > 0 ? r.y : q.y)
+            p = one(e)
+            if side > 0 {
+                let up: V3 = kind == .brick ? V3(0, q.y < (s.d - Drafter.zipGap) / 2 + s.h / 2 ? 1 : -1, 0) : V3(0, 0, kind == .drum && q.x > 0 ? -1 : 1)
+                p = p + laid(p, one(V2(e.x + (q.x < 0 ? 3 : -3), e.y)), V3(p.x < 0 ? -1 : 1, 0, 0), up, side, spread)
+            }
+            if foot > 0 { p = p + laid(p, one(V2(e.x, e.y - 3)), V3(0, -1, 0), V3(0, 0, 1), foot, spread) }
+        } else { p = one(q) }
+        if let tug, kind == .box || kind == .wedge || kind == .brick { p = tugged(p, q, copy, tug, spread) }
         if copy == 1 && kind != .roll && kind != .drum && kind != .sleeve { p = V3(-p.x, p.y, -p.z) }
         return p
+    }
+
+    /// Where the side seams and the bottom seam run on a piece that has them.
+    private func reach(_ id: PieceID) -> V2? {
+        switch (kind, id) {
+        case (.box, _): return V2(s.w + 2 * c, tall + c)
+        case (.wedge, _): return V2(s.w + 2 * c, Box2(bag.piece(.panel)!.stitch).maxY)
+        case (.pillow, _): return V2(s.w, tall)
+        case (.brick, _): return V2(s.w + s.h, 1e6)
+        case (.drum, .side): return V2(Box2(bag.piece(.side)!.stitch).maxX, s.h)
+        default: return nil
+        }
+    }
+
+    /// An allowance turning from straight out (`f`) back over its own side of the seam; `side` is where it lifts to when the cloth is flat.
+    private func laid(_ e: V3, _ inner: V3, _ f: V3, _ side: V3, _ d: Double, _ k: Double) -> V3 {
+        let t = (inner - e).unit, along = V3.dot(t, f), rest = t - f * along
+        let up: V3 = rest.length < 0.05 ? side : rest.unit
+        let whole = atan2(max(rest.length, 0.001), along), a = whole * k
+        // it lies on the cloth, not in it
+        return f * (cos(a) * d + sin(whole) * 0.9 * k) + up * (sin(a) * d - cos(whole) * 0.9 * k)
+    }
+
+    /// Half the length of a sewn-across corner.
+    var corner: Double { kind == .brick ? s.h / 2 : c }
+
+    /// A corner taken between two fingers: the wall comes down onto the base, the cloth beside them folds along the diagonal.
+    /// Further away the bag keeps its shape. In a bag that opens on both sides the front takes the place of the base.
+    private func tugged(_ v: V3, _ at: V2, _ copy: Int, _ tug: Pull, _ spread: Double) -> V3 {
+        let brick = kind == .brick, k = corner, half = (s.d - Drafter.zipGap) / 2
+        let fold: Double = kind == .box ? tall : (brick ? half : Box2(bag.piece(.panel)!.stitch).maxY - c)
+        let x: Double = at.x - s.w / 2 - k, side: Double = x < 0 ? -1 : 1, upper = !brick || at.y < half + k
+        let mine = copy == 1 ? -side : side, theta = tug(mine, copy), quarter = Double.pi / 2
+        // a box that opens has two corners at each end: the cloth between them follows both
+        let other = brick ? tug(mine, 1 - copy) : quarter
+        if theta > quarter - 1e-4 && other > quarter - 1e-4 { return v }
+        let laid = spread > 0, least: Double = laid ? -k : -1e4
+        let q = max(s.w / 2 - abs(x), least), p = max(upper ? fold - at.y : at.y - half - s.h, brick ? -1e4 : least)
+        let far = (brick ? min(s.w, s.d) : min(s.w, fold)) * 0.94, near = min(k * 1.15, far / 5)
+        let lift: Double = laid && abs(x) > s.w / 2 + k ? 0.9 : 0
+        if brick {
+            var o = v
+            if theta <= quarter - 1e-4 {
+                let m = Tug.shift(p, q, theta, near: near, far: far, lift: lift)
+                o = V3(o.x - side * m.b, o.y + (upper ? m.n : -m.n), o.z - m.a)
+            }
+            if other <= quarter - 1e-4, s.d - p < far {
+                let m = Tug.shift(s.d - p, q, other, near: near, far: far, lift: lift)
+                o = V3(o.x - side * m.b, o.y + (upper ? m.n : -m.n), o.z + m.a)
+            }
+            return o
+        }
+        let m = Tug.shift(p, q, theta, near: near, far: far, lift: lift)
+        var o = v
+        if kind == .wedge {
+            // the front of a wedge leans back; close to the corner it stands up first
+            let straight: V3
+            if q < 0 { straight = V3(side * s.w / 2, p, max(0, c + q)) } else if p < 0 { straight = V3(side * (s.w / 2 - q), 0, max(0, c + p)) } else { straight = V3(side * (s.w / 2 - q), p, c) }
+            if q > -c + 0.01, p > -c + 0.01, p > -0.01 || q > -0.01 { o = V3.lerp(v, straight, m.flat) }
+        }
+        return V3(o.x - side * m.b, o.y + m.a, o.z + m.n)
     }
 
     /// Moved towards the middle by `d` millimetres: a layer that sits inside another one.
@@ -189,4 +275,29 @@ struct BagBody {
 
     /// Turns a wrong-side-out body into its mirror image.
     static func inside(_ p: V3) -> V3 { V3(-p.x, p.y, p.z) }
+}
+
+/// The corner of a boxed bag on its way from a box to flat. Two strips meet at the seam: the wall, `p` above it, and
+/// the base, `q` away from it. Their sides are joined by a quarter of the front, which folds in half as they close.
+enum Tug {
+    /// How far a point moves from where it is in a box: along the wall (`a`), along the base (`b`) and sideways out of the bag (`n`).
+    static func shift(_ p: Double, _ q: Double, _ theta: Double, near: Double, far: Double, lift: Double = 0) -> (a: Double, b: Double, n: Double, flat: Double) {
+        let quarter = Double.pi / 2, pp = max(p, 0), qq = max(q, 0)
+        let r = pow(pow(pp, 4) + pow(qq, 4), 0.25)
+        let gone: Double = r <= near ? 0 : min(1, log(r / near) / log(far / near))
+        let t = theta + (quarter - theta) * Ease.smooth(gone), flat = 1 - t / quarter
+        let sn = sin(t), cs = cos(t), half = t / 2, gap = 1.7 * flat
+        if p >= 0 && q >= 0 {
+            // folded along the diagonal, softly
+            let d = p - q, s = (p + q - (d * d + 0.016 * p * q).squareRoot()) / 2
+            let k = 1 / (2 * cos(half) * cos(half)), al = 0.70710678 / cos(half), be = max(0, 1 - al * al).squareRoot()
+            let a: Double = s * sn * k + sn * (p - s), b: Double = s * (1 + cs) * k + cs * (p - s) + (q - s)
+            return (a - p + gap * Ease.smooth((p - q) / 8 + 0.5), b - q, 1.41421356 * be * s, flat)
+        }
+        if p >= 0 { return ((sn - 1) * p + gap + lift * cs, cs * p + lift * (1 - sn), 0, flat) }
+        if q >= 0 { return (0, 0, 0, flat) }
+        // allowances of the corner: one fin, pointing away from the bag
+        let f = min(-p, -q), wall = -q > -p
+        return (-f * (sin(half) - 0.70710678) + (wall ? gap : 0), -f * (cos(half) - 0.70710678), 0, flat)
+    }
 }

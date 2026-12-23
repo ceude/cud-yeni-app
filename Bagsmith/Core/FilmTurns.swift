@@ -84,68 +84,8 @@ extension FilmMaker {
 
     // MARK: Corners
 
-    private static func boxBoth(_ bag: BagPattern) -> Film {
-        let p = bag.piece(.panel)!, body = BagBody(bag, gap: 80), box = Box2(p.stitch), e = body.c, lean = box.maxY - e, w = box.w, r = Reel(bag, size: max(w, lean * 2))
-        r.look(-16, 48)
-        r.wait(0.5)
-        let open = r.act(2.6)
-        func rim(_ t: Double) -> Double { body.at(.panel, 0, V2(w / 2, 0), open(t)).y }
-        func lift(_ t: Double) -> Double { e * sin(open(t) * .pi / 2) + 2 }
-        let out = layer(r, body, .outer, .cut, inside: true, open: open.callAsFunction) { v, t in V3(v.x, v.z + lift(t), 6 + rim(t) - v.y) }
-        let lin = layer(r, body, .lining, .cut, inside: true, open: open.callAsFunction, slit: { 7 * open($0) }) { v, t in V3(-v.x, v.z + lift(t), -6 - rim(t) + v.y) }
-        r.sheet(Lattice.rect(V2(-w / 2, -8), V2(w / 2, 8)), .zip, .zip, cell: 14) { q, t in V3(-q.x, lift(t), q.y) }
-        let sides = Reel.seams(p, [.side]), foot = Reel.seams(p, [.bottom]), opening = Reel.opening(foot, at: V2(w / 2, box.maxY), 80)
-        r.before((sides + foot).map { (out[0], $0) } + (sides + opening.sewn).map { (lin[0], $0) }, side: -1)
-        let y = lean + 1.2, near = max(e * 2.0, 55)
-        func corner(_ h: [Int], _ left: Bool) -> [(host: Int, path: [V2])] {
-            let a = [V2(e, y), V2(0, y)], b = [V2(w, y), V2(w - e, y)], c = [V2(w - e, y), V2(w, y)], d = [V2(0, y), V2(e, y)]
-            return left ? [(h[0], c), (h[1], d)] : [(h[0], a), (h[1], b)]
-        }
-        for left in [true, false] {
-            r.zoom(left ? -60 : 60, 32, near, at: r.clock - (left ? 1.4 : 0.1)) { t in r.film.sheets[out[0]].pose(V2(left ? w : 0, lean), t) }
-            r.wait(left ? 0.2 : 1.1)
-            r.sew(corner(out, left), side: -1, time: 1.6)
-        }
-        r.look(-150, 36, at: r.clock + 0.1)
-        r.wait(1.1)
-        let both = r.act(1.6)
-        r.sew(corner(lin, true), side: -1, act: both)
-        r.sew(corner(lin, false), side: -1, tool: .none, act: both)
-        return r.finish(hold: 1.5, poster: open.from + 1.5)
-    }
-
-    private static func boxAll(_ bag: BagPattern) -> Film {
-        let p = bag.piece(.panel)!, s = bag.spec, body = BagBody(bag), k = body.breaks(.panel), box = Box2(p.stitch), e = s.h / 2, half = k.ys[1], r = Reel(bag, size: max(box.w, s.h + s.d))
-        r.look(-24, 38)
-        r.wait(0.5)
-        let open = r.act(2.8)
-        let hosts = layer(r, body, .outer, .cut, inside: true, open: open.callAsFunction) { v, _ in V3(v.x, v.y + 2, v.z) }
-        r.sheet(Lattice.rect(V2(-box.w / 2, -7), V2(box.w / 2, 7)), .zip, .zip, xs: [-s.w / 2, s.w / 2], cell: 10) { q, t in
-            return ridge(body, q, open(t), 1.4) + V3(0, 2, 0)
-        }
-        let ends = Reel.seams(p, [.end])
-        r.before(hosts.flatMap { h in ends.map { (h, $0) } } + [(hosts[0], [V2(0, box.maxY - 0.5), V2(box.w, box.maxY - 0.5)])], side: -1)
-        func corner(_ h: Int, _ right: Bool) -> [(host: Int, path: [V2])] {
-            let a = right ? box.w - e : e, b = right ? box.w : 0
-            return [(h, [V2(a, half), V2(b, half)]), (h, [V2(b, half + s.h), V2(a, half + s.h)])]
-        }
-        r.zoom(-42, 26, max(s.h * 0.85, 50), at: open.to - 1.3) { t in
-            let v = body.at(.panel, 0, V2(box.w, half), open(t))
-            return V3(-v.x, v.y, v.z)
-        }
-        r.wait(0.2)
-        r.sew(corner(hosts[0], true), side: -1, time: 2.0)
-        r.look(-20, 34, at: r.clock + 0.1)
-        r.wait(0.9)
-        let rest = r.act(1.6)
-        r.sew(corner(hosts[0], false), side: -1, act: rest)
-        for right in [true, false] { r.sew(corner(hosts[1], right), side: -1, tool: .none, act: rest) }
-        r.look(-200, 34, at: r.clock + 0.2)
-        return r.finish(hold: 2.4, poster: open.from + 1.7)
-    }
-
     /// The zip of the boxy pouch: lies on the outside of the wrong-side-out body, over the top and down both ends.
-    private static func ridge(_ body: BagBody, _ q: V2, _ open: Double, _ off: Double) -> V3 {
+    static func ridge(_ body: BagBody, _ q: V2, _ open: Double, _ off: Double) -> V3 {
         let half = Box2(body.bag.piece(.panel)!.stitch).w / 2, a = body.at(.panel, 0, V2(q.x + half - 1, 0), open), b = body.at(.panel, 0, V2(q.x + half + 1, 0), open)
         let n = V3.cross(V3(0, 0, 1), b - a).unit, m = (a + b) * 0.5
         return V3(-m.x - n.x * off, m.y + n.y * off, q.y)

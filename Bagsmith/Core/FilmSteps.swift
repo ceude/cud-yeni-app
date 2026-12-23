@@ -227,7 +227,7 @@ enum FilmMaker {
 
     // MARK: Two layers
 
-    private static func gapMarks(_ r: Reel, _ host: Int, _ left: [V2], _ side: Double, from t: Double) {
+    static func gapMarks(_ r: Reel, _ host: Int, _ left: [V2], _ side: Double, from t: Double) {
         guard let a = left.first, let b = left.last, left.count > 1 else { return }
         let k = max(9, r.size / 40)
         for (p, q) in [(a, left[1]), (b, left[left.count - 2])] {
@@ -236,56 +236,7 @@ enum FilmMaker {
         }
     }
 
-    private static func sideBottom(_ bag: BagPattern, _ cloth: Cloth, gap: Double?) -> Film {
-        if bag.spec.pattern == .sleeve { return flapSides(bag, cloth, gap: gap) }
-        let p = bag.piece(.panel)!, b = p.cutBox, c = V2((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2), s = bag.spec
-        let r = Reel(bag, size: max(b.w, b.h)), body = BagBody(bag, gap: gap ?? 120), k = body.breaks(.panel), boxed = body.kind == .box
-        r.look(-12, 54)
-        r.wait(0.35)
-        let turn = r.act(2.2)
-        let straps = cloth == .outer && bag.steps.contains { $0.key == "strapBaste" }
-        // later the two layers stand up and the corners close, so both are placed by the same rule
-        let paths = Reel.seams(p, [.side, .bottom]), foot = V2((b.minX + b.maxX) / 2, Box2(p.stitch).maxY)
-        let cutting = gap.map { Reel.opening(paths, at: foot, $0) }
-        let seamTime = Act(from: turn.to + 0.35, to: turn.to + 0.35 + 3.4)
-        r.clock = seamTime.to
-        let boxing = gap != nil && boxed ? r.act(1.9, after: 0.3) : .never
-        func place(_ copy: Int, _ q: V2, _ t: Double) -> V3 {
-            let o = boxing(t)
-            if o <= 0 { return copy == 0 ? V3(c.x - q.x, 2, q.y - c.y) : V3(q.x - c.x, 0, q.y - c.y) }
-            let v = BagBody.inside(body.at(.panel, copy, q, o, slit: 9 * o))
-            return V3(v.x, v.z + body.c * sin(o * .pi / 2) + (copy == 0 ? 2 : 0) * (1 - o), body.tall - c.y - v.y)
-        }
-        let low = r.cloth(p.cut, cloth, xs: k.xs, ys: k.ys) { q, t in place(1, q, t) }
-        let page = Reel.over(c, top: b.minY, long: b.h, turn)
-        let top = r.cloth(p.cut, cloth, xs: k.xs, ys: k.ys) { q, t in t < turn.to ? page(q, t) : place(0, q, t) }
-        if straps {
-            let sw = Drafter.strapWidth(s.w), h = half(bag), mid = s.w / 2 + s.d / 2, path = loop(V2(mid - h, -r.sa), V2(mid + h, -r.sa), s.extra + 2 * r.sa), total = Reel.long(path)
-            for host in [low, top] {
-                let sheet = r.film.sheets[host]
-                r.sheet(Lattice.rect(V2(0, 0), V2(total, sw)), .strap, .strap, cell: sw / 2, alpha: host == low ? Reel.shown : Reel.fadeOut(Act(from: turn.to - 0.5, to: turn.to - 0.2))) { q, t in
-                    let g = along(path, q.x), m = g.p + g.n * (q.y - sw / 2)
-                    return sheet.pose(m, t) + sheet.up(m, t) * 0.9
-                }
-            }
-        }
-        r.sew((cutting?.sewn ?? paths).map { (top, $0) }, side: -1, act: seamTime)
-        if let left = cutting?.left { gapMarks(r, top, left, -1, from: seamTime.to - 0.5) }
-        r.look(14, 48, at: turn.to - 0.2)
-        if boxing.from < 1e5 {
-            r.look(-24, 34, at: boxing.from - 0.3)
-            let y = body.tall + 0.6, w = s.w + 2 * body.c, e = body.c
-            let corners = r.act(1.8, after: 0.1)
-            r.sew([(top, [V2(e, y), V2(0, y)]), (low, [V2(w, y), V2(w - e, y)])], side: -1, act: corners)
-            r.sew([(top, [V2(w - e, y), V2(w, y)]), (low, [V2(0, y), V2(e, y)])], side: -1, act: corners)
-        } else if gap != nil, let left = cutting?.left, left.count > 1 {
-            r.zoom(-8, 40, (gap ?? 120) * 0.95, at: seamTime.to - 0.1) { _ in V3(0, 0, foot.y - c.y) }
-            r.wait(0.8)
-        }
-        return r.finish(hold: 1.3, poster: turn.from + 1.25)
-    }
-
-    private static func flapSides(_ bag: BagPattern, _ cloth: Cloth, gap: Double?) -> Film {
+    static func flapSides(_ bag: BagPattern, _ cloth: Cloth, gap: Double?) -> Film {
         let front = bag.piece(.front)!, back = bag.piece(.back)!, b = back.cutBox, f = bag.spec.extra
         let c = V2((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2), fb = front.cutBox, r = Reel(bag, size: max(b.w, b.h))
         r.look(-12, 54)
@@ -308,30 +259,6 @@ enum FilmMaker {
             r.wait(0.8)
         }
         return r.finish(hold: 1.3, poster: turn.from + 1.2)
-    }
-
-    private static func boxCorners(_ bag: BagPattern) -> Film {
-        let p = bag.piece(.panel)!, b = p.cutBox, body = BagBody(bag), k = body.breaks(.panel), s = bag.spec
-        let r = Reel(bag, size: max(b.w, b.h)), e = body.c, w = s.w + 2 * e, y = body.tall + 1.2
-        r.look(-16, 46)
-        r.wait(0.5)
-        let open = r.act(2.6)
-        func place(_ copy: Int, _ q: V2, _ t: Double) -> V3 {
-            let o = open(t), v = BagBody.inside(body.at(.panel, copy, q, o))
-            return V3(v.x, v.z + e * sin(o * .pi / 2) + (copy == 0 ? 2 : 0) * (1 - o), body.tall / 2 - v.y)
-        }
-        let hosts = [0, 1].map { copy in r.cloth(p.cut, .outer, xs: k.xs, ys: k.ys) { q, t in place(copy, q, t) } }
-        r.before(Reel.seams(p, [.side, .bottom]).map { (hosts[0], $0) }, side: -1)
-        let near = max(e * 2.1, 60)
-        for left in [true, false] {
-            // from the front edge of the base over the seams to the back edge
-            let front = left ? [V2(w - e, y), V2(w, y)] : [V2(e, y), V2(0, y)], back = left ? [V2(0, y), V2(e, y)] : [V2(w, y), V2(w - e, y)]
-            r.zoom(left ? -60 : 60, 32, near, at: r.clock - (left ? 1.4 : 0.1)) { t in place(0, V2(left ? w : 0, body.tall), t) }
-            r.wait(left ? 0.2 : 1.2)
-            r.sew([(hosts[0], front), (hosts[1], back)], side: -1, time: 1.7)
-        }
-        r.look(-22, 32, at: r.clock + 0.15)
-        return r.finish(hold: 2.2, poster: open.from + 1.6)
     }
 
     // MARK: Edges
