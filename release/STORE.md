@@ -10,13 +10,14 @@ Set the finished size. See the bag in your fabric. Print a pattern that fits.
 **Description**
 Bagsmith drafts bag patterns in the size you want.
 
-Set width, height and depth on a measuring tape and watch the bag change in 3D. Try prints and colours at true scale, or photograph your own fabric. Then print the pattern at home.
+Set width, height and depth on a measuring tape and watch the bag change in 3D. Look inside, too. Try prints and colours at true scale, or photograph your own fabric. Then print the pattern at home.
 
 WHAT YOU GET
 • 11 patterns: tote, zip pouch, cosmetic pouch, boxy pouch, drawstring bag, fabric basket, laptop sleeve, crossbody, bucket bag, gym bag, barrel bag
 • True-scale PDF for A4, Letter, A3 or a copy shop, with a test square
 • Cutting list, fabric layout and shopping list for your size
-• Illustrated sewing steps with your measurements filled in
+• Every sewing step as a 3D film you can turn, pause and slow down, with your measurements filled in
+• Tips for the places where people get stuck: zips, corners, curves, straps
 • SVG for cutting machines and projectors
 • Centimetres or inches
 
