@@ -1,9 +1,10 @@
 """The store pictures of the five other languages in one folder, with the instructions for Claude in Chrome.
-more.py <iphone pictures> <ipad pictures> <folder with the search pictures> <out folder>"""
+more.py <iphone pictures> <ipad pictures> <folder with the search pictures> <out folder> [language codes, all without any]"""
 import pathlib, shutil, sys
 from PIL import Image
 phone, pad, wide, out = map(pathlib.Path, sys.argv[1:5])
 LANGS = [('de-DE', 'German'), ('fr-FR', 'French'), ('es-ES', 'Spanish (Spain)'), ('ja', 'Japanese'), ('ko', 'Korean')]
+if sys.argv[5:]: LANGS = [l for l in LANGS if l[0] in sys.argv[5:]]
 if out.exists(): shutil.rmtree(out)
 def put(src, to, size):
     im = Image.open(src); assert im.size == size and im.mode == 'RGB', (src, im.size, im.mode)
