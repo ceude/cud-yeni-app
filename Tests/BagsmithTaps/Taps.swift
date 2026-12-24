@@ -150,8 +150,11 @@ final class Taps: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
         sleep(2); shoot("near-2"); corner.doubleTap(); sleep(3); shoot("near-3")
         app.images["Tote bag"].firstMatch.pinch(withScale: 4, velocity: 3); sleep(2); shoot("near-4")
-        app.images["Tote bag"].firstMatch.pinch(withScale: 0.2, velocity: -3); sleep(2); shoot("near-5")
+        for i in 5...7 { app.images["Tote bag"].firstMatch.pinch(withScale: 0.2, velocity: -3); sleep(2); shoot("near-\(i)") }
+        XCTAssertTrue(app.buttons["Exit full screen"].firstMatch.exists, "two fingers on the bag closed the studio")
         tap("Exit full screen"); XCTAssertTrue(app.buttons["Print or save"].firstMatch.waitForExistence(timeout: 5))
+        for _ in 0..<2 { app.images["Tote bag"].firstMatch.pinch(withScale: 0.3, velocity: -3); sleep(2) }
+        XCTAssertTrue(app.buttons["Full screen"].firstMatch.isHittable, "two fingers on the bag closed the studio"); shoot("near-8")
     }
     /// The big button leads through every step to printing, and printing is there from the start.
     func testNextStepAndPrint() {

@@ -29,6 +29,12 @@ final class Hands: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { g.view === other.view }
+    /// Fingers on the bag belong to the bag. The system closes a page that has grown out of a tile when two fingers come together or one pulls down;
+    /// it has to wait here. The way back from the edge of the screen stays.
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        guard let mine = g.view, let outer = other.view, mine !== outer, mine.isDescendant(of: outer) else { return false }
+        return !(other is UIScreenEdgePanGestureRecognizer) && (other is UIPinchGestureRecognizer || other is UIPanGestureRecognizer || other is UIRotationGestureRecognizer)
+    }
 
     /// Keeps count of the two gestures that belong together; true while both fingers are down.
     private func held(_ g: UIGestureRecognizer) -> Bool {
