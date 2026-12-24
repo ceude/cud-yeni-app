@@ -913,7 +913,7 @@ struct BagView: UIViewRepresentable {
 /// Takes a picture of a scene. The light of the room is worked out by the system on the side; at a first start it can come later than the
 /// picture, and then every side away from the lamp would be black. So a white ball in front of the camera tells first whether it is there.
 enum Portrait {
-    static func take(_ scene: SCNScene, _ camera: SCNNode, _ size: CGSize, tell: ((Int) -> Void)? = nil) -> (image: UIImage, lit: Bool) {
+    static func take(_ scene: SCNScene, _ camera: SCNNode, _ size: CGSize) -> (image: UIImage, lit: Bool) {
         let r = SCNRenderer(device: nil, options: nil)
         r.scene = scene; r.pointOfView = camera
         let m = SCNMaterial()
@@ -928,9 +928,7 @@ enum Portrait {
         var lit = false
         for i in 0..<40 {
             if i > 0 { Thread.sleep(forTimeInterval: 0.05) }
-            let light = middle(r.snapshot(atTime: 0, with: CGSize(width: 32, height: 32), antialiasingMode: .none))
-            tell?(light)
-            if light > 40 { lit = true; break }
+            if middle(r.snapshot(atTime: 0, with: CGSize(width: 32, height: 32), antialiasingMode: .none)) > 40 { lit = true; break }
         }
         ball.removeFromParentNode()
         for (l, p) in zip(lamps, power) { l.intensity = p }

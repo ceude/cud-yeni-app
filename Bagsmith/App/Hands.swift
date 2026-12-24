@@ -29,12 +29,22 @@ final class Hands: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { g.view === other.view }
-    /// Fingers on the bag belong to the bag. The system closes a page that has grown out of a tile when two fingers come together or one pulls down;
-    /// it has to wait here. The way back from the edge of the screen stays.
+    /// Fingers on the bag belong to the bag. The system closes a page that has grown out of a tile when one finger pulls it down; that has to wait here.
+    /// The way back from the edge of the screen stays.
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
         guard let mine = g.view, let outer = other.view, mine !== outer, mine.isDescendant(of: outer) else { return false }
-        return !(other is UIScreenEdgePanGestureRecognizer) && (other is UIPinchGestureRecognizer || other is UIPanGestureRecognizer || other is UIRotationGestureRecognizer)
+        return !(other is UIScreenEdgePanGestureRecognizer) && (other is UIPanGestureRecognizer || Self.closes(other))
     }
+    /// It also closes the page when two fingers come together on it, even if one of them rests on a button. Here two fingers size the bag.
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var at: UIView? = g.view?.superview
+        while let v = at {
+            for o in v.gestureRecognizers ?? [] where o.isEnabled && Self.closes(o) { o.isEnabled = false }
+            at = v.superview
+        }
+        return true
+    }
+    private static func closes(_ g: UIGestureRecognizer) -> Bool { g.name?.hasSuffix("DismissPinch") == true }
 
     /// Keeps count of the two gestures that belong together; true while both fingers are down.
     private func held(_ g: UIGestureRecognizer) -> Bool {
