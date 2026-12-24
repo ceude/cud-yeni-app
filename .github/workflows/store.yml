@@ -49,6 +49,8 @@ jobs:
               xcrun simctl io $U screenshot shots/$L-$N.png < /dev/null > /dev/null 2>&1
               # the fourth field is the least size in KB: a page without its bag is a smaller file, so a slow machine gets more time
               for t in $(seq 1 25); do [ $(stat -f %z shots/$L-$N.png) -gt $((${KB:-220} * 1000)) ] && break; sleep 6; xcrun simctl io $U screenshot shots/$L-$N.png < /dev/null > /dev/null 2>&1; done
+              # there, but perhaps still settling: the one that counts is taken a little later
+              sleep $((5 * SLOW)); xcrun simctl io $U screenshot shots/$L-$N.png < /dev/null > /dev/null 2>&1
               [ $(stat -f %z shots/$L-$N.png) -gt $((${KB:-220} * 1000)) ] || echo "$L-$N: still empty" >> shots/build.txt
               xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$L-$N: not running" >> shots/build.txt
               xcrun simctl terminate $U $ID < /dev/null

@@ -8,7 +8,7 @@ inside|-demo inside -pattern tote|9|850
 xinside|-demo inside -pattern bucket|9
 open|-demo open -pattern crossbody|9
 pieces|-demo pieces -pattern crossbody|8
-plan|-demo plan -pattern crossbody -width 1524|8|270
+plan|-demo plan -pattern crossbody -width 1524|8|300
 steps|-demo steps -pattern crossbody -done 4|16
 film|-demo film -pattern crossbody -film 5 -at 0.5|14|1500
 print|-demo print -pattern crossbody -width 1524|10|400
