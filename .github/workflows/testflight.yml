@@ -16,7 +16,7 @@ permissions: { contents: write }
 jobs:
   upload:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 80
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - name: Check key
@@ -57,7 +57,7 @@ jobs:
             echo "::notice::$k $(/usr/libexec/PlistBuddy -c "Print $k" "$P")"; done
       - name: Taps
         if: github.event_name == 'workflow_dispatch' && inputs.taps != ''
-        timeout-minutes: 45
+        timeout-minutes: 70
         run: |
           set +e
           mkdir -p shots
