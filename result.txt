@@ -1,0 +1,9 @@
+Test Case '-[BagsmithTaps.Taps testSeamFromHome]' passed (226.071 seconds).
+Test Case '-[BagsmithTaps.Taps testSeamInInches]' passed (69.279 seconds).
+Taps.swift:68: error: -[BagsmithTaps.Taps testSeamOfSavedBag] : Failed to get matching snapshots: Timed out while evaluating UI query.
+Test Case '-[BagsmithTaps.Taps testSeamOfSavedBag]' failed (222.834 seconds).
+Test Case '-[BagsmithTaps.Taps testSwitches]' passed (149.713 seconds).
+	 Executed 4 tests, with 1 failure (0 unexpected) in 667.897 (667.915) seconds
+	 Executed 4 tests, with 1 failure (0 unexpected) in 667.897 (667.918) seconds
+	 Executed 4 tests, with 1 failure (0 unexpected) in 667.897 (667.921) seconds
+** TEST EXECUTE FAILED **

@@ -1,0 +1,59 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B1807534-C48A-4E23-BA39-8F1283ACCC1C",
+        "deviceName" : "taps",
+        "exportedFileName" : "4DC0EDD2-B4D5-4946-A76E-C69337CD2BB2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seam_0_693C7321-9844-417A-B771-24C23858040A.png",
+        "timestamp" : 1798097056.18
+      }
+    ],
+    "testIdentifier" : "Taps/testSeamFromHome()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSeamFromHome"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B1807534-C48A-4E23-BA39-8F1283ACCC1C",
+        "deviceName" : "taps",
+        "exportedFileName" : "9B521834-0723-4322-A71A-39F9C667FC70.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Details\" Button`_0_DBAE2335-E573-4E39-B58E-2215767F3360.txt",
+        "timestamp" : 1798097227.206
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B1807534-C48A-4E23-BA39-8F1283ACCC1C",
+        "deviceName" : "taps",
+        "exportedFileName" : "FB31234E-4F82-462C-A385-EF9CE550CF00",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 07.25.51 AM",
+        "timestamp" : 1798097151.797
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B1807534-C48A-4E23-BA39-8F1283ACCC1C",
+        "deviceName" : "taps",
+        "exportedFileName" : "47011A85-D64B-4C5C-97A3-5B1D4FBD0EF5",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 07.25.44 AM",
+        "timestamp" : 1798097144.47
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B1807534-C48A-4E23-BA39-8F1283ACCC1C",
+        "deviceName" : "taps",
+        "exportedFileName" : "C5003892-B020-4A3C-83EE-433A7A15D692.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-24 at 07.25.28 AM.mp4",
+        "timestamp" : 1798097128.124
+      }
+    ],
+    "testIdentifier" : "Taps/testSeamOfSavedBag()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSeamOfSavedBag"
+  }
+]
