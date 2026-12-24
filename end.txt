@@ -1,0 +1,25 @@
+    t =   229.39s     Checking `Expect predicate `existsNoRetry == 1` for object "Add details" Button`
+    t =   229.39s         Checking existence of `"Add details" Button`
+    t =   229.39s             Requesting snapshot of accessibility hierarchy for app with pid 23373
+    t =   229.96s Tap "Add details" Button
+    t =   229.96s     Wait for com.ceude.bagsmith to idle
+    t =   230.02s     Find the "Add details" Button
+    t =   230.03s         Requesting snapshot of accessibility hierarchy for app with pid 23373
+    t =   230.53s     Check for interrupting elements affecting "Add details" Button
+    t =   230.60s         Requesting snapshot of accessibility hierarchy for app with pid 23373
+    t =   230.98s         Find: Descendants matching predicate identifier == "NotificationShortLookView" OR elementType == 7
+    t =   231.02s     Synthesize event
+    t =   231.45s     Wait for com.ceude.bagsmith to idle
+    t =   231.77s Waiting 15.0s for "See the pieces" Button to exist
+    t =   232.86s     Checking `Expect predicate `existsNoRetry == 1` for object "See the pieces" Button`
+    t =   232.86s         Checking existence of `"See the pieces" Button`
+    t =   232.86s             Requesting snapshot of accessibility hierarchy for app with pid 23373
+    t =   233.19s Tap "See the pieces" Button
+    t =   233.19s     Wait for com.ceude.bagsmith to idle
+    t =   233.22s     Find the "See the pieces" Button
+    t =   233.23s         Requesting snapshot of accessibility hierarchy for app with pid 23373
+    t =   233.65s     Check for interrupting elements affecting "See the pieces" Button
+    t =   233.70s         Requesting snapshot of accessibility hierarchy for app with pid 23373
+    t =   234.08s         Find: Descendants matching predicate identifier == "NotificationShortLookView" OR elementType == 7
+    t =   234.09s     Synthesize event
+    t =   234.89s     Wait for com.ceude.bagsmith to idle
