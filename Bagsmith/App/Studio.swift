@@ -71,6 +71,7 @@ struct Studio: View {
                 box.stage.near(SIMD3(n("x") - 1, n("y") - 1, n("z") - 1), n("zoom"), yaw: n("yaw"), pitch: n("pitch"))
             }
             case "full": DispatchQueue.main.asyncAfter(deadline: .now() + 1) { fill(true) }
+            case "fingers": DispatchQueue.main.asyncAfter(deadline: .now() + 5) { if let v = box.stage.view { Demo.fingers(v) } }
             case "inside": tab = .details; if info.canPocket { design.spec.pocket = true }; see(true)
             default: break }
             #endif

@@ -1,0 +1,35 @@
+name: Fingers
+# Which gestures of the system listen above the bag? Result on ci-fingers.
+on:
+  workflow_dispatch:
+    inputs:
+      runner: { type: string, default: 'macos-26-intel' }
+permissions: { contents: write }
+jobs:
+  fingers:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          mkdir -p shots; X=$(ls -d /Applications/Xcode_26*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          set +e
+          xcodebuild build -project Bagsmith.xcodeproj -scheme Bagsmith -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ARCHS=$(uname -m) SWIFT_OPTIMIZATION_LEVEL=-O > build.log 2>&1
+          R=$?; { echo "$X exit $R"; grep -E "error:|BUILD" build.log | sort -u | head -40; } | tee shots/build.txt; exit $R
+      - name: Look
+        run: |
+          set +e
+          APP=dd/Build/Products/Debug-iphonesimulator/Bagsmith.app; ID=com.ceude.bagsmith
+          RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -n 1)
+          U=$(xcrun simctl create fingers com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null; xcrun simctl install $U $APP
+          xcrun simctl launch $U $ID -demo fingers -owner 1 > /dev/null; D=$(xcrun simctl get_app_container $U $ID data)/Documents
+          for i in $(seq 1 60); do [ -f "$D/fingers.txt" ] && break; sleep 3; done
+          cp "$D/fingers.txt" shots/; cat shots/fingers.txt; exit 0
+      - name: Publish
+        if: always()
+        run: |
+          cd shots; git init -q -b ci-fingers; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
+          echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Fingers for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-fingers

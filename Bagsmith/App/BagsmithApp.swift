@@ -136,6 +136,17 @@ extension View {
             try? JSONEncoder().encode(facts).write(to: home.appendingPathComponent("facts.json"))
         }
     }
+    /// Lists who listens to the fingers above a view, from the view up to the window.
+    @MainActor static func fingers(_ v: UIView) {
+        var out = "", at: UIView? = v
+        while let u = at {
+            out += "\(type(of: u))  next \(type(of: u.next as Any))\n"
+            for g in u.gestureRecognizers ?? [] { out += "    \(type(of: g)) < \(String(describing: g.superclass ?? NSObject.self))  on \(g.isEnabled)  name \(g.name ?? "-")  delegate \(g.delegate.map { String(describing: type(of: $0)) } ?? "-")\n" }
+            at = u.superview
+        }
+        guard let home = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        try? out.write(to: home.appendingPathComponent("fingers.txt"), atomically: true, encoding: .utf8)
+    }
     /// Does the light of the room reach every picture, from any thread and while others are being made? Writes what it measures into the app's documents.
     static func lab(_ gallery: Gallery) {
         guard let home = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
@@ -163,7 +174,7 @@ extension View {
     }
     static func route(_ path: inout [Route]) {
         switch scene {
-        case "studio", "fabric", "details", "open", "inside", "full", "close": path = [.studio(design)]
+        case "studio", "fabric", "details", "open", "inside", "full", "close", "fingers": path = [.studio(design)]
         case "pieces", "plan", "steps", "print", "pay", "film": path = [.pattern(design)]
         default: break
         }
