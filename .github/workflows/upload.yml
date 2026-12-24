@@ -1,9 +1,9 @@
 name: Store upload
-# Run by hand: "look" only reads the App Store page, "upload" adds the pictures from the branch store-more. Deletes and submits nothing.
+# Run by hand: "look" only reads the App Store page, "keywords" writes the keywords from release/store, "upload" adds the pictures from the branch store-more. Deletes and submits nothing.
 on:
   workflow_dispatch:
     inputs:
-      mode: { type: choice, options: [look, upload], default: look }
+      mode: { type: choice, options: [look, keywords, upload], default: look }
       langs: { type: string, default: 'de-DE fr-FR es-ES ja ko tr' }
 concurrency: { group: upload, cancel-in-progress: false }
 permissions: { contents: read }

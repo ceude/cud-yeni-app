@@ -1,12 +1,12 @@
-"""Puts the store pictures of the named languages into App Store Connect. upload.py <look|upload> <folder with one folder per language> <language ...>
-It only adds: it deletes nothing, writes no texts, submits nothing, and leaves a language alone that already shows other pictures."""
+"""Puts the store pictures of the named languages into App Store Connect. upload.py <look|keywords|upload> <folder with one folder per language> <language ...>
+It only adds: it deletes nothing, submits nothing, writes no texts but the keywords (mode keywords, from release/store), and leaves a language alone that already shows other pictures."""
 import hashlib, os, pathlib, re, sys, time
 import jwt, requests
 APP = '6851044841'; API = 'https://api.appstoreconnect.apple.com/v1'
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 SETS = {'iphone-6.9': 'APP_IPHONE_67', 'ipad-13': 'APP_IPAD_PRO_3GEN_129'}            # Apple files 1320 x 2868 and 2064 x 2752 under these names
 WIDE = {'APP_STORE_SEARCH_RESULTS_ASSET': 'search-results.jpg', 'PRODUCT_PAGE_HEADER_ASSET': '../header.png'}
-mode, folder, *langs = sys.argv[1:]; folder = pathlib.Path(folder); assert mode in ('look', 'upload')
+mode, folder, *langs = sys.argv[1:]; folder = pathlib.Path(folder); assert mode in ('look', 'keywords', 'upload')
 body = re.sub(r'[^A-Za-z0-9+/=]', '', re.sub(r'-+\s*(BEGIN|END)[A-Z ]*-*', '', os.environ['P8'].replace('\\n', '\n')))
 KEY = '-----BEGIN PRIVATE KEY-----\n' + '\n'.join(body[i:i + 64] for i in range(0, len(body), 64)) + '\n-----END PRIVATE KEY-----\n'
 made = [0, '']; web = requests.Session(); bad = []
@@ -98,17 +98,19 @@ for v in versions: print('version', v['attributes']['versionString'], state(v))
 open_ = [v for v in versions if state(v) in EDITABLE]
 if not open_: sys.exit('no version that can be edited')
 places = {p['attributes']['locale']: p for p in every(f"/appStoreVersions/{open_[0]['id']}/appStoreVersionLocalizations?limit=50")}
-def texts(l, p):
+def texts(l, p, write=False):
     """what stands on the page against release/store/<language>.txt"""
     keys = ['NAME', 'SUBTITLE', 'KEYWORDS', 'PROMOTIONAL TEXT', 'DESCRIPTION']
     t = re.split(rf"^({'|'.join(keys)})\n", (pathlib.Path(__file__).parents[2] / f'release/store/{l}.txt').read_text(), flags=re.M)[1:]; t = {k: v.strip() for k, v in zip(t[::2], t[1::2])}
     a, n = p['attributes'], names.get(l, {}); on = {'NAME': n.get('name'), 'SUBTITLE': n.get('subtitle'), 'KEYWORDS': a.get('keywords'), 'PROMOTIONAL TEXT': a.get('promotionalText'), 'DESCRIPTION': a.get('description')}
+    if write and on['KEYWORDS'] != t['KEYWORDS']: on['KEYWORDS'] = call('PATCH', f"/appStoreVersionLocalizations/{p['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': p['id'], 'attributes': {'keywords': t['KEYWORDS']}}})['data']['attributes']['keywords']
     wrong = [k for k in keys if (on[k] or '').strip() != t[k]]
     print(l, '|', n.get('name'), '|', n.get('subtitle'))
     print(f'{l} texts:', f'DIFFERENT {wrong}' if wrong else 'exactly as in the file', '| privacy page', n.get('privacyPolicyUrl'), '| support', a.get('supportUrl'), '| marketing', a.get('marketingUrl'))
 info = [i for i in every(f'/apps/{APP}/appInfos') if (i['attributes'].get('state') or i['attributes'].get('appStoreState')) in EDITABLE]
 names = {x['attributes']['locale']: x['attributes'] for x in (every(f"/appInfos/{info[0]['id']}/appInfoLocalizations?limit=50") if info else [])}
-for l, p in sorted(places.items()): texts(l, p)
+for l, p in sorted(places.items()): texts(l, p, mode == 'keywords' and l in langs)
+if mode == 'keywords': sys.exit()
 REF = (every('/appAssetLibraryRefData') or [{}])[0].get('attributes', {})
 if mode == 'look':
     for l, p in sorted(places.items()):
