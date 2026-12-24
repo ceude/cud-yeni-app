@@ -14,3 +14,4 @@ nbucket|-demo close -pattern bucket -x 0.1 -y 1.1 -z 1.2 -zoom 3.5 -yaw 1.1 -pit
 ngymtab|-demo close -pattern gym -x 0.05 -y 0.1 -z 1 -zoom 4.5 -yaw 0.9 -pitch 0.2|9
 ngymneck|-demo close -pattern gym -x 0.6 -y 1.85 -z 1.5 -zoom 4 -yaw 0.3 -pitch 0.4|9
 nbarrel|-demo close -pattern barrel -x 0.1 -y 1.1 -z 1.6 -zoom 3.5 -yaw 0.8 -pitch 0.4|9
+npouchzip2|-demo close -pattern pouch -x 0.2 -y 1.9 -z 1.2 -zoom 4 -yaw 5.78 -pitch 0.6|9
