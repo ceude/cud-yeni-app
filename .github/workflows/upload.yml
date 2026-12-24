@@ -1,0 +1,29 @@
+name: Store upload
+# Run by hand: "look" only reads the App Store page, "upload" adds the pictures from the branch store-more. Deletes and submits nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { type: choice, options: [look, upload], default: look }
+      langs: { type: string, default: 'de-DE fr-FR es-ES ja ko' }
+      groups: { type: string, default: '{}', description: 'placement groups per kind of wide picture, as JSON' }
+concurrency: { group: upload, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - if: inputs.mode == 'upload'
+        uses: actions/checkout@v4
+        with: { ref: store-more, path: pictures }
+      - env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          MODE: ${{ inputs.mode }}
+          LANGS: ${{ inputs.langs }}
+          GROUPS: ${{ inputs.groups }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install -q pyjwt cryptography requests
+          "$RUNNER_TEMP/v/bin/python" tools/store/upload.py "$MODE" pictures $LANGS
