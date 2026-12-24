@@ -1,16 +1,17 @@
 name: Store pictures
-# Run by hand: clean screens for the App Store pictures, everything unlocked, on the ci-store-* branches (English and Turkish) or ci-store-*-more (other languages).
+# Run by hand: clean screens for the App Store pictures, everything unlocked, on the ci-store-* branches (English and Turkish) or ci-store-*-<first language>.
 on:
   workflow_dispatch:
     inputs:
       runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
       only: { type: string, default: '', description: 'names from .github/store.txt, as in inside|print; empty takes all' }
-      langs: { type: string, default: 'en_US tr_TR', description: 'locales, as in de_DE fr_FR es_ES ja_JP ko_KR' }
-concurrency: { group: store, cancel-in-progress: true }
+      kinds: { type: string, default: '["iphone","ipad"]' }
+      langs: { type: string, default: '["en_US tr_TR"]', description: 'one machine per entry, as in ["de_DE fr_FR","es_ES ja_JP","ko_KR"]' }
+concurrency: { group: 'store ${{ inputs.kinds }}', cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   shots:
-    strategy: { fail-fast: false, matrix: { kind: [iphone, ipad] } }
+    strategy: { fail-fast: false, matrix: { kind: '${{ fromJSON(inputs.kinds) }}', langs: '${{ fromJSON(inputs.langs) }}' } }
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 80
     steps:
@@ -39,7 +40,7 @@ jobs:
           SLOW=1; [ $(uname -m) = x86_64 ] && SLOW=2
           # draws the bag pictures once
           xcrun simctl launch $U $ID -demo home -owner 1 < /dev/null > /dev/null; sleep $((25 * SLOW)); xcrun simctl terminate $U $ID
-          for LOC in ${{ inputs.langs }}; do
+          for LOC in ${{ matrix.langs }}; do
             L=${LOC%_*}; R=0; [ $L = en ] && R=12.7
             while IFS='|' read -r N A W; do
               [ -z "$N" ] && continue
@@ -56,7 +57,8 @@ jobs:
       - name: Publish
         if: always()
         run: |
-          B=ci-store-${{ matrix.kind }}; case '${{ inputs.langs }}' in *en_US*) ;; *) B=$B-more ;; esac
+          B=ci-store-${{ matrix.kind }}; L='${{ matrix.langs }}'; case $L in *en_US*) ;; *) B=$B-${L%%_*} ;; esac
           cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Store screens for ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
+          # a machine can lose its connection for a while; the pictures took long, so keep trying
+          for t in $(seq 1 30); do git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B && exit 0; sleep 20; done; exit 1
