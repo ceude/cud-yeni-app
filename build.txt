@@ -1,0 +1,2 @@
+/Applications/Xcode_26.6.0.app exit 0
+** BUILD SUCCEEDED **
