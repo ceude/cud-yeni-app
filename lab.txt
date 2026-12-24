@@ -1,0 +1,7 @@
+1-start-detached at 0s took 17.7s lit true seen [0, 227] … 227 (2)
+2-start-detached-again at 18s took 1.9s lit true seen [227] … 227 (1)
+3-calm-detached at 175s took 3.8s lit true seen [227] … 227 (1)
+4-calm-own-image at 179s took 1.8s lit true seen [227] … 227 (1)
+5-main at 181s took 1.3s lit true seen [227] … 227 (1)
+6-gallery at 182s took 2.2s lit true seen [227] … 227 (1)
+7-global at 184s took 1.2s lit true seen [227] … 227 (1)
