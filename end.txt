@@ -1,0 +1,25 @@
+    t =   197.13s     Wait for com.ceude.bagsmith to idle
+    t =   197.26s Find the "Pieces" Button
+    t =   198.36s Find the Target Application 'com.ceude.bagsmith'
+    t =   199.07s Find the Target Application 'com.ceude.bagsmith'
+    t =   199.24s Find the "Sewing" Button
+    t =   199.52s Find the "Pieces" Button
+    t =   199.67s Find the "Fabric" Button
+    t =   200.17s Tear Down
+Test Case '-[BagsmithTaps.Taps testSwipingBetweenSteps]' passed (201.428 seconds).
+Test Suite 'Taps' passed at 2026-12-24 05:08:18.065.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 775.075 (775.092) seconds
+Test Suite 'BagsmithTaps.xctest' passed at 2026-12-24 05:08:18.072.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 775.075 (775.100) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 05:08:18.073.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 775.075 (775.103) seconds
+2026-12-24 05:08:26.746 xcodebuild[19473:61848] [MT] IDETestOperationsObserverDebug: 876.232 elapsed -- Testing started completed.
+2026-12-24 05:08:26.746 xcodebuild[19473:61848] [MT] IDETestOperationsObserverDebug: 0.002 sec, +0.002 sec -- start
+2026-12-24 05:08:26.746 xcodebuild[19473:61848] [MT] IDETestOperationsObserverDebug: 876.234 sec, +876.232 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/cud-yeni-app/cud-yeni-app/r.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
