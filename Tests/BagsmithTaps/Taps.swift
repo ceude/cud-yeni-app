@@ -199,7 +199,30 @@ final class Taps: XCTestCase {
         start()
         let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Zip pouch'")).firstMatch
         XCTAssertTrue(tile.waitForExistence(timeout: 40)); tile.tap()
-        tap("Print or save"); XCTAssertTrue(app.buttons["Restore purchase"].waitForExistence(timeout: 10), "no offer"); shoot("locked")
+        tap("Print or save"); XCTAssertTrue(app.buttons["Restore purchase"].waitForExistence(timeout: 10), "no offer"); sleep(4); shoot("locked")
+        XCTAssertTrue(app.buttons["offer.close"].firstMatch.isHittable); app.buttons["offer.close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Print or save"].firstMatch.waitForExistence(timeout: 10), "the offer does not close")
+    }
+    /// On a small phone, in every language: closing, buying and restoring are in sight, and nothing lies under the clock.
+    func testOfferFits() {
+        for (l, more) in [("en", []), ("de", []), ("fr", []), ("es", []), ("tr", []), ("ja", []), ("ko", []), ("de", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])] as [(String, [String])] {
+            app = XCUIApplication()
+            app.launchArguments = ["-AppleLanguages", "(\(l))", "-AppleLocale", l, "-demo", "offer"] + more
+            app.launch()
+            let name = l + (more.isEmpty ? "" : "-large"), close = app.buttons["offer.close"].firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 40), "no offer in \(name)")
+            sleep(6)
+            shoot("offer-\(name)")
+            let clock: CGFloat = 20
+            XCTAssertGreaterThanOrEqual(close.frame.minY, clock, "the cross lies under the clock in \(name)")
+            var last = close.frame.maxY
+            for id in ["offer.buy", "offer.skip", "offer.restore"] {
+                let b = app.buttons[id].firstMatch
+                XCTAssertTrue(b.exists && b.isHittable, "\(id) is out of sight in \(name)")
+                XCTAssertGreaterThanOrEqual(b.frame.minY, last - 1, "\(id) overlaps in \(name)"); XCTAssertLessThanOrEqual(b.frame.maxY, app.frame.maxY, "\(id) is cut off in \(name)")
+                last = b.frame.maxY
+            }
+        }
     }
     /// Turning the bag above the panel must never go back to the start page.
     func testTurningStaysInStudio() {

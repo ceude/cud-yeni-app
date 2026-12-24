@@ -19,7 +19,7 @@ jobs:
         part:
           - testSeamFromHome testSeamOfSavedBag testSeamInInches testSwitches
           - testSeamInTurkish testLookingClosely testPrintingLockedBag testTurningStaysInStudio
-          - testNextStepAndPrint testSwipingBetweenSteps testFabricAndSheets
+          - testNextStepAndPrint testSwipingBetweenSteps testFabricAndSheets testOfferFits
           - testSeamOfEveryBag testSeamWhileLookingInside testFullScreenAndBack
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50

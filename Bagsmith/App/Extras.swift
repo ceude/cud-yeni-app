@@ -53,54 +53,80 @@ struct Paywall: View {
         }
     }
 
+    /// Buying, closing and restoring are always in sight. A small phone gets a smaller picture, and with very large text the list scrolls.
     private var offer: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                Theme.tile.ignoresSafeArea()
-                GeometryReader { g in
-                    // the whole collection's best three, stepping forward one after the other
-                    ForEach(fan.indices, id: \.self) { i in
-                        let main = i == 1, side: CGFloat = min(g.size.width * 0.74, g.size.height * (main ? 0.98 : 0.74)), k = CGFloat(i - 1)
-                        if let p = gallery.picture(fan[i], large: main) {
-                            Image(uiImage: p).resizable().scaledToFit().frame(width: side, height: side)
-                                .position(x: g.size.width / 2 + k * g.size.width * 0.31, y: g.size.height * (main ? 0.53 : 0.46))
-                                .offset(y: up ? 0 : 46).opacity(up ? 1 : 0)
-                                .animation(.spring(response: 0.9, dampingFraction: 0.86).delay(main ? 0.1 : 0.24), value: up)
-                                .zIndex(main ? 1 : 0)
-                        }
-                    }
+        GeometryReader { room in
+            let tight: Bool = room.size.height < 700
+            VStack(spacing: 0) {
+                picture.frame(minHeight: tight ? 96 : 200, maxHeight: .infinity)
+                ViewThatFits(in: .vertical) {
+                    points(tight)
+                    ScrollView { points(tight) }.scrollBounceBehavior(.basedOnSize)
                 }
-                .allowsHitTesting(false).accessibilityHidden(true)
-                Button { dismiss() } label: { RoundIcon(name: "xmark") }.padding(.leading, 18).padding(.top, 6).accessibilityLabel(loc("ok.close"))
+                .layoutPriority(1)
+                actions(tight).layoutPriority(2)
             }
-            .frame(minHeight: 200)
-            VStack(alignment: .leading, spacing: 16) {
-                Text(loc("pay.title")).font(.display(32, .largeTitle)).fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 11) {
-                    ForEach(1..<5) { i in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Theme.thread)
-                            Text(loc("pay.\(i)", "\(Catalog.all.count)")).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                if let n = shop.note { Text(n).font(.subheadline.weight(.medium)).foregroundStyle(Theme.thread).transition(.opacity) }
-                MainButton(title: shop.product.map { loc("pay.buy", $0.displayPrice) } ?? loc("sheet.unlock"), busy: shop.busy) { Task { await shop.buy() } }.padding(.top, 2)
-                Text(loc("pay.once")).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity)
-                if first { Button(loc("pay.skip")) { dismiss() }.font(.headline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44) }
-                HStack(spacing: 18) {
-                    Button(loc("pay.restore")) { Task { await shop.restore() } }
-                    Link(loc("set.terms"), destination: Links.terms)
-                    Link(loc("set.privacy"), destination: Links.privacy)
-                }
-                .font(.footnote).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 30)
-            }
-            .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 6)
-            .frame(maxWidth: 620).frame(maxWidth: .infinity)
-            .background(.white)
+            .frame(width: room.size.width, height: room.size.height)
         }
         .foregroundStyle(Theme.ink)
         .background(.white)
+    }
+
+    private var picture: some View {
+        ZStack(alignment: .topLeading) {
+            Theme.tile.ignoresSafeArea()
+            GeometryReader { g in
+                // the whole collection's best three, stepping forward one after the other
+                ForEach(fan.indices, id: \.self) { i in
+                    let main = i == 1, side: CGFloat = min(g.size.width * 0.74, g.size.height * (main ? 0.98 : 0.74)), k = CGFloat(i - 1)
+                    if let p = gallery.picture(fan[i], large: main) {
+                        Image(uiImage: p).resizable().scaledToFit().frame(width: side, height: side)
+                            .position(x: g.size.width / 2 + k * g.size.width * 0.31, y: g.size.height * (main ? 0.53 : 0.46))
+                            .offset(y: up ? 0 : 46).opacity(up ? 1 : 0)
+                            .animation(.spring(response: 0.9, dampingFraction: 0.86).delay(main ? 0.1 : 0.24), value: up)
+                            .zIndex(main ? 1 : 0)
+                    }
+                }
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
+            Button { dismiss() } label: { RoundIcon(name: "xmark") }.padding(.leading, 18).padding(.top, 6)
+                .accessibilityLabel(loc("ok.close")).accessibilityIdentifier("offer.close")
+        }
+    }
+
+    private func points(_ tight: Bool) -> some View {
+        VStack(alignment: .leading, spacing: tight ? 11 : 16) {
+            Text(loc("pay.title")).font(.display(tight ? 27 : 32, .largeTitle)).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: tight ? 7 : 11) {
+                ForEach(1..<5) { i in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Theme.thread)
+                        Text(loc("pay.\(i)", "\(Catalog.all.count)")).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 24).padding(.top, tight ? 16 : 24)
+        .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
+    }
+
+    private func actions(_ tight: Bool) -> some View {
+        VStack(spacing: tight ? 9 : 16) {
+            if let n = shop.note { Text(n).font(.subheadline.weight(.medium)).foregroundStyle(Theme.thread).frame(maxWidth: .infinity, alignment: .leading).transition(.opacity) }
+            MainButton(title: shop.product.map { loc("pay.buy", $0.displayPrice) } ?? loc("sheet.unlock"), busy: shop.busy) { Task { await shop.buy() } }
+                .padding(.top, 2).accessibilityIdentifier("offer.buy")
+            Text(loc("pay.once")).font(.subheadline.weight(.semibold))
+            if first { Button(loc("pay.skip")) { dismiss() }.font(.headline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44).accessibilityIdentifier("offer.skip") }
+            HStack(spacing: 18) {
+                Button(loc("pay.restore")) { Task { await shop.restore() } }.accessibilityIdentifier("offer.restore")
+                Link(loc("set.terms"), destination: Links.terms)
+                Link(loc("set.privacy"), destination: Links.privacy)
+            }
+            .font(.footnote).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 24).padding(.top, tight ? 11 : 16).padding(.bottom, 6)
+        .frame(maxWidth: 620).frame(maxWidth: .infinity)
     }
 }
 
