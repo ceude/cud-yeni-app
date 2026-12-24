@@ -1,0 +1,8 @@
+Test Case '-[BagsmithTaps.Taps testLookingClosely]' passed (256.219 seconds).
+Test Case '-[BagsmithTaps.Taps testPrintingLockedBag]' passed (53.174 seconds).
+Test Case '-[BagsmithTaps.Taps testSeamInTurkish]' passed (242.442 seconds).
+Test Case '-[BagsmithTaps.Taps testTurningStaysInStudio]' passed (54.749 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 606.584 (606.626) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 606.584 (606.628) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 606.584 (606.643) seconds
+** TEST EXECUTE SUCCEEDED **
