@@ -1,12 +1,13 @@
-"""Puts the store pictures of the named languages into App Store Connect. upload.py <look|keywords|upload> <folder with one folder per language> <language ...>
-It only adds: it deletes nothing, submits nothing, writes no texts but the keywords (mode keywords, from release/store), and leaves a language alone that already shows other pictures."""
+"""Puts the store pictures of the named languages into App Store Connect. upload.py <look|keywords|upload|submit> <folder with one folder per language> <language ...>
+It only adds: it deletes nothing, writes no texts but the keywords (mode keywords, from release/store), and leaves a language alone that already shows other pictures.
+Only mode submit hands anything to Apple: the open version together with the one in-app purchase, and only when nothing else is in the way."""
 import hashlib, os, pathlib, re, sys, time
 import jwt, requests
 APP = '6851044841'; API = 'https://api.appstoreconnect.apple.com/v1'
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 SETS = {'iphone-6.9': 'APP_IPHONE_67', 'ipad-13': 'APP_IPAD_PRO_3GEN_129'}            # Apple files 1320 x 2868 and 2064 x 2752 under these names
 WIDE = {'APP_STORE_SEARCH_RESULTS_ASSET': 'search-results.jpg', 'PRODUCT_PAGE_HEADER_ASSET': '../header.png'}
-mode, folder, *langs = sys.argv[1:]; folder = pathlib.Path(folder); assert mode in ('look', 'keywords', 'upload')
+mode, folder, *langs = sys.argv[1:]; folder = pathlib.Path(folder); assert mode in ('look', 'keywords', 'upload', 'submit')
 body = re.sub(r'[^A-Za-z0-9+/=]', '', re.sub(r'-+\s*(BEGIN|END)[A-Z ]*-*', '', os.environ['P8'].replace('\\n', '\n')))
 KEY = '-----BEGIN PRIVATE KEY-----\n' + '\n'.join(body[i:i + 64] for i in range(0, len(body), 64)) + '\n-----END PRIVATE KEY-----\n'
 made = [0, '']; web = requests.Session(); bad = []
@@ -22,7 +23,7 @@ def call(method, path, data=None, tries=4):
         r = web.request(method, path if path.startswith('http') else API + path, headers={'Authorization': 'Bearer ' + token()}, json=data, timeout=60)
         if r.status_code < 500 and r.status_code != 429: break
         time.sleep(4 * (t + 1))
-    if r.status_code >= 300: raise RuntimeError(f'{method} {path.split("?")[0]} {r.status_code}: ' + '; '.join(f"{e.get('code')} {e.get('detail')}" for e in r.json().get('errors', [])))
+    if r.status_code >= 300: raise RuntimeError(f'{method} {path.split("?")[0]} {r.status_code}: ' + '; '.join(f"{e.get('code')} {e.get('detail')}" + ''.join(f"\n    {w}: {x.get('code')} {x.get('detail')}" for w, m in ((e.get('meta') or {}).get('associatedErrors') or {}).items() for x in m) for e in r.json().get('errors', [])))
     return r.json() if r.content else {}
 
 def every(path):
@@ -92,6 +93,29 @@ def wide(place, lang, kind):
     call('POST', '/appAssetLibraryPlacements', {'data': {'type': 'appAssetLibraryPlacements', 'attributes': {'placementType': kind, 'placementGroup': g}, 'relationships': {'image': link('appAssetLibraryImages', image), 'appStoreVersionLocalization': link('appStoreVersionLocalizations', place)}}})
     print(f'{lang} {kind}: placed')
 
+def contents(id):
+    """what a submission holds: (kind, id, state) of every item"""
+    j = every(f'/reviewSubmissions/{id}/items?include=appStoreVersion,inAppPurchaseVersion&limit=50')
+    return [next(((k, (r.get('data') or {}).get('id')) for k, r in x.get('relationships', {}).items() if r.get('data')), ('other', None)) + (x['attributes'].get('state'),) for x in j]
+
+def submit(version):
+    b = call('GET', f"/appStoreVersions/{version['id']}/build")['data']['attributes']; assert b['processingState'] == 'VALID' and not b['expired'], b
+    buy = every(f'/apps/{APP}/inAppPurchasesV2?limit=20'); assert len(buy) == 1 and buy[0]['attributes']['state'] in ('READY_TO_SUBMIT', 'DEVELOPER_ACTION_NEEDED'), [x['attributes']['state'] for x in buy]
+    kinds = {'WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES', 'CANCELING', 'COMPLETING'}; subs = every(f'/apps/{APP}/reviewSubmissions?filter[platform]=IOS&limit=50')
+    assert not [x for x in subs if x['attributes']['state'] in kinds], 'a submission is already on its way'
+    draft = [x for x in subs if x['attributes']['state'] == 'READY_FOR_REVIEW']; assert len(draft) < 2, 'several drafts'
+    ivs = [x for x in every(f"{API.replace('/v1', '/v2')}/inAppPurchases/{buy[0]['id']}/versions") if x['attributes']['state'] in ('PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW')]; assert len(ivs) == 1, ivs
+    want = {'appStoreVersion': version['id'], 'inAppPurchaseVersion': ivs[0]['id']}
+    id = draft[0]['id'] if draft else None; have = contents(id) if id else []
+    assert all(want.get(k) == i for k, i, _ in have), f'the draft holds something else: {have}'
+    if not id: id = call('POST', '/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': link('apps', APP)}}})['data']['id']
+    for k, i in want.items():
+        if k not in [x[0] for x in have]: call('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': link('reviewSubmissions', id), k: link(k + 's', i)}}}); print('added', k)
+    have = contents(id); print('in the draft:', have)
+    assert sorted((k, i) for k, i, _ in have) == sorted(want.items()) and all(x[2] == 'READY_FOR_REVIEW' for x in have), 'not both in the draft, nothing sent'
+    print('SENT:', call('PATCH', f'/reviewSubmissions/{id}', {'data': {'type': 'reviewSubmissions', 'id': id, 'attributes': {'submitted': True}}})['data']['attributes'])
+    time.sleep(10); print('now:', call('GET', f'/reviewSubmissions/{id}')['data']['attributes'], contents(id), state(call('GET', f"/appStoreVersions/{version['id']}")['data']))
+
 versions = every(f'/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=10')
 state = lambda v: v['attributes'].get('appVersionState') or v['attributes'].get('appStoreState')
 for v in versions: print('version', v['attributes']['versionString'], state(v))
@@ -143,7 +167,20 @@ if mode == 'look':
             return {x['relationships']['territory']['data']['id']: point.get(x['relationships']['inAppPurchasePricePoint']['data']['id']) for x in j['data']}
         ask('  prices by hand:', prices)
         ask('  countries:', lambda: one(f"{V2}/inAppPurchases/{p['id']}/inAppPurchaseAvailability"))
+        ask('  open in countries:', lambda: len(every(f"/inAppPurchaseAvailabilities/{call('GET', f'{V2}/inAppPurchases/' + p['id'] + '/inAppPurchaseAvailability')['data']['id']}/availableTerritories?limit=200")))
+        ask('  versions:', lambda: [x['attributes'] for x in every(f"{V2}/inAppPurchases/{p['id']}/versions")])
+    def app_price():
+        j = call('GET', f"/appPriceSchedules/{call('GET', f'/apps/{APP}/appPriceSchedule')['data']['id']}/manualPrices?include=appPricePoint,territory&limit=200")
+        return [(x['relationships']['territory']['data']['id'], next((y['attributes']['customerPrice'] for y in j.get('included', []) if y['id'] == x['relationships']['appPricePoint']['data']['id']), None)) for x in j['data']]
+    ask('app price:', app_price)
+    def app_open():
+        a = call('GET', f'/apps/{APP}/appAvailabilityV2')['data']; t = every(f"{API.replace('/v1', '/v2')}/appAvailabilities/{a['id']}/territoryAvailabilities?limit=200")
+        return f"{sum(bool(x['attributes'].get('available')) for x in t)} of {len(t)} countries", a['attributes']
+    ask('app open in:', app_open)
+    ask('content rights:', lambda: one(f'/apps/{APP}').get('contentRightsDeclaration'))
+    ask('submissions:', lambda: [(x['attributes'], contents(x['id'])) for x in every(f'/apps/{APP}/reviewSubmissions?filter[platform]=IOS&limit=20')])
     sys.exit()
+if mode == 'submit': submit(open_[0]); sys.exit()
 for l in langs:
     if l not in places: print(f'{l}: this language is not on the page yet'); bad.append(l); continue
     # a language without a folder of its own gets only the header, which is the same everywhere
