@@ -7,7 +7,7 @@ on:
       only: { type: string, default: '', description: 'names from .github/store.txt, as in inside|print; empty takes all' }
       kinds: { type: string, default: '["iphone","ipad"]' }
       langs: { type: string, default: '["en_US tr_TR"]', description: 'one machine per entry, as in ["de_DE fr_FR","es_ES ja_JP","ko_KR"]' }
-concurrency: { group: 'store ${{ inputs.kinds }}', cancel-in-progress: true }
+concurrency: { group: 'store ${{ inputs.kinds }} ${{ inputs.langs }}', cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   shots:
@@ -42,13 +42,14 @@ jobs:
           xcrun simctl launch $U $ID -demo home -owner 1 < /dev/null > /dev/null; sleep $((25 * SLOW)); xcrun simctl terminate $U $ID
           for LOC in ${{ matrix.langs }}; do
             L=${LOC%_*}; R=0; [ $L = en ] && R=12.7
-            while IFS='|' read -r N A W; do
+            while IFS='|' read -r N A W KB; do
               [ -z "$N" ] && continue
               [ -n "${{ inputs.only }}" ] && ! echo "$N" | grep -qxE "${{ inputs.only }}" && continue
               xcrun simctl launch $U $ID -owner 1 -round $R $A -AppleLanguages "($L)" -AppleLocale $LOC < /dev/null > /dev/null; sleep $((W * SLOW))
               xcrun simctl io $U screenshot shots/$L-$N.png < /dev/null > /dev/null 2>&1
-              # a page that is still white is a small file: give a slow machine more time
-              for t in 1 2 3 4; do [ $(stat -f %z shots/$L-$N.png) -gt 220000 ] && break; sleep 6; xcrun simctl io $U screenshot shots/$L-$N.png < /dev/null > /dev/null 2>&1; done
+              # the fourth field is the least size in KB: a page without its bag is a smaller file, so a slow machine gets more time
+              for t in $(seq 1 25); do [ $(stat -f %z shots/$L-$N.png) -gt $((${KB:-220} * 1000)) ] && break; sleep 6; xcrun simctl io $U screenshot shots/$L-$N.png < /dev/null > /dev/null 2>&1; done
+              [ $(stat -f %z shots/$L-$N.png) -gt $((${KB:-220} * 1000)) ] || echo "$L-$N: still empty" >> shots/build.txt
               xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$L-$N: not running" >> shots/build.txt
               xcrun simctl terminate $U $ID < /dev/null
             done < .github/store.txt
