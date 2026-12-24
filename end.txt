@@ -1,0 +1,25 @@
+    t =   186.04s Find the Target Application 'com.ceude.bagsmith'
+    t =   186.18s Find the "1,5 cm" Button
+    t =   188.18s Find the "7 mm" Button
+    t =   189.26s Find the "1 cm" Button
+    t =   190.80s Tear Down
+Test Case '-[BagsmithTaps.Taps testSeamWhileLookingInside]' passed (192.148 seconds).
+Test Suite 'Taps' passed at 2026-12-24 07:45:08.599.
+	 Executed 1 test, with 0 failures (0 unexpected) in 192.148 (192.160) seconds
+Test Suite 'BagsmithTaps.xctest' passed at 2026-12-24 07:45:08.601.
+	 Executed 1 test, with 0 failures (0 unexpected) in 192.148 (192.164) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 07:45:08.603.
+	 Executed 1 test, with 0 failures (0 unexpected) in 192.148 (192.168) seconds
+2026-12-24 07:47:05.501 xcodebuild[20882:65379] [MT] IDETestOperationsObserverDebug: 1518.379 elapsed -- Testing started completed.
+2026-12-24 07:47:05.505 xcodebuild[20882:65379] [MT] IDETestOperationsObserverDebug: 0.002 sec, +0.002 sec -- start
+2026-12-24 07:47:05.506 xcodebuild[20882:65379] [MT] IDETestOperationsObserverDebug: 1518.381 sec, +1518.378 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/cud-yeni-app/cud-yeni-app/r.xcresult
+
+Failing tests:
+	Taps.testSeamOfEveryBag()
+
+** TEST EXECUTE FAILED **
+
+Testing started
