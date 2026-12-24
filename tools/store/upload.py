@@ -120,6 +120,11 @@ if mode == 'look':
     def ask(what, f):
         try: print(what, f())
         except Exception as e: print(what, 'cannot be read:', e)
+    for u in ('https://cudlabs.com/bagsmith/privacy', 'https://cudlabs.com'):
+        def page():
+            r = requests.get(u, timeout=30); t = re.search(r'<title>(.*?)</title>', r.text, re.S)
+            return r.status_code, r.url, t and t[1].strip(), 'names Bagsmith: ' + str('Bagsmith' in r.text)
+        ask(u, page)
     v = open_[0]; one = lambda path: (call('GET', path).get('data') or {}).get('attributes') or {}
     ask('release:', lambda: {k: v['attributes'].get(k) for k in ('releaseType', 'copyright')})
     ask('build:', lambda: {k: one(f"/appStoreVersions/{v['id']}/build").get(k) for k in ('version', 'processingState', 'expired', 'usesNonExemptEncryption')})
