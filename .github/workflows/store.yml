@@ -1,10 +1,11 @@
 name: Store pictures
-# Run by hand: clean screens in English and Turkish for the App Store pictures, everything unlocked, on the ci-store-* branches.
+# Run by hand: clean screens for the App Store pictures, everything unlocked, on the ci-store-* branches (English and Turkish) or ci-store-*-more (other languages).
 on:
   workflow_dispatch:
     inputs:
       runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
       only: { type: string, default: '', description: 'names from .github/store.txt, as in inside|print; empty takes all' }
+      langs: { type: string, default: 'en_US tr_TR', description: 'locales, as in de_DE fr_FR es_ES ja_JP ko_KR' }
 concurrency: { group: store, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
@@ -38,7 +39,8 @@ jobs:
           SLOW=1; [ $(uname -m) = x86_64 ] && SLOW=2
           # draws the bag pictures once
           xcrun simctl launch $U $ID -demo home -owner 1 < /dev/null > /dev/null; sleep $((25 * SLOW)); xcrun simctl terminate $U $ID
-          while read -r L LOC R; do
+          for LOC in ${{ inputs.langs }}; do
+            L=${LOC%_*}; R=0; [ $L = en ] && R=12.7
             while IFS='|' read -r N A W; do
               [ -z "$N" ] && continue
               [ -n "${{ inputs.only }}" ] && ! echo "$N" | grep -qxE "${{ inputs.only }}" && continue
@@ -49,12 +51,12 @@ jobs:
               xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$L-$N: not running" >> shots/build.txt
               xcrun simctl terminate $U $ID < /dev/null
             done < .github/store.txt
-          done <<< $'en en_US 12.7\ntr tr_TR 0'
+          done
           exit 0
       - name: Publish
         if: always()
         run: |
-          B=ci-store-${{ matrix.kind }}
+          B=ci-store-${{ matrix.kind }}; case '${{ inputs.langs }}' in *en_US*) ;; *) B=$B-more ;; esac
           cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Store screens for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B

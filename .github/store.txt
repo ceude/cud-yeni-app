@@ -13,7 +13,6 @@ steps|-demo steps -pattern crossbody -done 4|16
 film|-demo film -pattern crossbody -film 5 -at 0.5|14
 print|-demo print -pattern crossbody -width 1524|10
 mine|-demo mine|10
-size|-demo studio -pattern crossbody|9
 xdoors|-demo doors -at 6 -pattern crossbody|10
 xdoorsb|-demo doors -at 2.6 -pattern crossbody|9
 xoffer|-demo offer -owner 0|10
