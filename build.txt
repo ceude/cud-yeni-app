@@ -1,0 +1,29 @@
+/Applications/Xcode_26.6.0.app exit 0
+** BUILD SUCCEEDED **
+total 76416
+drwxr-xr-x  26 runner  staff      832 Dec 24 04:54 .
+drwxr-xr-x  17 runner  staff      544 Dec 24 04:46 ..
+-rw-r--r--   1 runner  staff  1868338 Dec 24 04:54 barrel-l.png
+-rw-r--r--   1 runner  staff  1938691 Dec 24 04:54 barrel-r.png
+-rw-r--r--   1 runner  staff  1928048 Dec 24 04:54 basket-l.png
+-rw-r--r--   1 runner  staff  1920577 Dec 24 04:54 basket-r.png
+-rw-r--r--   1 runner  staff  1420209 Dec 24 04:54 boxy-l.png
+-rw-r--r--   1 runner  staff  1413826 Dec 24 04:54 boxy-r.png
+-rw-r--r--   1 runner  staff   854392 Dec 24 04:54 bucket-l.png
+-rw-r--r--   1 runner  staff   851304 Dec 24 04:54 bucket-r.png
+-rw-r--r--   1 runner  staff       60 Dec 24 04:47 build.txt
+-rw-r--r--   1 runner  staff  1928190 Dec 24 04:54 cosmetic-l.png
+-rw-r--r--   1 runner  staff  1938575 Dec 24 04:54 cosmetic-r.png
+-rw-r--r--   1 runner  staff  1025407 Dec 24 04:54 crossbody-l.png
+-rw-r--r--   1 runner  staff  1032014 Dec 24 04:54 crossbody-r.png
+-rw-r--r--   1 runner  staff  2224726 Dec 24 04:54 drawstring-l.png
+-rw-r--r--   1 runner  staff  2264226 Dec 24 04:54 drawstring-r.png
+-rw-r--r--   1 runner  staff      651 Dec 24 04:54 facts.json
+-rw-r--r--   1 runner  staff  1956224 Dec 24 04:54 gym-l.png
+-rw-r--r--   1 runner  staff  2019926 Dec 24 04:54 gym-r.png
+-rw-r--r--   1 runner  staff  2116021 Dec 24 04:54 pouch-l.png
+-rw-r--r--   1 runner  staff  2141673 Dec 24 04:54 pouch-r.png
+-rw-r--r--   1 runner  staff  2570017 Dec 24 04:54 sleeve-l.png
+-rw-r--r--   1 runner  staff  2580010 Dec 24 04:54 sleeve-r.png
+-rw-r--r--   1 runner  staff  1530028 Dec 24 04:54 tote-l.png
+-rw-r--r--   1 runner  staff  1556175 Dec 24 04:54 tote-r.png
