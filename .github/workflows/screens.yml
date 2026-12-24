@@ -54,6 +54,8 @@ jobs:
           [ $P = 9 ] || { awk -v p=$P 'NR % 3 == p' $F > part.txt; F=part.txt; }
           # an Intel machine draws without a graphics chip and needs longer
           SLOW=1; [ $(uname -m) = x86_64 ] && SLOW=2
+          # the very first start is slow and its light is not ready yet
+          xcrun simctl launch $U $ID < /dev/null > /dev/null; sleep $((25 * SLOW)); xcrun simctl terminate $U $ID < /dev/null
           while IFS='|' read -r N A W; do
             [ -z "$N" ] && continue
             xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep $((W * SLOW))
