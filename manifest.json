@@ -1,0 +1,395 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "7B76944A-C1CB-483A-8A76-BC543B722DDB.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.ceude_0_382EEBF1-C136-4D14-8874-D5C25E03A2DE.bagsmith",
+        "timestamp" : 1798087482.758
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "02928535-96E4-4977-9B12-770D2CA48700",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-24 at 04.44.42 AM",
+        "timestamp" : 1798087482.758
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "FE7570B9-BB29-4776-A4F7-7C9D93DCE344.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_C476D17F-AFC9-4697-96AF-43374FCF5E8C.txt",
+        "timestamp" : 1798087481.568
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "934CEDB4-007C-418B-8A4E-9CD7F48A3D5C.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_A5133125-2BF3-4160-BD3B-D0021FB0F7A6.txt",
+        "timestamp" : 1798087480.662
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "560E89D0-7C93-40A1-9310-F34848C809E6.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_84184D1A-DE42-49A8-9D95-24C0C569DA5C.txt",
+        "timestamp" : 1798087479.582
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "B67D352A-9A17-41FB-ACA4-716AC47C4E3F.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_44921913-C392-4826-A8E2-AA2C810B2B19.txt",
+        "timestamp" : 1798087478.546
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "0967F7CC-0F1B-4179-9EC6-1D77C7D8DA9C.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_C56F140F-71A2-427B-B32F-3D240F27E855.txt",
+        "timestamp" : 1798087477.697
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "99F2333D-4555-41DB-A9B8-14E53EFEB6D2.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_6A8518A5-76C8-4C76-B76F-D5D0DC119189.txt",
+        "timestamp" : 1798087476.555
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "FFCD8847-A8E8-48F8-BE83-961EA730F714.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_D8C90A3F-6D36-4E35-B1F3-F317D4EC46D1.txt",
+        "timestamp" : 1798087475.556
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "972AEF03-E768-4F47-A84B-55442E6954F1.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_BE4B72F6-A3DE-4419-ABEC-68447AC307A8.txt",
+        "timestamp" : 1798087474.771
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "994C505D-FEAE-44FC-8A9C-7A08FC2767FD.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_938E4730-1D14-4077-AA88-B9350E1A652D.txt",
+        "timestamp" : 1798087473.726
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "472CB68E-BD77-4C0C-AFE3-5FA004162AE3.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_DC929BED-3C03-453E-BF75-4D1EF5A44ACD.txt",
+        "timestamp" : 1798087472.799
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "B2834EE8-BABB-402E-B785-0409D0E83FE2.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_F335562B-84BA-4871-B2D2-C6E7469BDCA0.txt",
+        "timestamp" : 1798087471.653
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "CAD66B38-0222-469A-B5EC-3F80FE410FFF.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_B6BC3CDF-0321-4689-8165-D99C12A346A3.txt",
+        "timestamp" : 1798087470.663
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "F03051A6-D5F3-4401-8F96-50938B93218A.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_E19AC879-09D9-4566-9C9E-EA1889C325EC.txt",
+        "timestamp" : 1798087469.746
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "E611E463-2651-46C1-9E8E-05B1A0B57655.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Exit full screen\" Button`_0_0B52BA01-EBE3-4ECF-B196-C22D3BE4BC8D.txt",
+        "timestamp" : 1798087468.638
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "B86F270F-10D0-4E56-9736-486F1D33A24D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "near-5_0_79950687-AAA0-4E68-BB1B-D1C514771006.png",
+        "timestamp" : 1798087467.262
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "E85148D7-9B7E-4A12-8CDD-9CEADA59FE72",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-24 at 04.44.21 AM",
+        "timestamp" : 1798087461.828
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "B50E4031-2BFF-42DC-87C5-3021951CD954",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 04.44.22 AM",
+        "timestamp" : 1798087462.582
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "DBE8C9B4-4627-43E8-925E-18F974203D49.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "near-4_0_E7B82092-8BEC-4339-8571-1DA469F38257.png",
+        "timestamp" : 1798087461.238
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "5A9A42D9-3465-4532-8A12-5CF5779F73EE",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-24 at 04.44.15 AM",
+        "timestamp" : 1798087455.922
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "DECB5CA3-D381-4490-8E13-7FCBFE2E86C1",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 04.44.17 AM",
+        "timestamp" : 1798087457.796
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "1EE0AC6F-65B1-40EB-AAC2-C25CA3903454.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "near-3_0_800A6E1C-F229-4BDB-BB58-666C8BB0733E.png",
+        "timestamp" : 1798087455.633
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "6139074A-0A07-4C80-912F-79B91DDF8CF8",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-24 at 04.44.11 AM",
+        "timestamp" : 1798087451.433
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "DDA2665A-64B2-475E-9472-89B2DC96509F",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 04.44.12 AM",
+        "timestamp" : 1798087452.055
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "9DBF657B-B2B5-4509-BE1C-EFD11F0CF395.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "near-2_0_42EF4DFC-DE6D-4EB7-8D6B-FFB03E2B9764.png",
+        "timestamp" : 1798087451.134
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "AE9B0D85-BEB8-458B-BA26-8AC8407567F7",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-24 at 04.44.06 AM",
+        "timestamp" : 1798087446.826
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "E21D9676-AABE-427A-9BD1-70BFC8C78D40",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 04.44.07 AM",
+        "timestamp" : 1798087447.991
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "274031D7-C1E8-4995-84E5-12DE27DE152A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "near-1_0_CB0F82C2-9138-48FA-8429-F23729E9843A.png",
+        "timestamp" : 1798087446.603
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "36B42337-1B0D-4782-B702-F9B2F4E0D559",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-24 at 04.44.00 AM",
+        "timestamp" : 1798087440.065
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "0F3B7C5D-A60C-4067-B6AF-3B83EF504222",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 04.44.00 AM",
+        "timestamp" : 1798087440.693
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "1E6C7A31-6FCA-4F04-971D-0C63D15BFC53.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "near-0_0_3A52C50C-FDE0-43DE-8837-82035857B165.png",
+        "timestamp" : 1798087439.831
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "5E48C2CF-5A5E-4B11-86A9-BF29E3DA341C",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 04.43.55 AM",
+        "timestamp" : 1798087435.854
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "E22CE34C-8C32-4F9F-803F-DB4BB9C68002",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-24 at 04.43.04 AM",
+        "timestamp" : 1798087384.998
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "9182D3E6-F753-43BF-9D70-AB2B2DCADFDC.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_53F4BD4A-94CD-41CF-9D18-C378664B2CAB.txt",
+        "timestamp" : 1798087380.743
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "7438A2F9-867D-48E9-9B10-881D43215B3D.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-24 at 04.42.03 AM.mp4",
+        "timestamp" : 1798087323.986
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "F2669202-C378-4634-9AAD-DA32C117F7F5.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.ceude_0_5B38E7AB-CE2B-494F-95C3-C6C946B83800.bagsmith",
+        "timestamp" : 1798087486.341
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "60774632-3127-441B-83A8-2EA3FF1C6D28",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-24 at 04.44.46 AM",
+        "timestamp" : 1798087486.341
+      }
+    ],
+    "testIdentifier" : "Taps/testLookingClosely()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testLookingClosely"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "96A15963-59F5-4C96-AD69-A68C15C6DFFB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "locked_0_58CE9A48-A898-4D54-B2D8-5B4053A32BC5.png",
+        "timestamp" : 1798087515.132
+      }
+    ],
+    "testIdentifier" : "Taps/testPrintingLockedBag()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testPrintingLockedBag"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "FEC9315E-52C7-4C75-9DD2-398256FAC8B0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seam-tr_0_ABAC8FCA-58BA-4061-9632-E923D3682178.png",
+        "timestamp" : 1798087582.885
+      }
+    ],
+    "testIdentifier" : "Taps/testSeamInTurkish()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSeamInTurkish"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8E5CF2B8-4483-48EB-B7EE-D7F03263696D",
+        "deviceName" : "taps",
+        "exportedFileName" : "48817466-95CA-45B6-ACB9-2B8B371F60D3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "turned_0_9277E708-DE5F-4030-8CDE-C97E587B6BA5.png",
+        "timestamp" : 1798087700.258
+      }
+    ],
+    "testIdentifier" : "Taps/testTurningStaysInStudio()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testTurningStaysInStudio"
+  }
+]

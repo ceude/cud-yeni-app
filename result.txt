@@ -1,0 +1,10 @@
+Taps.swift:154: error: -[BagsmithTaps.Taps testLookingClosely] : XCTAssertTrue failed - no button Exit full screen
+Taps.swift:154: error: -[BagsmithTaps.Taps testLookingClosely] : Failed to tap "Exit full screen" Button: No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate '"Exit full screen" IN identifiers'`, given input App element pid: 21975
+Test Case '-[BagsmithTaps.Taps testLookingClosely]' failed (164.127 seconds).
+Test Case '-[BagsmithTaps.Taps testPrintingLockedBag]' passed (31.243 seconds).
+Test Case '-[BagsmithTaps.Taps testSeamInTurkish]' passed (138.196 seconds).
+Test Case '-[BagsmithTaps.Taps testTurningStaysInStudio]' passed (44.820 seconds).
+	 Executed 4 tests, with 2 failures (0 unexpected) in 378.386 (378.407) seconds
+	 Executed 4 tests, with 2 failures (0 unexpected) in 378.386 (378.425) seconds
+	 Executed 4 tests, with 2 failures (0 unexpected) in 378.386 (378.442) seconds
+** TEST EXECUTE FAILED **

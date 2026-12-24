@@ -1,0 +1,25 @@
+    t =    41.10s Find the "Print or save" Button
+    t =    42.02s Find the Target Application 'com.ceude.bagsmith'
+    t =    43.53s Added attachment named 'turned'
+    t =    43.54s Tear Down
+Test Case '-[BagsmithTaps.Taps testTurningStaysInStudio]' passed (44.820 seconds).
+Test Suite 'Taps' failed at 2026-12-24 04:48:21.558.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 378.386 (378.407) seconds
+Test Suite 'BagsmithTaps.xctest' failed at 2026-12-24 04:48:21.575.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 378.386 (378.425) seconds
+Test Suite 'Selected tests' failed at 2026-12-24 04:48:21.589.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 378.386 (378.442) seconds
+2026-12-24 04:50:44.137 xcodebuild[18266:57396] [MT] IDETestOperationsObserverDebug: 590.374 elapsed -- Testing started completed.
+2026-12-24 04:50:44.138 xcodebuild[18266:57396] [MT] IDETestOperationsObserverDebug: 0.011 sec, +0.011 sec -- start
+2026-12-24 04:50:44.139 xcodebuild[18266:57396] [MT] IDETestOperationsObserverDebug: 590.374 sec, +590.363 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/cud-yeni-app/cud-yeni-app/r.xcresult
+
+Failing tests:
+	Taps.testLookingClosely()
+	Taps.testLookingClosely()
+
+** TEST EXECUTE FAILED **
+
+Testing started
