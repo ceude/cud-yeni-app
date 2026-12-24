@@ -117,6 +117,27 @@ if mode == 'look':
         sets = {s['attributes']['screenshotDisplayType']: len(every(f"/appScreenshotSets/{s['id']}/appScreenshots?limit=50")) for s in every(f"/appStoreVersionLocalizations/{p['id']}/appScreenshotSets?limit=50")}
         wides = [(x['attributes']['placementType'], x['attributes']['placementGroup']) for x in every(f"/appStoreVersionLocalizations/{p['id']}/placements")]
         print(l, 'screens', sets, 'wide', [w for w in wides if w[0] != 'APP_SCREENSHOT'])
+    def ask(what, f):
+        try: print(what, f())
+        except Exception as e: print(what, 'cannot be read:', e)
+    v = open_[0]; one = lambda path: (call('GET', path).get('data') or {}).get('attributes') or {}
+    ask('release:', lambda: {k: v['attributes'].get(k) for k in ('releaseType', 'copyright')})
+    ask('build:', lambda: {k: one(f"/appStoreVersions/{v['id']}/build").get(k) for k in ('version', 'processingState', 'expired', 'usesNonExemptEncryption')})
+    # only whether the contact is there, never what it says: this log is public
+    ask('review contact:', lambda: {k: bool(x) for k, x in one(f"/appStoreVersions/{v['id']}/appStoreReviewDetail").items() if k.startswith('contact') or k in ('notes', 'demoAccountRequired')})
+    for i in info: ask('app info:', lambda: {k: x for k, x in i['attributes'].items() if 'ating' in k or k == 'state'})
+    if info: ask('categories:', lambda: [((call('GET', f"/appInfos/{info[0]['id']}/{c}").get('data')) or {}).get('id') for c in ('primaryCategory', 'secondaryCategory')])
+    for p in every(f'/apps/{APP}/inAppPurchasesV2?limit=20'):
+        ask('purchase:', lambda: {k: p['attributes'].get(k) for k in ('productId', 'inAppPurchaseType', 'state', 'familySharable', 'reviewNote')})
+        V2 = API.replace('/v1', '/v2')
+        ask('  languages:', lambda: {x['attributes']['locale']: (x['attributes']['name'], x['attributes']['description'], x['attributes'].get('state')) for x in every(f"{V2}/inAppPurchases/{p['id']}/inAppPurchaseLocalizations?limit=50")})
+        ask('  review picture:', lambda: (one(f"{V2}/inAppPurchases/{p['id']}/appStoreReviewScreenshot").get('assetDeliveryState') or {}).get('state'))
+        def prices():
+            j = call('GET', f"/inAppPurchasePriceSchedules/{p['id']}/manualPrices?include=inAppPurchasePricePoint,territory&limit=200")
+            point = {x['id']: x['attributes']['customerPrice'] for x in j.get('included', []) if x['type'] == 'inAppPurchasePricePoints'}
+            return {x['relationships']['territory']['data']['id']: point.get(x['relationships']['inAppPurchasePricePoint']['data']['id']) for x in j['data']}
+        ask('  prices by hand:', prices)
+        ask('  countries:', lambda: one(f"{V2}/inAppPurchases/{p['id']}/inAppPurchaseAvailability"))
     sys.exit()
 for l in langs:
     if l not in places: print(f'{l}: this language is not on the page yet'); bad.append(l); continue
