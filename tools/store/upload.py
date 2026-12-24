@@ -104,6 +104,7 @@ def texts(l, p):
     t = re.split(rf"^({'|'.join(keys)})\n", (pathlib.Path(__file__).parents[2] / f'release/store/{l}.txt').read_text(), flags=re.M)[1:]; t = {k: v.strip() for k, v in zip(t[::2], t[1::2])}
     a, n = p['attributes'], names.get(l, {}); on = {'NAME': n.get('name'), 'SUBTITLE': n.get('subtitle'), 'KEYWORDS': a.get('keywords'), 'PROMOTIONAL TEXT': a.get('promotionalText'), 'DESCRIPTION': a.get('description')}
     wrong = [k for k in keys if (on[k] or '').strip() != t[k]]
+    print(l, '|', n.get('name'), '|', n.get('subtitle'))
     print(f'{l} texts:', f'DIFFERENT {wrong}' if wrong else 'exactly as in the file', '| privacy page', n.get('privacyPolicyUrl'), '| support', a.get('supportUrl'), '| marketing', a.get('marketingUrl'))
 info = [i for i in every(f'/apps/{APP}/appInfos') if (i['attributes'].get('state') or i['attributes'].get('appStoreState')) in EDITABLE]
 names = {x['attributes']['locale']: x['attributes'] for x in (every(f"/appInfos/{info[0]['id']}/appInfoLocalizations?limit=50") if info else [])}
