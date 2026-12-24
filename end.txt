@@ -1,0 +1,25 @@
+    t =   117.08s     Wait for com.ceude.bagsmith to idle
+    t =   117.26s Find the "1 cm" Button
+    t =   118.84s Find the Target Application 'com.ceude.bagsmith'
+    t =   119.37s Find the Target Application 'com.ceude.bagsmith'
+    t =   119.50s Find the "1 cm" Button
+    t =   120.01s Find the "1,5 cm" Button
+    t =   120.56s Find the "7 mm" Button
+    t =   120.99s Tear Down
+Test Case '-[BagsmithTaps.Taps testSwitches]' passed (121.637 seconds).
+Test Suite 'Taps' passed at 2026-12-24 04:57:18.072.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 388.945 (388.956) seconds
+Test Suite 'BagsmithTaps.xctest' passed at 2026-12-24 04:57:18.073.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 388.945 (388.958) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 04:57:18.075.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 388.945 (388.961) seconds
+2026-12-24 04:57:19.651 xcodebuild[17179:53665] [MT] IDETestOperationsObserverDebug: 481.117 elapsed -- Testing started completed.
+2026-12-24 04:57:19.651 xcodebuild[17179:53665] [MT] IDETestOperationsObserverDebug: 0.001 sec, +0.001 sec -- start
+2026-12-24 04:57:19.651 xcodebuild[17179:53665] [MT] IDETestOperationsObserverDebug: 481.117 sec, +481.116 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/cud-yeni-app/cud-yeni-app/r.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

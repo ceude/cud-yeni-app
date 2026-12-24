@@ -1,0 +1,8 @@
+Test Case '-[BagsmithTaps.Taps testSeamFromHome]' passed (136.197 seconds).
+Test Case '-[BagsmithTaps.Taps testSeamInInches]' passed (63.458 seconds).
+Test Case '-[BagsmithTaps.Taps testSeamOfSavedBag]' passed (67.653 seconds).
+Test Case '-[BagsmithTaps.Taps testSwitches]' passed (121.637 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 388.945 (388.956) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 388.945 (388.958) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 388.945 (388.961) seconds
+** TEST EXECUTE SUCCEEDED **

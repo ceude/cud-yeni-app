@@ -1,0 +1,17 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "17810CDB-7909-4566-8C68-DBDA7E1BECA0",
+        "deviceName" : "taps",
+        "exportedFileName" : "CD65C2F0-0E5C-4A3D-85FB-DD7420A179B2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seam_0_00D0227B-A8F1-402B-BBE0-804362DDF36D.png",
+        "timestamp" : 1798087984.465
+      }
+    ],
+    "testIdentifier" : "Taps/testSeamFromHome()",
+    "testIdentifierURL" : "test://com.apple.xcode/Bagsmith/BagsmithTaps/Taps/testSeamFromHome"
+  }
+]
