@@ -84,7 +84,7 @@ struct PrintScreen: View {
 
     private func make() async {
         let d = design
-        if cover == nil { cover = await Task.detached(priority: .userInitiated) { Gallery.render(d, side: 900) }.value }
+        if cover == nil { cover = await Task.detached(priority: .userInitiated) { Gallery.render(d, side: 900).image }.value }
         let p = PatternBook.book(Drafter.build(d.spec), name: d.name, paper: prefs.paper, fabricWidth: prefs.nearestWidth, strips: strips, prefs.voice, FabricArt.bookColors(d))
         let img = cover
         let shots = await Task.detached(priority: .userInitiated) { () -> [UIImage] in

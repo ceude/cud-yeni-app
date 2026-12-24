@@ -403,13 +403,12 @@ final class FilmStage: NSObject, SCNSceneRendererDelegate, Handled {
     // MARK: Pictures
 
     /// One moment of a film as a still picture.
-    static func still(_ r: Print, at t: Double, size: CGSize) -> UIImage {
+    static func still(_ r: Print, at t: Double, size: CGSize) -> UIImage { portrait(r, at: t, size: size).image }
+    static func portrait(_ r: Print, at t: Double, size: CGSize) -> (image: UIImage, lit: Bool) {
         let s = FilmStage()
         s.show(r, at: t)
         _ = s.step(0, aspect: Float(size.width / size.height))
-        let p = SCNRenderer(device: nil, options: nil)
-        p.scene = s.scene; p.pointOfView = s.camera
-        return p.snapshot(atTime: 0, with: size, antialiasingMode: .multisampling4X)
+        return Portrait.take(s.scene, s.camera, size)
     }
 }
 

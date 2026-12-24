@@ -871,6 +871,40 @@ struct BagView: UIViewRepresentable {
 }
 
 /// Still pictures of bags, kept on disk.
+/// Takes a picture of a scene. The light of the room is worked out by the system on the side; at a first start it can come later than the
+/// picture, and then every side away from the lamp would be black. So a white ball in front of the camera tells first whether it is there.
+enum Portrait {
+    static func take(_ scene: SCNScene, _ camera: SCNNode, _ size: CGSize) -> (image: UIImage, lit: Bool) {
+        let r = SCNRenderer(device: nil, options: nil)
+        r.scene = scene; r.pointOfView = camera
+        let m = SCNMaterial()
+        m.lightingModel = .physicallyBased; m.metalness.contents = 0.0; m.roughness.contents = 1.0; m.diffuse.contents = UIColor.white
+        m.readsFromDepthBuffer = false
+        let shape = SCNSphere(radius: 0.2), ball = SCNNode(geometry: shape), near: Double = camera.camera?.zNear ?? 1
+        shape.materials = [m]
+        ball.position = SCNVector3(0, 0, -Float(near) - 1); ball.renderingOrder = 100; ball.castsShadow = false
+        let lamps: [SCNLight] = scene.rootNode.childNodes(passingTest: { n, _ in n.light != nil }).compactMap { $0.light }, power: [CGFloat] = lamps.map { $0.intensity }
+        for l in lamps { l.intensity = 0 }
+        camera.addChildNode(ball)
+        var lit = false
+        for i in 0..<40 {
+            if i > 0 { Thread.sleep(forTimeInterval: 0.05) }
+            if middle(r.snapshot(atTime: 0, with: CGSize(width: 32, height: 32), antialiasingMode: .none)) > 40 { lit = true; break }
+        }
+        ball.removeFromParentNode()
+        for (l, p) in zip(lamps, power) { l.intensity = p }
+        return (r.snapshot(atTime: 0, with: size, antialiasingMode: .multisampling4X), lit)
+    }
+    /// How light the middle of a small picture is, 0 to 255.
+    private static func middle(_ image: UIImage) -> Int {
+        guard let cg = image.cgImage, let dot = cg.cropping(to: CGRect(x: cg.width / 2, y: cg.height / 2, width: 1, height: 1)) else { return 255 }
+        var px: [UInt8] = [0, 0, 0, 0]
+        guard let c = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 255 }
+        c.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return (Int(px[0]) + Int(px[1]) + Int(px[2])) / 3
+    }
+}
+
 @MainActor @Observable final class Gallery {
     private(set) var images: [String: UIImage] = [:]
     @ObservationIgnored private var asked: Set<String> = []
@@ -892,6 +926,8 @@ struct BagView: UIViewRepresentable {
     }
 
     func picture(_ d: Design, large: Bool = false) -> UIImage? { images[Self.key(d) + (large ? "-l" : "")] ?? images[Self.key(d)] }
+    /// For a small spot: made smaller with care, so that fine stripes stay stripes.
+    func small(_ d: Design) -> UIImage? { images[Self.key(d) + "-s"] ?? images[Self.key(d)] }
     func load(_ d: Design, large: Bool = false) { make(Self.key(d) + (large ? "-l" : "")) { Self.render(d, side: large ? 1280 : 640) } }
 
     /// The moment of a step that says most, as a still from its film.
@@ -899,18 +935,22 @@ struct BagView: UIViewRepresentable {
     func loadPoster(_ d: Design, _ step: SewStep, _ bag: BagPattern) {
         make(Self.key(d) + "-" + step.key) {
             guard let f = FilmMaker.film(step, bag) else { return nil }
-            return FilmStage.still(FilmStage.Print(f, d), at: f.poster, size: CGSize(width: 1160, height: 840))
+            return FilmStage.portrait(FilmStage.Print(f, d), at: f.poster, size: CGSize(width: 1160, height: 840))
         }
     }
 
-    private func make(_ k: String, _ draw: @escaping () -> UIImage?) {
+    private func make(_ k: String, _ draw: @escaping () -> (image: UIImage, lit: Bool)?) {
         guard asked.insert(k).inserted else { return }
         let file = Self.folder.appendingPathComponent(k + ".png")
         Self.queue.async {
             var img = UIImage(contentsOfFile: file.path)?.preparingForDisplay()
-            if img == nil { img = draw(); try? img?.pngData()?.write(to: file) }
+            if img == nil, let made = draw() {
+                img = made.image
+                if made.lit { try? made.image.pngData()?.write(to: file) }
+            }
             guard let img else { return }
-            DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.35)) { self.images[k] = img } }
+            let little: UIImage? = k.contains("-") ? nil : img.preparingThumbnail(of: CGSize(width: 144 * img.size.width / max(1, img.size.height), height: 144))
+            DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.35)) { self.images[k] = img; if let little { self.images[k + "-s"] = little } } }
         }
     }
 
@@ -922,20 +962,16 @@ struct BagView: UIViewRepresentable {
         st.showNow(d)
         st.look(yaw: yaw, pitch: 0.2, at: true)
         st.step(1.0 / 60, aspect: 1)
-        let r = SCNRenderer(device: nil, options: nil)
-        r.scene = st.scene; r.pointOfView = st.camera
-        return (r.snapshot(atTime: 0, with: CGSize(width: side, height: side), antialiasingMode: .multisampling4X), st.camera.position.z / cos(st.camera.eulerAngles.x))
+        return (Portrait.take(st.scene, st.camera, CGSize(width: side, height: side)).image, st.camera.position.z / cos(st.camera.eulerAngles.x))
     }
     #endif
 
-    nonisolated static func render(_ d: Design, side: CGFloat) -> UIImage {
+    nonisolated static func render(_ d: Design, side: CGFloat) -> (image: UIImage, lit: Bool) {
         let st = BagStage()
         st.margin = 1.12; st.drop = 0; st.air = 1
         st.showNow(d)
         st.look(yaw: -0.48, pitch: 0.2, at: true)
         st.step(1.0 / 60, aspect: 1)
-        let r = SCNRenderer(device: nil, options: nil)
-        r.scene = st.scene; r.pointOfView = st.camera
-        return r.snapshot(atTime: 0, with: CGSize(width: side, height: side), antialiasingMode: .multisampling4X)
+        return Portrait.take(st.scene, st.camera, CGSize(width: side, height: side))
     }
 }

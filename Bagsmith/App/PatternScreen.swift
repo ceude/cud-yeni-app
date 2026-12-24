@@ -50,7 +50,7 @@ struct PatternScreen: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 10) {
-                    if let i = gallery.picture(design) { Image(uiImage: i).resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true) }
+                    if let i = gallery.small(design) { Image(uiImage: i).resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(design.title).font(.headline)
                         Text(loc(design.spec.pattern == .sleeve ? "sheet.fits" : "sheet.finished") + " " + PatternBook.finished(design.spec, v)).font(.caption).foregroundStyle(Theme.soft).minimumScaleFactor(0.75)
