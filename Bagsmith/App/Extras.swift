@@ -11,7 +11,6 @@ struct Paywall: View {
     @Environment(Shop.self) private var shop
     @Environment(Gallery.self) private var gallery
     @Environment(\.dismiss) private var dismiss
-    @State private var up = false
     @State private var own = false
     @State private var gone = false
     @State private var leather: [UIImage] = []
@@ -28,7 +27,6 @@ struct Paywall: View {
             .presentationBackground(.clear)
             .onAppear {
                 for (i, d) in fan.enumerated() { gallery.load(d, large: i == 1) }
-                up = true
                 #if DEBUG
                 if Demo.scene == "doors" { box.stage.display(design); own = true }
                 #endif
@@ -81,9 +79,8 @@ struct Paywall: View {
                     let main = i == 1, side: CGFloat = min(g.size.width * 0.74, g.size.height * (main ? 0.98 : 0.74)), k = CGFloat(i - 1)
                     if let p = gallery.picture(fan[i], large: main) {
                         Image(uiImage: p).resizable().scaledToFit().frame(width: side, height: side)
+                            .modifier(StepsForward(wait: main ? 0.1 : 0.24))
                             .position(x: g.size.width / 2 + k * g.size.width * 0.31, y: g.size.height * (main ? 0.53 : 0.46))
-                            .offset(y: up ? 0 : 46).opacity(up ? 1 : 0)
-                            .animation(.spring(response: 0.9, dampingFraction: 0.86).delay(main ? 0.1 : 0.24), value: up)
                             .zIndex(main ? 1 : 0)
                     }
                 }
@@ -110,6 +107,12 @@ struct Paywall: View {
         .frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
     }
 
+    @ViewBuilder private var fine: some View {
+        Button(loc("pay.restore")) { Task { await shop.restore() } }.accessibilityIdentifier("offer.restore")
+        Link(loc("set.terms"), destination: Links.terms)
+        Link(loc("set.privacy"), destination: Links.privacy)
+    }
+
     private func actions(_ tight: Bool) -> some View {
         VStack(spacing: tight ? 9 : 16) {
             if let n = shop.note { Text(n).font(.subheadline.weight(.medium)).foregroundStyle(Theme.thread).frame(maxWidth: .infinity, alignment: .leading).transition(.opacity) }
@@ -117,16 +120,27 @@ struct Paywall: View {
                 .padding(.top, 2).accessibilityIdentifier("offer.buy")
             Text(loc("pay.once")).font(.subheadline.weight(.semibold))
             if first { Button(loc("pay.skip")) { dismiss() }.font(.headline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44).accessibilityIdentifier("offer.skip") }
-            HStack(spacing: 18) {
-                Button(loc("pay.restore")) { Task { await shop.restore() } }.accessibilityIdentifier("offer.restore")
-                Link(loc("set.terms"), destination: Links.terms)
-                Link(loc("set.privacy"), destination: Links.privacy)
+            // all three in one size: beside each other, a little closer, or below each other
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 18) { fine }.font(.footnote).fixedSize()
+                HStack(spacing: 13) { fine }.font(.caption2).fixedSize()
+                VStack(spacing: 10) { fine }.font(.footnote)
             }
-            .font(.footnote).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 30)
+            .foregroundStyle(Theme.soft).lineLimit(1).frame(maxWidth: .infinity, minHeight: 30)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 24).padding(.top, tight ? 11 : 16).padding(.bottom, 6)
         .frame(maxWidth: 620).frame(maxWidth: .infinity)
+    }
+}
+
+/// Comes up and into sight as soon as it is there, also when its picture was still being made.
+private struct StepsForward: ViewModifier {
+    var wait: Double
+    @State private var up = false
+    func body(content: Content) -> some View {
+        content.offset(y: up ? 0 : 46).opacity(up ? 1 : 0)
+            .onAppear { withAnimation(.spring(response: 0.9, dampingFraction: 0.86).delay(wait)) { up = true } }
     }
 }
 

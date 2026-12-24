@@ -211,7 +211,7 @@ final class Taps: XCTestCase {
             app.launch()
             let name = l + (more.isEmpty ? "" : "-large"), close = app.buttons["offer.close"].firstMatch
             XCTAssertTrue(close.waitForExistence(timeout: 40), "no offer in \(name)")
-            sleep(6)
+            sleep(14)
             shoot("offer-\(name)")
             let clock: CGFloat = 20
             XCTAssertGreaterThanOrEqual(close.frame.minY, clock, "the cross lies under the clock in \(name)")
