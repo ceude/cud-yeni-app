@@ -1,0 +1,8 @@
+Test Case '-[BagsmithTaps.Taps testFabricAndSheets]' passed (253.189 seconds).
+Test Case '-[BagsmithTaps.Taps testNextStepAndPrint]' passed (87.972 seconds).
+Test Case '-[BagsmithTaps.Taps testOfferFits]' passed (303.195 seconds).
+Test Case '-[BagsmithTaps.Taps testSwipingBetweenSteps]' passed (345.483 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 989.839 (989.849) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 989.839 (989.853) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 989.839 (989.857) seconds
+** TEST EXECUTE SUCCEEDED **
