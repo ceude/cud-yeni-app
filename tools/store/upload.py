@@ -1,6 +1,6 @@
 """Puts the store pictures of the named languages into App Store Connect. upload.py <look|upload> <folder with one folder per language> <language ...>
 It only adds: it deletes nothing, writes no texts, submits nothing, and leaves a language alone that already shows other pictures."""
-import base64, hashlib, json, os, pathlib, re, sys, time
+import hashlib, os, pathlib, re, sys, time
 import jwt, requests
 APP = '6851044841'; API = 'https://api.appstoreconnect.apple.com/v1'
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
@@ -74,7 +74,7 @@ def specs(kind):
     return {m['placementGroupId']: m.get('specs') or [] for t in REF.get('placementTypes') or [] if t['placementTypeId'] == kind for m in t.get('specMappings') or [] if m['placementGroupId'] in allowed}
 
 library = {}
-def wide(place, lang, kind, groups):
+def wide(place, lang, kind):
     f = (folder / lang / WIDE[kind]).resolve(); there = {p['attributes']['placementGroup'] for p in every(f'/appStoreVersionLocalizations/{place}/placements') if p['attributes']['placementType'] == kind}
     if there: print(f'{lang} {kind}: already placed in {sorted(there)}, left alone'); return
     if f not in library:
@@ -88,11 +88,9 @@ def wide(place, lang, kind, groups):
             if a['state'] in ('FAILED', 'REJECTED', 'ARCHIVED') or time.time() > end: raise RuntimeError(f"{f.name}: {a['state']} {a.get('stateDetails')}")
             time.sleep(3)
         library[f] = i['id'], a['specId']
-    image, spec = library[f]
-    for g in groups:
-        assert spec in specs(kind)[g], (g, spec, specs(kind)[g])
-        call('POST', '/appAssetLibraryPlacements', {'data': {'type': 'appAssetLibraryPlacements', 'attributes': {'placementType': kind, 'placementGroup': g}, 'relationships': {'image': link('appAssetLibraryImages', image), 'appStoreVersionLocalization': link('appStoreVersionLocalizations', place)}}})
-    print(f'{lang} {kind}: placed in {groups}')
+    image, spec = library[f]; groups = [g for g, takes in specs(kind).items() if spec in takes]; assert len(groups) == 1, (kind, spec, specs(kind)); g = groups[0]
+    call('POST', '/appAssetLibraryPlacements', {'data': {'type': 'appAssetLibraryPlacements', 'attributes': {'placementType': kind, 'placementGroup': g}, 'relationships': {'image': link('appAssetLibraryImages', image), 'appStoreVersionLocalization': link('appStoreVersionLocalizations', place)}}})
+    print(f'{lang} {kind}: placed')
 
 versions = every(f'/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=10')
 state = lambda v: v['attributes'].get('appVersionState') or v['attributes'].get('appStoreState')
@@ -100,18 +98,28 @@ for v in versions: print('version', v['attributes']['versionString'], state(v))
 open_ = [v for v in versions if state(v) in EDITABLE]
 if not open_: sys.exit('no version that can be edited')
 places = {p['attributes']['locale']: p for p in every(f"/appStoreVersions/{open_[0]['id']}/appStoreVersionLocalizations?limit=50")}
+def texts(l, p):
+    """what stands on the page against release/store/<language>.txt"""
+    keys = ['NAME', 'SUBTITLE', 'KEYWORDS', 'PROMOTIONAL TEXT', 'DESCRIPTION']
+    t = re.split(rf"^({'|'.join(keys)})\n", (pathlib.Path(__file__).parents[2] / f'release/store/{l}.txt').read_text(), flags=re.M)[1:]; t = {k: v.strip() for k, v in zip(t[::2], t[1::2])}
+    a, n = p['attributes'], names.get(l, {}); on = {'NAME': n.get('name'), 'SUBTITLE': n.get('subtitle'), 'KEYWORDS': a.get('keywords'), 'PROMOTIONAL TEXT': a.get('promotionalText'), 'DESCRIPTION': a.get('description')}
+    wrong = [k for k in keys if (on[k] or '').strip() != t[k]]
+    print(f'{l} texts:', f'DIFFERENT {wrong}' if wrong else 'exactly as in the file', '| privacy page', n.get('privacyPolicyUrl'), '| support', a.get('supportUrl'), '| marketing', a.get('marketingUrl'))
+info = [i for i in every(f'/apps/{APP}/appInfos') if (i['attributes'].get('state') or i['attributes'].get('appStoreState')) in EDITABLE]
+names = {x['attributes']['locale']: x['attributes'] for x in (every(f"/appInfos/{info[0]['id']}/appInfoLocalizations?limit=50") if info else [])}
+for l, p in sorted(places.items()): texts(l, p)
 REF = (every('/appAssetLibraryRefData') or [{}])[0].get('attributes', {})
 if mode == 'look':
     for l, p in sorted(places.items()):
         sets = {s['attributes']['screenshotDisplayType']: len(every(f"/appScreenshotSets/{s['id']}/appScreenshots?limit=50")) for s in every(f"/appStoreVersionLocalizations/{p['id']}/appScreenshotSets?limit=50")}
         wides = [(x['attributes']['placementType'], x['attributes']['placementGroup']) for x in every(f"/appStoreVersionLocalizations/{p['id']}/placements")]
-        print(l, 'texts', {k: len(p['attributes'].get(k) or '') for k in ('description', 'keywords', 'promotionalText')}, 'screens', sets, 'wide', wides)
-    for k in WIDE: print(k, json.dumps(specs(k)))
-    print(json.dumps(REF.get('imageSpecs'))[:3000]); print(json.dumps(REF.get('features'))[:2500]); sys.exit()
-GROUPS = json.loads(os.environ.get('GROUPS', '{}'))
+        print(l, 'screens', sets, 'wide', [w for w in wides if w[0] != 'APP_SCREENSHOT'])
+    sys.exit()
 for l in langs:
     if l not in places: print(f'{l}: this language is not on the page yet'); bad.append(l); continue
-    for step in [lambda n=n: shots(places[l]['id'], l, n) for n in SETS] + [lambda k=k: wide(places[l]['id'], l, k, GROUPS[k]) for k in WIDE if k in GROUPS]:
+    # a language without a folder of its own gets only the header, which is the same everywhere
+    own = (folder / l).is_dir(); (folder / l).mkdir(exist_ok=True)
+    for step in [lambda n=n: shots(places[l]['id'], l, n) for n in SETS if own] + [lambda k=k: wide(places[l]['id'], l, k) for k in WIDE if own or k == 'PRODUCT_PAGE_HEADER_ASSET']:
         try: step()
         except Exception as e: print(f'{l}: {e}'); bad.append(l)
 sys.exit(f'not done: {bad}' if bad else 0)

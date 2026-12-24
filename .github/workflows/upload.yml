@@ -4,8 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode: { type: choice, options: [look, upload], default: look }
-      langs: { type: string, default: 'de-DE fr-FR es-ES ja ko' }
-      groups: { type: string, default: '{}', description: 'placement groups per kind of wide picture, as JSON' }
+      langs: { type: string, default: 'de-DE fr-FR es-ES ja ko tr' }
 concurrency: { group: upload, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
@@ -23,7 +22,6 @@ jobs:
           P8: ${{ secrets.ASC_KEY_P8 }}
           MODE: ${{ inputs.mode }}
           LANGS: ${{ inputs.langs }}
-          GROUPS: ${{ inputs.groups }}
         run: |
           python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install -q pyjwt cryptography requests
           "$RUNNER_TEMP/v/bin/python" tools/store/upload.py "$MODE" pictures $LANGS
