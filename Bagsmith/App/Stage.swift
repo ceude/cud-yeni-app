@@ -31,11 +31,38 @@ final class Sewer {
     }
 }
 
+/// Lets a 3D view appear softly once a few pictures of it have been drawn. The very first ones can still be without fabric and light.
+final class Reveal {
+    private let lock = NSLock()
+    private weak var view: UIView?
+    private var pictures = 0, done = false
+    @MainActor init(_ v: UIView) {
+        view = v
+        // not quite gone: a view nobody could see might not be drawn at all
+        v.alpha = 0.02
+        // whatever happens, the bag is never kept back
+        Task { @MainActor [weak self] in try? await Task.sleep(for: .seconds(2.5)); self?.show() }
+    }
+    /// The view has to go on drawing until it is there.
+    var waiting: Bool { lock.lock(); defer { lock.unlock() }; return !done }
+    /// Called after every picture that has the bag in it.
+    func drew() {
+        lock.lock(); pictures += 1; let enough: Bool = pictures == 4 && !done; lock.unlock()
+        if enough { DispatchQueue.main.async { self.show() } }
+    }
+    @MainActor private func show() {
+        lock.lock(); let first: Bool = !done; done = true; lock.unlock()
+        guard first, let v = view else { return }
+        UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) { v.alpha = 1 }
+    }
+}
+
 /// The photo studio: bag, light, camera, measuring tapes. Units are millimetres / 100.
 final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
     let scene = SCNScene()
     let camera = SCNNode()
     weak var view: SCNView?
+    private var reveal: Reveal?
 
     private let lock = NSLock()
     private let sewer = Sewer()
@@ -283,10 +310,22 @@ final class BagStage: NSObject, SCNSceneRendererDelegate, Handled {
         let moving = step(dt, aspect: vp.height > 0 ? Float(vp.width / vp.height) : 1)
         lock.lock()
         if moving { quietSince = 0 } else if quietSince == 0 { quietSince = time }
-        let rest = quietSince > 0 && time - quietSince > 0.8
+        let rest = quietSince > 0 && time - quietSince > 0.8 && reveal?.waiting != true
         lock.unlock()
-        if rest { DispatchQueue.main.async { self.view?.rendersContinuously = false } }
+        if rest {
+            DispatchQueue.main.async {
+                // something may have moved since
+                self.lock.lock(); let still = self.quietSince > 0; self.lock.unlock()
+                if still { self.view?.rendersContinuously = false }
+            }
+        }
     }
+    func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
+        lock.lock(); let r: Reveal? = target == nil ? nil : reveal; lock.unlock()
+        r?.drew()
+    }
+    /// The view this stage is seen in.
+    @MainActor func appear(in v: SCNView) { let r = Reveal(v); lock.lock(); reveal = r; lock.unlock(); view = v }
 
     /// Moves everything one frame on; false once it has come to rest.
     @discardableResult
@@ -851,6 +890,7 @@ struct BagView: UIViewRepresentable {
     func makeCoordinator() -> Hands { Hands(stage) }
     func makeUIView(context: Context) -> SCNView {
         let v = SCNView(frame: .zero, options: nil)
+        stage.appear(in: v)
         v.scene = stage.scene; v.pointOfView = stage.camera; v.delegate = stage
         v.backgroundColor = .clear; v.isOpaque = false
         v.antialiasingMode = .multisampling4X
@@ -862,7 +902,6 @@ struct BagView: UIViewRepresentable {
         v.isUserInteractionEnabled = touch
         v.rendersContinuously = true
         v.isPlaying = true
-        stage.view = v
         if touch { context.coordinator.hold(v) }
         return v
     }

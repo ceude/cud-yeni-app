@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
+      only: { type: string, default: '', description: 'names from .github/store.txt, as in inside|print; empty takes all' }
 concurrency: { group: store, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
@@ -40,6 +41,7 @@ jobs:
           while read -r L LOC R; do
             while IFS='|' read -r N A W; do
               [ -z "$N" ] && continue
+              [ -n "${{ inputs.only }}" ] && ! echo "$N" | grep -qxE "${{ inputs.only }}" && continue
               xcrun simctl launch $U $ID -owner 1 -round $R $A -AppleLanguages "($L)" -AppleLocale $LOC < /dev/null > /dev/null; sleep $((W * SLOW))
               xcrun simctl io $U screenshot shots/$L-$N.png < /dev/null > /dev/null 2>&1
               # a page that is still white is a small file: give a slow machine more time
