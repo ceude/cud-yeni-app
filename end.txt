@@ -1,0 +1,25 @@
+    t =   126.17s Waiting 15.0s for "Letter" Button to exist
+    t =   127.19s     Checking `Expect predicate `existsNoRetry == 1` for object "Letter" Button`
+    t =   127.19s         Checking existence of `"Letter" Button`
+    t =   127.67s Tap "Letter" Button
+    t =   127.67s     Wait for com.ceude.bagsmith to idle
+    t =   127.68s     Find the "Letter" Button
+    t =   128.34s     Check for interrupting elements affecting "Letter" Button
+    t =   128.66s     Synthesize event
+    t =   129.05s     Wait for com.ceude.bagsmith to idle
+    t =   129.09s Find the "Letter" Button
+    t =   131.37s Find the Target Application 'com.ceude.bagsmith'
+    t =   131.72s Find the Target Application 'com.ceude.bagsmith'
+    t =   131.94s Find the "A3" Button
+    t =   132.53s Find the "A4" Button
+    t =   133.20s Find the "Letter" Button
+    t =   133.87s Find the Target Application 'com.ceude.bagsmith'
+    t =   134.30s Added attachment named 'paper'
+    t =   134.33s Tear Down
+Test Case '-[BagsmithTaps.Taps testFabricAndSheets]' failed (136.076 seconds).
+Test Suite 'Taps' failed at 2026-12-24 08:19:50.559.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 512.579 (512.594) seconds
+Test Suite 'BagsmithTaps.xctest' failed at 2026-12-24 08:19:50.562.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 512.579 (512.598) seconds
+Test Suite 'Selected tests' failed at 2026-12-24 08:19:50.564.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 512.579 (512.601) seconds

@@ -1,0 +1,9 @@
+Test Case '-[BagsmithTaps.Taps testFabricAndSheets]' passed (139.208 seconds).
+Test Case '-[BagsmithTaps.Taps testFabricAndSheets]' passed (112.191 seconds).
+Test Case '-[BagsmithTaps.Taps testFabricAndSheets]' passed (125.104 seconds).
+Taps.swift:248: error: -[BagsmithTaps.Taps testFabricAndSheets] : failed - paper: tap 1 on Letter did nothing
+Taps.swift:248: error: -[BagsmithTaps.Taps testFabricAndSheets] : failed - paper: tap 1 on Letter, but the mark is at A4
+Test Case '-[BagsmithTaps.Taps testFabricAndSheets]' failed (136.076 seconds).
+	 Executed 4 tests, with 2 failures (0 unexpected) in 512.579 (512.594) seconds
+	 Executed 4 tests, with 2 failures (0 unexpected) in 512.579 (512.598) seconds
+	 Executed 4 tests, with 2 failures (0 unexpected) in 512.579 (512.601) seconds
