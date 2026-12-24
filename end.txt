@@ -1,0 +1,25 @@
+    t =    56.99s Find the "offer.buy" Button
+    t =    57.07s Find the Target Application 'com.ceude.bagsmith'
+    t =    57.15s Find the "offer.buy" Button
+    t =    57.24s Checking existence of `"offer.skip" Button`
+    t =    57.37s Find the "offer.skip" Button
+    t =    57.58s Find the "offer.skip" Button
+    t =    57.75s Find the "offer.skip" Button
+    t =    57.92s Find the Target Application 'com.ceude.bagsmith'
+    t =    58.03s Find the "offer.skip" Button
+    t =    58.29s Checking existence of `"offer.restore" Button`
+    t =    58.44s Find the "offer.restore" Button
+    t =    58.68s Find the "offer.restore" Button
+    t =    58.81s Find the "offer.restore" Button
+    t =    59.05s Find the Target Application 'com.ceude.bagsmith'
+    t =    59.19s Find the "offer.restore" Button
+    t =    59.33s Open com.ceude.bagsmith
+    t =    59.33s     Launch com.ceude.bagsmith
+    t =    59.33s         Terminate com.ceude.bagsmith:27842
+2026-12-24 08:19:54.934 xcodebuild[18964:61756] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-24 08:19:54.934 xcodebuild[18964:61756] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    62.90s         Setting up automation session
+    t =    69.49s         Wait for com.ceude.bagsmith to idle
+    t =    74.70s Waiting 40.0s for "offer.close" Button to exist
+    t =    75.70s     Checking `Expect predicate `existsNoRetry == 1` for object "offer.close" Button`
+    t =    75.70s         Checking existence of `"offer.close" Button`
