@@ -408,18 +408,25 @@ struct Trims {
     static func slider(_ at: V3, along x: V3, up y: V3) -> MeshPart {
         let z = V3.cross(x, y).unit, o = at + y * 0.5
         func p(_ a: Double, _ b: Double, _ c: Double) -> V3 { o + x * a + y * b + z * c }
-        /// A flat piece with rounded edges, `shape` seen from above.
-        func plate(_ shape: [V2], _ low: Double, _ high: Double, _ soft: Double) -> MeshPart {
+        /// A piece with rounded edges and a gently domed top, so that light runs over it. `shape` seen from above.
+        func plate(_ shape: [V2], _ low: Double, _ high: Double, _ soft: Double, dome: Double) -> MeshPart {
             var m = MeshPart(material: .metal)
             let n = shape.count, mid = shape.reduce(V2(0, 0)) { $0 + $1 } * (1 / Double(n))
-            let rings: [(Double, Double, Double, Double)] = [(1, low, 0, -1), (soft, low, 0, -1), (soft * 0.3, low + soft * 0.3, 0.7, -0.7), (0, low + soft, 1, 0), (0, high - soft, 1, 0), (soft * 0.3, high - soft * 0.3, 0.7, 0.7), (soft, high, 0, 1), (1, high, 0, 1)]
+            let rings: [(Double, Double, Double, Double)] = [(1, low, 0, -1), (soft, low, 0, -1), (soft * 0.3, low + soft * 0.3, 0.7, -0.7), (0, low + soft, 1, 0), (0, high - soft, 1, 0), (soft * 0.3, high - soft * 0.3, 0.7, 0.7), (soft, high, 0.34, 1)]
             for (k, r) in rings.enumerated() { for i in 0...n {
-                let q = shape[i % n], a = shape[(i + n - 1) % n], b = shape[(i + 1) % n], t = (b - a).unit, out2 = V2(t.y, -t.x), flat = k == 0 || k == rings.count - 1
+                let q = shape[i % n], a = shape[(i + n - 1) % n], b = shape[(i + 1) % n], t = (b - a).unit, out2 = V2(t.y, -t.x), flat = k == 0
                 let e = flat ? mid : q - out2 * r.0
                 m.positions.append(p(e.x, r.1, e.y)); m.normals.append((x * (out2.x * r.2) + z * (out2.y * r.2) + y * r.3).unit); m.uv.append(V2(0, 0))
             } }
+            // from the rim up to the middle
+            let steps = 5
+            for s in 1...steps { for i in 0...n {
+                let q = shape[i % n], a = shape[(i + n - 1) % n], b = shape[(i + 1) % n], t = (b - a).unit, out2 = V2(t.y, -t.x)
+                let f = 1 - Double(s) / Double(steps), rim = q - out2 * soft, e = mid + (rim - mid) * f, lean = 0.34 * f
+                m.positions.append(p(e.x, high + dome * (1 - f * f), e.y)); m.normals.append((x * (out2.x * lean) + z * (out2.y * lean) + y).unit); m.uv.append(V2(0, 0))
+            } }
             let w = Int32(n + 1)
-            for k in 0..<Int32(rings.count - 1) { for i in 0..<Int32(n) { let a = k * w + i, b = a + 1, c = a + w, d = c + 1; m.indices += [a, c, b, b, c, d] } }
+            for k in 0..<Int32(rings.count - 1 + steps) { for i in 0..<Int32(n) { let a = k * w + i, b = a + 1, c = a + w, d = c + 1; m.indices += [a, c, b, b, c, d] } }
             for t in stride(from: 0, to: m.indices.count, by: 3) {
                 let i = Int(m.indices[t]), j = Int(m.indices[t + 1]), k = Int(m.indices[t + 2])
                 let g = V3.cross(m.positions[j] - m.positions[i], m.positions[k] - m.positions[i])
@@ -436,12 +443,12 @@ struct Trims {
         var body = round(0, 5.6, 4.6, 0.55)
         // narrower where the teeth come together
         body = body.map { V2($0.x, $0.y * (0.86 + 0.14 * min(1, max(0, 0.5 - $0.x / 8)))) }
-        var parts = [plate(body, 0, 2.6, 0.8)]
+        var parts = [plate(body, 0, 2.4, 0.8, dome: 0.45)]
         parts.append(wire(smooth([p(-3.6, 2.2, 0), p(-2.9, 4.2, 0), p(0, 5, 0), p(2.9, 4.2, 0), p(3.6, 2.2, 0)], 4), 0.95))
         // the pull: a ring around the bridge that widens into a flat tag
         let ring: [V3] = (0..<24).map { (i: Int) -> V3 in let t = Double(i) / 24 * 2 * Double.pi; return p(3.2 + cos(t) * 3.4, 3.5 - (cos(t) + 1) * 0.35, sin(t) * 2.5) }
         parts.append(wire(ring, 0.8, closed: true))
-        parts.append(plate(round(14.2, 8, 2.9, 0.62), 1.9, 3.5, 0.6))
+        parts.append(plate(round(14.2, 8, 2.9, 0.62), 1.9, 3.3, 0.6, dome: 0.4))
         return merge(parts)
     }
 }

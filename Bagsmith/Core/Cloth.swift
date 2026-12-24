@@ -95,6 +95,8 @@ enum ClothSim {
 
         // front and back of a thin bag must not pass through each other
         let thin = solid.size.z < 0.3 * min(solid.size.x, solid.size.y)
+        // its seams, with all that is folded inside them, are stiff: they stay between front and back instead of buckling to one side
+        let seam: [Bool] = start.map { (q: V3) -> Bool in thin && abs(q.z) <= 0.3 }
         let side: [Double] = start.map { (q: V3) -> Double in thin && abs(q.z) > 0.3 ? (q.z > 0 ? min(1.4, q.z) : max(-1.4, q.z)) : 0 }
 
         var force = [V3](repeating: V3(0, 0, 0), count: n)
@@ -111,6 +113,7 @@ enum ClothSim {
                 var q = pos[i] + v + force[i].unit * push
                 q.y -= 0.16 * unit
                 pos[i] = V3.lerp(q, start[i], solid.hold)
+                if seam[i] { pos[i].z += (start[i].z - pos[i].z) * 0.3 }
             }
             pos.withUnsafeMutableBufferPointer { p in
                 for _ in 0..<iterations {
