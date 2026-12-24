@@ -1,0 +1,25 @@
+    t =   113.58s Find the "A3" Button
+    t =   114.11s Find the Target Application 'com.ceude.bagsmith'
+    t =   114.38s Added attachment named 'paper'
+    t =   114.42s Tear Down
+Test Case '-[BagsmithTaps.Taps testFabricAndSheets]' failed (114.923 seconds).
+Test Suite 'Taps' failed at 2026-12-24 08:00:49.090.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 496.172 (496.197) seconds
+Test Suite 'BagsmithTaps.xctest' failed at 2026-12-24 08:00:49.091.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 496.172 (496.199) seconds
+Test Suite 'Selected tests' failed at 2026-12-24 08:00:49.092.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 496.172 (496.203) seconds
+2026-12-24 08:02:25.263 xcodebuild[21611:66960] [MT] IDETestOperationsObserverDebug: 634.543 elapsed -- Testing started completed.
+2026-12-24 08:02:25.264 xcodebuild[21611:66960] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-24 08:02:25.264 xcodebuild[21611:66960] [MT] IDETestOperationsObserverDebug: 634.544 sec, +634.544 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/cud-yeni-app/cud-yeni-app/r.xcresult
+
+Failing tests:
+	Taps.testFabricAndSheets()
+	Taps.testFabricAndSheets()
+
+** TEST EXECUTE FAILED **
+
+Testing started
