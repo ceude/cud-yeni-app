@@ -1,0 +1,12 @@
+Test Case '-[BagsmithTaps.Taps testFullScreenAndBack]' passed (212.814 seconds).
+Test Case '-[BagsmithTaps.Taps testSeamOfEveryBag]' passed (674.070 seconds).
+Taps.swift:97: error: -[BagsmithTaps.Taps testSeamWhileLookingInside] : Failed to terminate com.ceude.bagsmith:38797: Failed to terminate com.ceude.bagsmith:0
+Test Case '-[BagsmithTaps.Taps testSeamWhileLookingInside]' failed (67.125 seconds).
+	 Executed 3 tests, with 1 failure (0 unexpected) in 954.009 (954.024) seconds
+	 Executed 3 tests, with 1 failure (0 unexpected) in 954.009 (954.028) seconds
+	 Executed 3 tests, with 1 failure (0 unexpected) in 954.009 (954.032) seconds
+Test Case '-[BagsmithTaps.Taps testSeamWhileLookingInside]' passed (259.512 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 259.512 (259.561) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 259.512 (259.569) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 259.512 (259.581) seconds
+** TEST EXECUTE FAILED **
