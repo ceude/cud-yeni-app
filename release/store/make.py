@@ -25,7 +25,7 @@ WHAT YOU GET
 • SVG for cutting machines and projectors
 • Centimetres or inches
 
-The tote bag is free, printing included. One payment unlocks everything else. No subscription, no account, works offline. You may sell the bags you sew."""),
+The tote bag is free, printing included. One payment unlocks everything else. No subscription, no account, works offline."""),
 "de-DE": ("Bagsmith: Taschen nähen", "Schnittmuster in jeder Größe", "nähen,tasche,schnitt,beutel,kosmetiktasche,laptophülle,pdf,nähanleitung,turnbeutel,stoff,rucksack",
 "Stelle die fertige Größe ein. Sieh die Tasche in deinem Stoff. Drucke ein Schnittmuster, das passt.",
 """Bagsmith zeichnet Taschenschnitte in der Größe, die du willst.
@@ -41,7 +41,7 @@ DAS IST DRIN
 • SVG für Schneideplotter und Beamer
 • Zentimeter oder Zoll
 
-Die Einkaufstasche ist gratis, Drucken inklusive. Eine Zahlung schaltet alles andere frei. Kein Abo, kein Konto, funktioniert offline. Genähte Taschen darfst du verkaufen."""),
+Die Einkaufstasche ist gratis, Drucken inklusive. Eine Zahlung schaltet alles andere frei. Kein Abo, kein Konto, funktioniert offline."""),
 "fr-FR": ("Bagsmith : patrons de sacs", "Toute taille, PDF à l’échelle", "couture,sac,patron,pochette,trousse,tote,coudre,tissu,pdf,fermeture,ordinateur,panier,diy,machine",
 "Réglez la taille finie. Voyez le sac dans votre tissu. Imprimez un patron qui tombe juste.",
 """Bagsmith trace des patrons de sacs à la taille que vous voulez.
@@ -57,7 +57,7 @@ CE QUE VOUS AVEZ
 • SVG pour machines de découpe et projecteurs
 • Centimètres ou pouces
 
-Le tote bag est gratuit, impression comprise. Un seul paiement débloque tout le reste. Pas d’abonnement, pas de compte, fonctionne hors ligne. Vous pouvez vendre les sacs que vous cousez."""),
+Le tote bag est gratuit, impression comprise. Un seul paiement débloque tout le reste. Pas d’abonnement, pas de compte, fonctionne hors ligne."""),
 "es-ES": ("Bagsmith: patrones de bolsos", "A tu medida, PDF a escala", "coser,costura,bolso,patron,neceser,tote,estuche,tela,pdf,cremallera,mochila,cesta,portátil,molde",
 "Elige la medida final. Mira el bolso en tu tela. Imprime un patrón que encaja.",
 """Bagsmith dibuja patrones de bolsos en la medida que quieras.
@@ -73,7 +73,7 @@ QUÉ INCLUYE
 • SVG para máquinas de corte y proyectores
 • Centímetros o pulgadas
 
-El tote es gratis, con impresión incluida. Un solo pago desbloquea lo demás. Sin suscripción, sin cuenta, funciona sin conexión. Puedes vender los bolsos que cosas."""),
+El tote es gratis, con impresión incluida. Un solo pago desbloquea lo demás. Sin suscripción, sin cuenta, funciona sin conexión."""),
 "tr": ("Bagsmith: Çanta Dikiş Kalıbı", "Her ölçüde, gerçek boyut PDF", "dikiş,kalıp,çanta,bez çanta,kumaş,pdf,terzi,makyaj çantası,fermuar,hobi,el işi,laptop kılıfı",
 "Bitmiş ölçüyü ayarla. Çantayı kendi kumaşında gör. Tam oturan kalıbı yazdır.",
 """Bagsmith, çanta kalıbını istediğin ölçüde çizer.
@@ -89,7 +89,7 @@ NELER VAR
 • Kesim makineleri ve projeksiyon için SVG
 • Santimetre ya da inç
 
-Bez çanta ücretsiz, yazdırma dahil. Tek ödeme geri kalan her şeyi açar. Abonelik yok, hesap yok, internetsiz çalışır. Diktiğin çantaları satabilirsin."""),
+Bez çanta ücretsiz, yazdırma dahil. Tek ödeme geri kalan her şeyi açar. Abonelik yok, hesap yok, internetsiz çalışır."""),
 "ja": ("Bagsmith：バッグの型紙", "好きなサイズで原寸PDF", "バッグ,型紙,裁縫,ハンドメイド,ポーチ,トート,巾着,ミシン,布,洋裁,手芸,ファスナー,PDF,手作り,製図",
 "仕上がりサイズを決めて、自分の布で確かめて、ぴったりの型紙を印刷。",
 """Bagsmithは、好きなサイズでバッグの型紙を引くアプリです。
@@ -105,7 +105,7 @@ Bez çanta ücretsiz, yazdırma dahil. Tek ödeme geri kalan her şeyi açar. Ab
 • カッティングマシンとプロジェクター用のSVG
 • センチとインチに対応
 
-トートバッグは印刷まで無料。一度の購入でほかのすべてが使えます。サブスクなし、登録なし、オフラインで動きます。縫ったバッグは販売できます。"""),
+トートバッグは印刷まで無料。一度の購入でほかのすべてが使えます。サブスクなし、登録なし、オフラインで動きます。"""),
 "ko": ("Bagsmith: 가방 재봉 패턴", "원하는 크기, 실물 크기 PDF", "가방,패턴,재봉,미싱,에코백,파우치,바느질,원단,지퍼,핸드메이드,옷본,도안,토트백,공방,DIY,PDF",
 "완성 크기를 정하고, 내 원단으로 확인하고, 꼭 맞는 패턴을 인쇄하세요.",
 """Bagsmith는 원하는 크기로 가방 패턴을 그려 줍니다.
@@ -121,7 +121,7 @@ Bez çanta ücretsiz, yazdırma dahil. Tek ödeme geri kalan her şeyi açar. Ab
 • 커팅기와 프로젝터용 SVG
 • 센티미터 또는 인치
 
-토트백은 인쇄까지 무료입니다. 한 번 결제로 나머지가 모두 열립니다. 구독 없음, 계정 없음, 오프라인에서 작동합니다. 만든 가방은 판매해도 됩니다."""),
+토트백은 인쇄까지 무료입니다. 한 번 결제로 나머지가 모두 열립니다. 구독 없음, 계정 없음, 오프라인에서 작동합니다."""),
 }
 for i, (lang, (name, sub, keys, promo, text)) in enumerate(T.items()):
     assert "{bags}" in text, lang

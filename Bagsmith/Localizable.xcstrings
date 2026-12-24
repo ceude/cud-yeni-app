@@ -4561,53 +4561,6 @@
         }
       }
     },
-    "pay.4" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verkaufe genähte Taschen, so viele du willst"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sell the bags you sew, as many as you like"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vende los bolsos que cosas, sin límite"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vendez les sacs que vous cousez, sans limite"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作ったバッグは自由に販売できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "만든 가방은 마음껏 판매하세요"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diktiğin çantaları dilediğin kadar sat"
-          }
-        }
-      }
-    },
     "pay.buy" : {
       "extractionState" : "manual",
       "localizations" : {

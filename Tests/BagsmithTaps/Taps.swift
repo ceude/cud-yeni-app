@@ -53,6 +53,43 @@ final class Taps: XCTestCase {
         }
         return best?.0
     }
+    /// The part of the screen between two heights, looked at in small squares: how many are pure black, and how many are not background.
+    private func look(_ from: CGFloat, _ to: CGFloat) -> (black: Int, seen: Int) {
+        guard let cg = app.screenshot().image.cgImage else { return (0, 0) }
+        let h = CGFloat(cg.height), n = 60
+        guard let part = cg.cropping(to: CGRect(x: 0, y: h * from, width: CGFloat(cg.width), height: h * (to - from))) else { return (0, 0) }
+        var px = [UInt8](repeating: 0, count: n * n * 4)
+        px.withUnsafeMutableBytes { b in
+            let c = CGContext(data: b.baseAddress, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            c?.interpolationQuality = .medium
+            c?.draw(part, in: CGRect(x: 0, y: 0, width: n, height: n))
+        }
+        var black = 0, seen = 0
+        for i in stride(from: 0, to: px.count, by: 4) {
+            let light = Int(px[i]) + Int(px[i + 1]) + Int(px[i + 2])
+            if light < 9 { black += 1 }
+            if light < 660 { seen += 1 }
+        }
+        return (black, seen)
+    }
+    /// A phone that cannot draw a single picture: the bags as they come are there all the same, and nowhere is a black box.
+    func testPicturesOnABusyPhone() {
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR", "-demo", "offer", "-broken", "1"]
+        app.launch()
+        XCTAssertTrue(app.buttons["offer.close"].firstMatch.waitForExistence(timeout: 40), "no offer")
+        sleep(4); shoot("busy-offer")
+        let offer = look(0.05, 0.4)
+        XCTAssertLessThan(offer.black, 8, "something black in the offer"); XCTAssertGreaterThan(offer.seen, 250, "no bags in the offer")
+        start(["-broken", "1"])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tote bag'")).firstMatch.waitForExistence(timeout: 40))
+        sleep(6); shoot("busy-home")
+        let home = look(0.25, 0.8)
+        XCTAssertLessThan(home.black, 8, "something black at home"); XCTAssertGreaterThan(home.seen, 300, "no bag at home")
+        app.swipeUp(); sleep(1); shoot("busy-home-2"); app.swipeUp(); sleep(1); shoot("busy-home-3"); app.swipeDown(); app.swipeDown(); app.swipeDown()
+        openTote(); tap("Print or save"); XCTAssertTrue(app.buttons["Print"].waitForExistence(timeout: 10)); sleep(4); shoot("busy-print")
+        XCTAssertLessThan(look(0.15, 0.6).black, 8, "something black on the pages")
+    }
     private func openTote() {
         let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tote bag'")).firstMatch
         XCTAssertTrue(tile.waitForExistence(timeout: 40)); tile.tap()

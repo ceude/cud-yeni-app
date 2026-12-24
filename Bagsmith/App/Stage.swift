@@ -912,8 +912,10 @@ struct BagView: UIViewRepresentable {
 /// Still pictures of bags, kept on disk.
 /// Takes a picture of a scene. The light of the room is worked out by the system on the side; at a first start it can come later than the
 /// picture, and then every side away from the lamp would be black. So a white ball in front of the camera tells first whether it is there.
+/// A busy phone can also fail to draw at all; the system then hands out a black box. Neither is ever shown: there is no picture, and whoever wants one asks again.
 enum Portrait {
-    static func take(_ scene: SCNScene, _ camera: SCNNode, _ size: CGSize) -> (image: UIImage, lit: Bool) {
+    /// `open`: nothing lies behind the subject, so the upper corners have to be clear.
+    static func take(_ scene: SCNScene, _ camera: SCNNode, _ size: CGSize, open: Bool) -> UIImage? {
         let r = SCNRenderer(device: nil, options: nil)
         r.scene = scene; r.pointOfView = camera
         let m = SCNMaterial()
@@ -932,7 +934,28 @@ enum Portrait {
         }
         ball.removeFromParentNode()
         for (l, p) in zip(lamps, power) { l.intensity = p }
-        return (r.snapshot(atTime: 0, with: size, antialiasingMode: .multisampling4X), lit)
+        guard lit else { return nil }
+        var image: UIImage = r.snapshot(atTime: 0, with: size, antialiasingMode: .multisampling4X)
+        #if DEBUG
+        // -broken 1 plays a phone that cannot draw
+        if UserDefaults.standard.bool(forKey: "broken") { image = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { c in UIColor.black.setFill(); c.fill(CGRect(x: 0, y: 0, width: 64, height: 64)) } }
+        #endif
+        return failed(image, open) ? nil : image
+    }
+    /// Nothing but black, or something black where there should be nothing.
+    private static func failed(_ image: UIImage, _ open: Bool) -> Bool {
+        guard let cg = image.cgImage else { return true }
+        let n = 24
+        var px = [UInt8](repeating: 0, count: n * n * 4)
+        let drawn: Bool = px.withUnsafeMutableBytes { b in
+            guard let c = CGContext(data: b.baseAddress, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            c.interpolationQuality = .medium
+            c.draw(cg, in: CGRect(x: 0, y: 0, width: n, height: n))
+            return true
+        }
+        guard drawn else { return false }
+        if open && max(px[3], px[(n - 1) * 4 + 3]) > 128 { return true }
+        return !stride(from: 0, to: px.count, by: 4).contains { max(px[$0], px[$0 + 1], px[$0 + 2]) > 6 }
     }
     /// How light the middle of a small picture is, 0 to 255.
     private static func middle(_ image: UIImage) -> Int {
@@ -944,10 +967,32 @@ enum Portrait {
     }
 }
 
+/// Pictures are only drawn while the app is in front: behind other apps the system refuses, and what comes out is black.
+final class Awake: @unchecked Sendable {
+    private let lock = NSCondition()
+    private var on = true
+    init() {
+        let c = NotificationCenter.default
+        c.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in self?.set(false) }
+        c.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { [weak self] _ in self?.set(true) }
+    }
+    private func set(_ v: Bool) { lock.lock(); on = v; lock.broadcast(); lock.unlock() }
+    /// Holds the calling thread until the app is in front. Never on the main thread.
+    func wait() { lock.lock(); while !on { lock.wait() }; lock.unlock() }
+}
+
 @MainActor @Observable final class Gallery {
     private(set) var images: [String: UIImage] = [:]
     @ObservationIgnored private var asked: Set<String> = []
     nonisolated static let queue = DispatchQueue(label: "gallery", qos: .userInitiated)
+    nonisolated private static let quick = DispatchQueue(label: "shelf", qos: .userInitiated)
+    nonisolated private static let awake = Awake()
+    /// The bags as they come are in the app as finished pictures (tools/store/tiles.py): there at once, whatever the phone is busy with.
+    nonisolated private static let shelf: [String: String] = Dictionary(Catalog.all.map { (Gallery.key(Design.fresh($0.id)), "Bag-" + $0.id.rawValue) }, uniquingKeysWith: { a, _ in a })
+    nonisolated private static func ready(_ k: String, large: Bool) -> UIImage? {
+        guard let name = shelf[k] else { return nil }
+        return (large ? UIImage(named: name + "-l") : nil) ?? UIImage(named: name)
+    }
     private static let folder: URL = {
         let v = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
         let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("bags-\(v)")
@@ -956,7 +1001,7 @@ enum Portrait {
     }()
 
     private struct Look: Encodable { var s: BagSpec, o: FabricChoice, l: FabricChoice }
-    static func key(_ d: Design) -> String {
+    nonisolated static func key(_ d: Design) -> String {
         let e = JSONEncoder(); e.outputFormatting = .sortedKeys
         let bytes = (try? e.encode(Look(s: d.spec, o: d.outer, l: d.lining))) ?? Data()
         var h: UInt64 = 0xcbf2_9ce4_8422_2325
@@ -967,50 +1012,72 @@ enum Portrait {
     func picture(_ d: Design, large: Bool = false) -> UIImage? { images[Self.key(d) + (large ? "-l" : "")] ?? images[Self.key(d)] }
     /// For a small spot: made smaller with care, so that fine stripes stay stripes.
     func small(_ d: Design) -> UIImage? { images[Self.key(d) + "-s"] ?? images[Self.key(d)] }
-    func load(_ d: Design, large: Bool = false) { make(Self.key(d) + (large ? "-l" : "")) { Self.render(d, side: large ? 1280 : 640) } }
+    func load(_ d: Design, large: Bool = false) {
+        let k = Self.key(d), name = k + (large ? "-l" : "")
+        guard asked.insert(name).inserted else { return }
+        let draw: () -> UIImage? = { Self.render(d, side: large ? 1280 : 640) }
+        guard Self.shelf[k] != nil else { paint(name, 0, draw); return }
+        Self.quick.async {
+            let whole = Self.ready(k, large: large)
+            if let img = large ? whole?.preparingForDisplay() : whole?.preparingThumbnail(of: CGSize(width: 640, height: 640)) { self.hang(name, img) } else { DispatchQueue.main.async { self.paint(name, 0, draw) } }
+        }
+    }
+    /// The picture for the first page of the pattern, drawn on the spot. Never on the main thread.
+    nonisolated static func cover(_ d: Design) -> UIImage? {
+        if let img = ready(key(d), large: true) { return img }
+        for _ in 0..<4 {
+            awake.wait()
+            if let img = render(d, side: 900) { return img }
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        return nil
+    }
 
     /// The moment of a step that says most, as a still from its film.
     func poster(_ d: Design, _ step: String) -> UIImage? { images[Self.key(d) + "-" + step] }
     func loadPoster(_ d: Design, _ step: SewStep, _ bag: BagPattern) {
-        make(Self.key(d) + "-" + step.key) {
+        let name = Self.key(d) + "-" + step.key
+        guard asked.insert(name).inserted else { return }
+        paint(name, 0) {
             guard let f = FilmMaker.film(step, bag) else { return nil }
             return FilmStage.portrait(FilmStage.Print(f, d), at: f.poster, size: CGSize(width: 1160, height: 840))
         }
     }
 
-    private func make(_ k: String, _ draw: @escaping () -> (image: UIImage, lit: Bool)?) {
-        guard asked.insert(k).inserted else { return }
-        let file = Self.folder.appendingPathComponent(k + ".png")
-        Self.queue.async {
-            var img = UIImage(contentsOfFile: file.path)?.preparingForDisplay()
-            if img == nil, let made = draw() {
-                img = made.image
-                if made.lit { try? made.image.pngData()?.write(to: file) }
-            }
-            guard let img else { return }
-            let little: UIImage? = k.contains("-") ? nil : img.preparingThumbnail(of: CGSize(width: 144 * img.size.width / max(1, img.size.height), height: 144))
-            DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.35)) { self.images[k] = img; if let little { self.images[k + "-s"] = little } } }
+    /// Draws a picture, or finds the one drawn earlier. One that went wrong is tried again a little later, behind the others.
+    private func paint(_ k: String, _ round: Int, _ draw: @escaping () -> UIImage?) {
+        let file = Self.folder.appendingPathComponent(k + ".png"), awake = Self.awake
+        Self.queue.asyncAfter(deadline: .now() + 0.7 * Double(round)) {
+            if let old = UIImage(contentsOfFile: file.path)?.preparingForDisplay() { self.hang(k, old); return }
+            awake.wait()
+            if let new = draw() { self.hang(k, new); try? new.pngData()?.write(to: file); return }
+            // given up for now: the next time it is wanted, it starts over
+            DispatchQueue.main.async { if round < 6 { self.paint(k, round + 1, draw) } else { self.asked.remove(k) } }
         }
+    }
+    nonisolated private func hang(_ k: String, _ img: UIImage) {
+        let little: UIImage? = k.contains("-") ? nil : img.preparingThumbnail(of: CGSize(width: 144 * img.size.width / max(1, img.size.height), height: 144))
+        DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.35)) { self.images[k] = img; if let little { self.images[k + "-s"] = little } } }
     }
 
     #if DEBUG
     /// The same view, larger and from either side, with the distance of the camera so that several bags can be shown at one scale.
-    nonisolated static func large(_ d: Design, side: CGFloat, yaw: Float) -> (UIImage, Float) {
+    nonisolated static func large(_ d: Design, side: CGFloat, yaw: Float) -> (UIImage?, Float) {
         let st = BagStage()
         st.margin = 1.2; st.drop = 0; st.air = 1
         st.showNow(d)
         st.look(yaw: yaw, pitch: 0.2, at: true)
         st.step(1.0 / 60, aspect: 1)
-        return (Portrait.take(st.scene, st.camera, CGSize(width: side, height: side)).image, st.camera.position.z / cos(st.camera.eulerAngles.x))
+        return (Portrait.take(st.scene, st.camera, CGSize(width: side, height: side), open: true), st.camera.position.z / cos(st.camera.eulerAngles.x))
     }
     #endif
 
-    nonisolated static func render(_ d: Design, side: CGFloat) -> (image: UIImage, lit: Bool) {
+    nonisolated static func render(_ d: Design, side: CGFloat) -> UIImage? {
         let st = BagStage()
         st.margin = 1.12; st.drop = 0; st.air = 1
         st.showNow(d)
         st.look(yaw: -0.48, pitch: 0.2, at: true)
         st.step(1.0 / 60, aspect: 1)
-        return Portrait.take(st.scene, st.camera, CGSize(width: side, height: side))
+        return Portrait.take(st.scene, st.camera, CGSize(width: side, height: side), open: true)
     }
 }

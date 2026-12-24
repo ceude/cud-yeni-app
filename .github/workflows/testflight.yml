@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       runner: { type: choice, options: [macos-26, macos-26-intel, xcode-27], default: macos-26, description: 'macos-26-intel has the same Xcode when the others are all busy; xcode-27 machines are rare' }
-      taps: { type: string, default: 'testFabricAndSheets testNextStepAndPrint testLookingClosely', description: 'tests that must pass before the upload; empty: none' }
+      taps: { type: string, default: 'testPicturesOnABusyPhone testOfferFits testNextStepAndPrint testFabricAndSheets', description: 'tests that must pass before the upload; empty: none' }
+      times: { type: string, default: '1', description: 'how often each of them runs' }
   push:
     branches: [main]
     paths: ['.github/workflows/testflight.yml']
@@ -69,11 +70,13 @@ jobs:
             || { grep "error:" build.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
           xcrun simctl bootstatus $U -b > /dev/null
           ONLY=""; for t in ${{ inputs.taps }}; do ONLY="$ONLY -only-testing:BagsmithTaps/Taps/$t"; done
+          # once is no number of iterations for xcodebuild
+          TIMES=; [ '${{ inputs.times }}' -gt 1 ] && TIMES='-test-iterations ${{ inputs.times }}'
           OK=1
           for try in 1 2; do
             rm -rf r.xcresult
             xcodebuild test-without-building $T -destination "platform=iOS Simulator,id=$U" -resultBundlePath r.xcresult \
-              -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 -test-iterations 3 $ONLY > test.log 2>&1 && { OK=0; break; }
+              -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 $TIMES $ONLY > test.log 2>&1 && { OK=0; break; }
             # a machine that hangs says nothing about the app; anything else does
             grep "error:" test.log | grep -vE "Timed out|Failed to (terminate|launch|get screenshot)" | grep -q . && break
           done
@@ -81,6 +84,16 @@ jobs:
           xcrun xcresulttool export attachments --path r.xcresult --output-path att > /dev/null 2>&1
           [ -d att ] && { cp att/manifest.json shots/; find att -name '*.png' -size -6000k | head -40 | while read f; do cp "$f" shots/; done; find att -name '*.mp4' -size -30000k | head -2 | while read f; do cp "$f" shots/; done; }
           gzip -c test.log > shots/test.log.gz
+          # the offer on a large phone, as drawn and on a phone that cannot draw
+          if [ $OK = 0 ]; then
+            xcrun simctl shutdown $U
+            B=$(xcrun simctl create big com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max "$RT"); xcrun simctl boot $B; xcrun simctl bootstatus $B -b > /dev/null
+            xcrun simctl install $B dd/Build/Products/Debug-iphonesimulator/Bagsmith.app
+            for l in en tr; do for b in 0 1; do
+              xcrun simctl launch --terminate-running-process $B com.ceude.bagsmith -AppleLanguages "($l)" -AppleLocale $l -demo offer -broken $b > /dev/null; sleep 20
+              xcrun simctl io $B screenshot shots/big-$l-$b.png > /dev/null 2>&1
+            done; done
+          fi
           ( cd shots; git init -q -b ci-final; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
             echo "$GITHUB_SHA" > sha.txt; git add -A; git commit -qm "Taps before the upload of ${GITHUB_SHA::7}"
             git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-final )

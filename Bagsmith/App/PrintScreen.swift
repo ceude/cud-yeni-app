@@ -96,7 +96,7 @@ struct PrintScreen: View {
 
     private func make() async {
         let d = design, k = key
-        if cover == nil { cover = await Task.detached(priority: .userInitiated) { Gallery.render(d, side: 900).image }.value }
+        if cover == nil { cover = await Task.detached(priority: .userInitiated) { Gallery.cover(d) }.value }
         let bag = Drafter.build(d.spec), n = bag.printPlan(k.paper, strips: k.strips).pages.count
         let p = PatternBook.book(bag, name: d.name, paper: k.paper, fabricWidth: prefs.nearestWidth, strips: k.strips, prefs.voice, FabricArt.bookColors(d))
         let img = cover

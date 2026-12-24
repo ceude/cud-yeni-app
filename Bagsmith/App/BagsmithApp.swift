@@ -129,7 +129,7 @@ extension View {
                 let (img, far) = Gallery.large(d, side: 1800, yaw: yaw)
                 let key: String = d.spec.pattern.rawValue + "-" + name
                 facts[key] = Double(far)
-                try? img.pngData()?.write(to: home.appendingPathComponent(key + ".png"))
+                try? img?.pngData()?.write(to: home.appendingPathComponent(key + ".png"))
             } }
             try? JSONEncoder().encode(facts).write(to: home.appendingPathComponent("facts.json"))
         }

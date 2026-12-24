@@ -250,7 +250,7 @@ struct FilmSheet: View {
                         guard let f = FilmMaker.film(s, bag) else { continue }
                         let p = FilmStage.Print(f, d)
                         for (k, t) in [f.length * 0.35, f.poster, f.length * 0.98].enumerated() {
-                            let img = FilmStage.still(p, at: t, size: CGSize(width: 440, height: 317))
+                            let img = FilmStage.portrait(p, at: t, size: CGSize(width: 440, height: 317))
                             DispatchQueue.main.async { shots[i * 3 + k] = img }
                         }
                     }

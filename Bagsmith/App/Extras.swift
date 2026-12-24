@@ -26,7 +26,7 @@ struct Paywall: View {
             .scaleEffect(gone ? 1.06 : 1).opacity(gone ? 0 : 1)
             .presentationBackground(.clear)
             .onAppear {
-                for (i, d) in fan.enumerated() { gallery.load(d, large: i == 1) }
+                for d in fan { gallery.load(d, large: true) }
                 #if DEBUG
                 if Demo.scene == "doors" { box.stage.display(design); own = true }
                 #endif
@@ -77,7 +77,7 @@ struct Paywall: View {
                 // the whole collection's best three, stepping forward one after the other
                 ForEach(fan.indices, id: \.self) { i in
                     let main = i == 1, side: CGFloat = min(g.size.width * 0.74, g.size.height * (main ? 0.98 : 0.74)), k = CGFloat(i - 1)
-                    if let p = gallery.picture(fan[i], large: main) {
+                    if let p = gallery.picture(fan[i], large: true) {
                         Image(uiImage: p).resizable().scaledToFit().frame(width: side, height: side)
                             .modifier(StepsForward(wait: main ? 0.1 : 0.24))
                             .position(x: g.size.width / 2 + k * g.size.width * 0.31, y: g.size.height * (main ? 0.53 : 0.46))
@@ -95,7 +95,7 @@ struct Paywall: View {
         VStack(alignment: .leading, spacing: tight ? 11 : 16) {
             Text(loc("pay.title")).font(.display(tight ? 27 : 32, .largeTitle)).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: tight ? 7 : 11) {
-                ForEach(1..<5) { i in
+                ForEach(1..<4) { i in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Theme.thread)
                         Text(loc("pay.\(i)", "\(Catalog.all.count)")).fixedSize(horizontal: false, vertical: true)
