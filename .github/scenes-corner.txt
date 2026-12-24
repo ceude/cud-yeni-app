@@ -1,0 +1,5 @@
+ntotebottom|-demo close -pattern tote -x 1.9 -y 0.15 -z 1.9 -zoom 4 -yaw 5.58 -pitch 0.2|22
+npouchcorner|-demo close -pattern pouch -x 1.95 -y 0.2 -z 1 -zoom 4 -yaw 5.48 -pitch 0.2|22
+ndraw|-demo close -pattern drawstring -x 0.3 -y 1.7 -z 1.2 -zoom 4 -yaw 1.0 -pitch 0.25|22
+nsleevecorner|-demo close -pattern sleeve -x 1.95 -y 0.1 -z 1 -zoom 4 -yaw 5.68 -pitch 0.15|22
+offer|-demo offer -AppleLanguages (tr) -AppleLocale tr_TR|10
