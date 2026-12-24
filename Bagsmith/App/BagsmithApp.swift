@@ -24,6 +24,7 @@ struct Root: View {
     @Environment(Prefs.self) private var prefs
     @State private var path: [Route] = []
     @Environment(Shop.self) private var shop
+    @Environment(Gallery.self) private var gallery
     @State private var welcome = false
     @State private var offer = false
     @Environment(Curtain.self) private var curtain
@@ -57,6 +58,7 @@ struct Root: View {
         .onAppear {
             #if DEBUG
             if Demo.scene == "renders" { Demo.renders() }
+            if Demo.scene == "lab" { Demo.lab(gallery) }
             if Demo.on { Demo.route(&path); welcome = Demo.scene == "welcome" || (Demo.scene == "opening" && UserDefaults.standard.bool(forKey: "hi")); offer = Demo.scene == "offer" || Demo.scene == "doors"; return }
             #endif
             if !prefs.welcomed { welcome = true }
@@ -132,6 +134,31 @@ extension View {
                 try? img.pngData()?.write(to: home.appendingPathComponent(key + ".png"))
             } }
             try? JSONEncoder().encode(facts).write(to: home.appendingPathComponent("facts.json"))
+        }
+    }
+    /// Does the light of the room reach every picture, from any thread and while others are being made? Writes what it measures into the app's documents.
+    static func lab(_ gallery: Gallery) {
+        guard let home = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let d = bag(.boxy), begun = Date()
+        @Sendable func one(_ name: String, own: Bool = false) {
+            let t = Date(), st = BagStage()
+            st.margin = 1.12; st.drop = 0; st.air = 1; st.showNow(d); st.look(yaw: -0.48, pitch: 0.2, at: true); st.step(1.0 / 60, aspect: 1)
+            if own, let c = Looks.studio.cgImage?.copy() { st.scene.lightingEnvironment.contents = UIImage(cgImage: c) }
+            var seen: [Int] = []
+            let p = Portrait.take(st.scene, st.camera, CGSize(width: 420, height: 420)) { seen.append($0) }
+            try? p.image.pngData()?.write(to: home.appendingPathComponent("lab-\(name).png"))
+            let line = "\(name) at \(Int(t.timeIntervalSince(begun)))s took \(String(format: "%.1f", -t.timeIntervalSinceNow))s lit \(p.lit) seen \(seen.prefix(12)) … \(seen.last ?? -1) (\(seen.count))\n"
+            let f = home.appendingPathComponent("lab.txt"), old = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+            try? (old + line).write(to: f, atomically: true, encoding: .utf8)
+        }
+        Task { @MainActor in
+            await Task.detached { one("1-start-detached"); one("2-start-detached-again") }.value
+            for _ in 0..<150 where Catalog.all.contains(where: { gallery.picture(Design.fresh($0.id)) == nil }) { try? await Task.sleep(for: .seconds(1)) }
+            await Task.detached { one("3-calm-detached"); one("4-calm-own-image", own: true) }.value
+            one("5-main")
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in Gallery.queue.async { one("6-gallery"); c.resume() } }
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in DispatchQueue.global().async { one("7-global"); c.resume() } }
+            try? "done".write(to: home.appendingPathComponent("lab-done.txt"), atomically: true, encoding: .utf8)
         }
     }
     static func route(_ path: inout [Route]) {
