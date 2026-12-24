@@ -1,20 +1,22 @@
 name: TestFlight
-# Run by hand: archives the app, signs it with Apple's cloud signing and uploads it to TestFlight.
+# Run by hand: archives the app, uses it with real taps, and only if that goes well signs it with Apple's cloud signing and uploads it.
+# The same build serves TestFlight and the App Store. Everything happens in one run; pictures of the taps go to the branch ci-final.
 # Needs the repository secrets ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (App Store Connect API team key, Admin).
 # A push that changes this file only tests the archive; it never uploads.
 on:
   workflow_dispatch:
     inputs:
       runner: { type: choice, options: [macos-26, macos-26-intel, xcode-27], default: macos-26, description: 'macos-26-intel has the same Xcode when the others are all busy; xcode-27 machines are rare' }
+      taps: { type: string, default: 'testFabricAndSheets testNextStepAndPrint testLookingClosely', description: 'tests that must pass before the upload; empty: none' }
   push:
     branches: [main]
     paths: ['.github/workflows/testflight.yml']
 concurrency: { group: testflight, cancel-in-progress: false }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   upload:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - name: Check key
@@ -53,6 +55,36 @@ jobs:
           P="$RUNNER_TEMP/Bagsmith.xcarchive/Products/Applications/Bagsmith.app/Info.plist"
           for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTSDKName ITSAppUsesNonExemptEncryption; do
             echo "::notice::$k $(/usr/libexec/PlistBuddy -c "Print $k" "$P")"; done
+      - name: Taps
+        if: github.event_name == 'workflow_dispatch' && inputs.taps != ''
+        timeout-minutes: 45
+        run: |
+          set +e
+          mkdir -p shots
+          RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -n 1)
+          U=$(xcrun simctl create taps com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT"); xcrun simctl boot $U &
+          T="-project Bagsmith.xcodeproj -scheme Bagsmith -derivedDataPath dd"
+          xcodebuild build-for-testing $T -configuration Debug -destination "platform=iOS Simulator,id=$U" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= SWIFT_OPTIMIZATION_LEVEL=-O > build.log 2>&1 \
+            || { grep "error:" build.log | sort -u | head -9 | while read -r l; do echo "::error::$l"; done; exit 1; }
+          xcrun simctl bootstatus $U -b > /dev/null
+          ONLY=""; for t in ${{ inputs.taps }}; do ONLY="$ONLY -only-testing:BagsmithTaps/Taps/$t"; done
+          OK=1
+          for try in 1 2; do
+            rm -rf r.xcresult
+            xcodebuild test-without-building $T -destination "platform=iOS Simulator,id=$U" -resultBundlePath r.xcresult \
+              -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 -test-iterations 3 $ONLY > test.log 2>&1 && { OK=0; break; }
+            # a machine that hangs says nothing about the app; anything else does
+            grep "error:" test.log | grep -vE "Timed out|Failed to (terminate|launch|get screenshot)" | grep -q . && break
+          done
+          grep -E "error:|Test Case .*(passed|failed)|TEST" test.log | sed 's/.*Taps.swift/Taps.swift/' | tee shots/result.txt
+          xcrun xcresulttool export attachments --path r.xcresult --output-path att > /dev/null 2>&1
+          [ -d att ] && { cp att/manifest.json shots/; find att -name '*.png' -size -6000k | head -40 | while read f; do cp "$f" shots/; done; find att -name '*.mp4' -size -30000k | head -2 | while read f; do cp "$f" shots/; done; }
+          gzip -c test.log > shots/test.log.gz
+          ( cd shots; git init -q -b ci-final; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
+            echo "$GITHUB_SHA" > sha.txt; git add -A; git commit -qm "Taps before the upload of ${GITHUB_SHA::7}"
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-final )
+          exit $OK
       - name: Upload
         if: github.event_name == 'workflow_dispatch'
         env:

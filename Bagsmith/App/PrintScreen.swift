@@ -11,8 +11,12 @@ struct PrintScreen: View {
     @State private var cover: UIImage?
     @State private var file: SharedFile?
     @State private var busy = false
+    /// What the pages were drawn for. They follow a new choice a moment later.
+    @State private var made: Key?
+    @State private var count = 0
 
     private struct Key: Hashable { var paper: Paper, strips: Bool }
+    private var key: Key { Key(paper: prefs.paper, strips: strips) }
 
     var body: some View {
         @Bindable var prefs = prefs
@@ -21,10 +25,8 @@ struct PrintScreen: View {
                 VStack(alignment: .leading, spacing: 20) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .center, spacing: 14) {
-                            ForEach(previews.indices, id: \.self) { i in
-                                Image(uiImage: previews[i]).resizable().scaledToFit().frame(height: 290)
-                                    .shadow(color: Theme.ink.opacity(0.16), radius: 6, y: 3)
-                                    .scrollTransition(.interactive) { v, p in v.scaleEffect(1 - abs(p.value) * 0.07).opacity(1 - abs(p.value) * 0.25) }
+                            ForEach(0..<(previews.isEmpty ? 4 : previews.count), id: \.self) { i in
+                                leaf(i).scrollTransition(.interactive) { v, p in v.scaleEffect(1 - abs(p.value) * 0.07).opacity(1 - abs(p.value) * 0.25) }
                             }
                         }
                         .scrollTargetLayout().padding(.vertical, 14).frame(height: 318)
@@ -32,15 +34,14 @@ struct PrintScreen: View {
                     .scrollTargetBehavior(.viewAligned)
                     .contentMargins(.horizontal, 20, for: .scrollContent)
                     .padding(.horizontal, -20)
-                    if !pages.isEmpty {
-                        Text(loc("print.pages", "\(pages.count)", "\(tiles)")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft).frame(maxWidth: .infinity).contentTransition(.numericText())
-                    }
+                    // nothing below may move when the pages arrive: a finger could be on its way there
+                    Text(pages.isEmpty ? " " : loc("print.pages", "\(pages.count)", "\(count)")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft).frame(maxWidth: .infinity).contentTransition(.numericText())
                     // above the drawing, whose height changes with the paper: the choices must stay under the finger
                     VStack(alignment: .leading, spacing: 8) {
                         Text(loc("print.paper")).font(.subheadline.weight(.semibold))
                         Slider3(items: Paper.allCases.map { ($0, loc("paper." + $0.rawValue)) }, value: $prefs.paper)
                     }
-                    if !pages.isEmpty, tiles > 1 { joined }
+                    if tiles > 1 { joined }
                     if Drafter.build(design.spec).pieces.contains(where: \.ruler) {
                         Toggle(isOn: $strips) { VStack(alignment: .leading, spacing: 2) { Text(loc("print.strips")).font(.body.weight(.medium)); Text(loc("print.strips.b")).font(.footnote).foregroundStyle(Theme.soft) } }.toggleStyle(RowSwitch())
                     }
@@ -60,9 +61,20 @@ struct PrintScreen: View {
             }
             .navigationTitle(loc("print.title")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(loc("ok.done")) { dismiss() } } }
-            .task(id: Key(paper: prefs.paper, strips: strips)) { await make() }
+            .task(id: key) { await make() }
             .sheet(item: $file) { ShareSheet(url: $0.url).presentationDetents([.medium, .large]) }
         }
+    }
+
+    /// One page, or a blank sheet until it has been drawn.
+    private func leaf(_ i: Int) -> some View {
+        let page: UIImage? = i < previews.count ? previews[i] : nil
+        let letter: Bool = prefs.paper == .letter || (prefs.paper == .roll && prefs.units != .cm)
+        let blank: CGSize = letter ? CGSize(width: 215.9, height: 279.4) : CGSize(width: 210, height: 297), size: CGSize = page?.size ?? blank
+        return Color.white
+            .overlay { if let page { Image(uiImage: page).resizable().transition(.opacity) } }
+            .frame(width: 290 * size.width / size.height, height: 290)
+            .shadow(color: Theme.ink.opacity(0.16), radius: 6, y: 3)
     }
 
     private var tiles: Int { Drafter.build(design.spec).printPlan(prefs.paper, strips: strips).pages.count }
@@ -83,9 +95,10 @@ struct PrintScreen: View {
     }
 
     private func make() async {
-        let d = design
+        let d = design, k = key
         if cover == nil { cover = await Task.detached(priority: .userInitiated) { Gallery.render(d, side: 900).image }.value }
-        let p = PatternBook.book(Drafter.build(d.spec), name: d.name, paper: prefs.paper, fabricWidth: prefs.nearestWidth, strips: strips, prefs.voice, FabricArt.bookColors(d))
+        let bag = Drafter.build(d.spec), n = bag.printPlan(k.paper, strips: k.strips).pages.count
+        let p = PatternBook.book(bag, name: d.name, paper: k.paper, fabricWidth: prefs.nearestWidth, strips: k.strips, prefs.voice, FabricArt.bookColors(d))
         let img = cover
         let shots = await Task.detached(priority: .userInitiated) { () -> [UIImage] in
             p.prefix(24).map { page in
@@ -101,16 +114,20 @@ struct PrintScreen: View {
             }
         }.value
         guard !Task.isCancelled else { return }
-        withAnimation(Theme.spring) { pages = p; previews = shots }
+        withAnimation(Theme.spring) { pages = p; previews = shots; count = n; made = k }
     }
 
     private var fileName: String { ("Bagsmith " + design.title).replacingOccurrences(of: "/", with: "-") }
 
     private func export(_ then: @escaping (URL) -> Void) {
-        guard !pages.isEmpty, !busy else { return }
+        guard !busy else { return }
         busy = true
-        let p = pages, t = design.title, img = cover, u = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".pdf")
         Task {
+            // tapped before the pages for this paper are there: wait for them, never hand out the old ones
+            var rounds = 0
+            while made != key && rounds < 600 { rounds += 1; try? await Task.sleep(for: .milliseconds(50)) }
+            guard made == key else { busy = false; return }
+            let p = pages, t = design.title, img = cover, u = FileManager.default.temporaryDirectory.appendingPathComponent(fileName + ".pdf")
             let ok = await Task.detached(priority: .userInitiated) { (try? InkPen.pdf(p, title: t, images: img.map { ["bag": $0] } ?? [:]).write(to: u)) != nil }.value
             busy = false
             if ok { then(u) }
