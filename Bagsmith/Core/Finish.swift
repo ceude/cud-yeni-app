@@ -197,8 +197,9 @@ extension Relief.Sheet {
             let count: Int32 = e.kind == .seam ? 9 : (e.kind == .zip ? 13 : 14)
             let host: Int = beside[Self.key(e.a, e.b)].map { Int($0.x) } ?? -1
             for k in 0..<(count - 1) {
-                if fits(a + k, b + k, a + k + 1, host) { strips += [a + k, b + k, a + k + 1] } else { odd.append((a + k, b + k, a + k + 1, host)) }
-                if fits(b + k, b + k + 1, a + k + 1, host) { strips += [b + k, b + k + 1, a + k + 1] } else { odd.append((b + k, b + k + 1, a + k + 1, host)) }
+                for t in [(a + k, b + k, a + k + 1), (b + k, b + k + 1, a + k + 1)] where !thread(t.0, t.1, t.2) {
+                    if fits(t.0, t.1, t.2, host) { strips += [t.0, t.1, t.2] } else { odd.append((t.0, t.1, t.2, host)) }
+                }
             }
         }
         // their points come last: how many there are changes with the size, the others stay in their places
@@ -207,6 +208,13 @@ extension Relief.Sheet {
         index += strips
     }
 
+    /// Where two strips meet at a corner some triangles are left without any width. Upright on the cloth they would show as a bright line.
+    private func thread(_ a: Int32, _ b: Int32, _ c: Int32) -> Bool {
+        guard min(far[Int(a)], far[Int(b)], far[Int(c)]) > 0 else { return false }
+        let p: SIMD2<Float> = uv[Int(b)] - uv[Int(a)], q: SIMD2<Float> = uv[Int(c)] - uv[Int(a)], r: SIMD2<Float> = q - p
+        let long: Float = max((p * p).sum(), (q * q).sum(), (r * r).sum()).squareRoot()
+        return abs(turn(p, q)) < 0.1 * long
+    }
     private func turn(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> Float { p.x * q.y - p.y * q.x }
     /// Whether the threads run through this triangle as they do in the cloth below it.
     private func fits(_ a: Int32, _ b: Int32, _ c: Int32, _ host: Int) -> Bool {
