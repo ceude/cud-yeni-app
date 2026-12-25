@@ -1,7 +1,7 @@
 """Puts the store pictures of the named languages into App Store Connect. upload.py <look|keywords|upload|review|submit> <folder with one folder per language> <language ...>
 It only adds: it deletes nothing, writes no texts but the keywords (mode keywords, from release/store), and leaves a language alone that already shows other pictures.
-Mode review writes release/store/review.txt into the notes for App Review and lays the purchase into a rejected submission, without sending it.
-Only mode submit hands anything to Apple: the open version together with the one in-app purchase, and only when nothing else is in the way."""
+Mode review writes release/store/review.txt into the notes for App Review.
+Only mode submit hands anything to Apple: the open version together with the one in-app purchase, and only when nothing else is in the way. A rejected submission takes no more items, so it is cancelled and both go into a new one."""
 import hashlib, os, pathlib, re, sys, time
 import jwt, requests
 APP = '6851044841'; API = 'https://api.appstoreconnect.apple.com/v1'
@@ -99,12 +99,25 @@ def contents(id):
     j = every(f'/reviewSubmissions/{id}/items?include=appStoreVersion,inAppPurchaseVersion&limit=50')
     return [next(((k, (r.get('data') or {}).get('id')) for k, r in x.get('relationships', {}).items() if r.get('data')), ('other', None)) + (x['attributes'].get('state'),) for x in j]
 
-def submit(version, send_it=True):
+def films(version): return [x['attributes'] for x in every(f"/appStoreReviewDetails/{call('GET', f'/appStoreVersions/' + version['id'] + '/appStoreReviewDetail')['data']['id']}/appStoreReviewAttachments?limit=20")]
+
+def submit(version):
     b = call('GET', f"/appStoreVersions/{version['id']}/build")['data']['attributes']; assert b['processingState'] == 'VALID' and not b['expired'], b
     buy = every(f'/apps/{APP}/inAppPurchasesV2?limit=20'); assert len(buy) == 1 and buy[0]['attributes']['state'] in ('READY_TO_SUBMIT', 'DEVELOPER_ACTION_NEEDED'), [x['attributes']['state'] for x in buy]
     kinds = {'WAITING_FOR_REVIEW', 'IN_REVIEW', 'CANCELING', 'COMPLETING'}; subs = every(f'/apps/{APP}/reviewSubmissions?filter[platform]=IOS&limit=50')
     assert not [x for x in subs if x['attributes']['state'] in kinds], 'a submission is already on its way'
-    draft = [x for x in subs if x['attributes']['state'] in ('READY_FOR_REVIEW', 'UNRESOLVED_ISSUES')]; assert len(draft) < 2, 'several drafts'
+    old = [x for x in subs if x['attributes']['state'] == 'UNRESOLVED_ISSUES']
+    if old:
+        f = films(version); assert [a for a in f if (a.get('assetDeliveryState') or {}).get('state') == 'COMPLETE'], f'Apple asked for a recording and none is attached, nothing changed: {len(f)}'
+        assert len(old) == 1 and [x[:2] for x in contents(old[0]['id'])] == [('appStoreVersion', version['id'])], 'the rejected submission holds something else'
+        call('PATCH', f"/reviewSubmissions/{old[0]['id']}", {'data': {'type': 'reviewSubmissions', 'id': old[0]['id'], 'attributes': {'canceled': True}}}); end = time.time() + 240
+        while True:
+            now = call('GET', f"/reviewSubmissions/{old[0]['id']}")['data']['attributes']['state'], state(call('GET', f"/appStoreVersions/{version['id']}")['data'])
+            if now[0] == 'COMPLETE' and now[1] in EDITABLE: break
+            assert time.time() < end, f'still being cancelled, run again: {now}'
+            time.sleep(6)
+        print('the rejected submission is cancelled:', now)
+    draft = [x for x in subs if x['attributes']['state'] == 'READY_FOR_REVIEW']; assert len(draft) < 2, 'several drafts'
     ivs = [x for x in every(f"{API.replace('/v1', '/v2')}/inAppPurchases/{buy[0]['id']}/versions") if x['attributes']['state'] in ('PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW')]; assert len(ivs) == 1, ivs
     want = {'appStoreVersion': version['id'], 'inAppPurchaseVersion': ivs[0]['id']}
     id = draft[0]['id'] if draft else None; have = contents(id) if id else []
@@ -113,11 +126,7 @@ def submit(version, send_it=True):
     for k, i in want.items():
         if k not in [x[0] for x in have]: call('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': link('reviewSubmissions', id), k: link(k + 's', i)}}}); print('added', k)
     have = contents(id); print('in the draft:', have)
-    assert sorted((k, i) for k, i, _ in have) == sorted(want.items()), 'not both in the draft, nothing sent'
-    if not send_it: print('both are in, nothing sent'); return
-    for x in every(f'/reviewSubmissions/{id}/items?limit=50'):
-        if x['attributes']['state'] == 'REJECTED': call('PATCH', f"/reviewSubmissionItems/{x['id']}", {'data': {'type': 'reviewSubmissionItems', 'id': x['id'], 'attributes': {'resolved': True}}})
-    have = contents(id); assert all(x[2] == 'READY_FOR_REVIEW' for x in have), f'not ready, nothing sent: {have}'
+    assert sorted((k, i) for k, i, _ in have) == sorted(want.items()) and all(x[2] == 'READY_FOR_REVIEW' for x in have), 'not both in the draft, nothing sent'
     print('SENT:', call('PATCH', f'/reviewSubmissions/{id}', {'data': {'type': 'reviewSubmissions', 'id': id, 'attributes': {'submitted': True}}})['data']['attributes'])
     time.sleep(10); print('now:', call('GET', f'/reviewSubmissions/{id}')['data']['attributes'], contents(id), state(call('GET', f"/appStoreVersions/{version['id']}")['data']))
 
@@ -159,6 +168,7 @@ if mode == 'look':
     ask('build:', lambda: {k: one(f"/appStoreVersions/{v['id']}/build").get(k) for k in ('version', 'processingState', 'expired', 'usesNonExemptEncryption')})
     # only whether the contact is there, never what it says: this log is public
     ask('review contact:', lambda: {k: bool(x) for k, x in one(f"/appStoreVersions/{v['id']}/appStoreReviewDetail").items() if k.startswith('contact') or k in ('notes', 'demoAccountRequired')})
+    ask('review attachments:', lambda: [((a.get('assetDeliveryState') or {}).get('state'), a.get('fileSize')) for a in films(v)])
     for i in info: ask('app info:', lambda: {k: x for k, x in i['attributes'].items() if 'ating' in k or k == 'state'})
     if info: ask('categories:', lambda: [((call('GET', f"/appInfos/{info[0]['id']}/{c}").get('data')) or {}).get('id') for c in ('primaryCategory', 'secondaryCategory')])
     for p in every(f'/apps/{APP}/inAppPurchasesV2?limit=20'):
@@ -188,7 +198,7 @@ if mode == 'look':
 if mode == 'review':
     text = (pathlib.Path(__file__).parents[2] / 'release/store/review.txt').read_text().strip(); d = call('GET', f"/appStoreVersions/{open_[0]['id']}/appStoreReviewDetail")['data']
     now = call('PATCH', f"/appStoreReviewDetails/{d['id']}", {'data': {'type': 'appStoreReviewDetails', 'id': d['id'], 'attributes': {'notes': text}}})['data']['attributes']['notes']
-    print('notes for App Review:', 'as in the file' if (now or '').strip() == text else 'DIFFERENT'); submit(open_[0], False); sys.exit()
+    print('notes for App Review:', 'as in the file' if (now or '').strip() == text else 'DIFFERENT'); sys.exit()
 if mode == 'submit': submit(open_[0]); sys.exit()
 for l in langs:
     if l not in places: print(f'{l}: this language is not on the page yet'); bad.append(l); continue

@@ -1,5 +1,5 @@
 name: Store upload
-# Run by hand: "look" only reads the App Store page, "keywords" writes the keywords from release/store, "upload" adds the pictures from the branch store-more. "review" writes the notes for App Review and adds the purchase to a rejected submission, "submit" sends the open version and the in-app purchase to App Review. Deletes nothing.
+# Run by hand: "look" only reads the App Store page, "keywords" writes the keywords from release/store, "upload" adds the pictures from the branch store-more. "review" writes the notes for App Review, "submit" sends the open version and the in-app purchase to App Review. Deletes nothing.
 on:
   workflow_dispatch:
     inputs:

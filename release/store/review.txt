@@ -1,5 +1,5 @@
 1. SCREEN RECORDING
-A recording from a physical iPhone is attached to our reply in App Store Connect. It starts with launching the app and shows the typical flow, the camera permission, the purchase and the unlocked content. The app has no accounts and no user-generated content that others can see.
+A recording from a physical iPhone is attached under App Review Information and to our reply in App Store Connect. It starts with launching the app and shows the typical flow, the camera permission, the purchase and the unlocked content. The app has no accounts and no user-generated content that others can see.
 
 2. PURPOSE AND AUDIENCE
 Bagsmith makes sewing patterns for bags in the size the user wants. It is for people who sew at home, from beginners to small makers. Printed patterns come in one fixed size, and resizing one by hand means recalculating every piece, seam and zipper. In Bagsmith the user sets the finished size, sees the bag in 3D, and gets a true-to-scale PDF pattern, a cutting list, the amount of fabric to buy and the sewing steps as 3D films, all with their own measurements.
