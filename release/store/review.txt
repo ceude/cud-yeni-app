@@ -1,0 +1,27 @@
+1. SCREEN RECORDING
+A recording from a physical iPhone is attached to our reply in App Store Connect. It starts with launching the app and shows the typical flow, the camera permission, the purchase and the unlocked content. The app has no accounts and no user-generated content that others can see.
+
+2. PURPOSE AND AUDIENCE
+Bagsmith makes sewing patterns for bags in the size the user wants. It is for people who sew at home, from beginners to small makers. Printed patterns come in one fixed size, and resizing one by hand means recalculating every piece, seam and zipper. In Bagsmith the user sets the finished size, sees the bag in 3D, and gets a true-to-scale PDF pattern, a cutting list, the amount of fabric to buy and the sewing steps as 3D films, all with their own measurements.
+
+3. HOW TO USE IT
+No login, no setup and no sample files are needed.
+- At the first start, the offer screen appears after the welcome screen. Tap "Not now, start with the free tote" to go on without paying.
+- Size: drag the tape measure. Drag the bag to turn it.
+- Fabric: choose a fabric and colour, or tap "My fabric" to take or choose a photo. The camera is used only for this, and the photo stays on the device.
+- Details: seam allowance, lining, inner pocket. "Look inside" shows the inside.
+- The black button at the bottom leads on to the pieces, the fabric to buy and the sewing steps. Tap a step to play its 3D film.
+- The printer button at the bottom right opens the PDF, to print or save.
+- To see the purchase, open any other bag, for example Crossbody bag, and tap the printer button.
+
+4. EXTERNAL SERVICES
+None for the core functionality. Patterns, 3D preview, films and PDF are calculated on the device and work offline. There is no server of ours, no account, no analytics, no advertising, no third-party SDK and no AI service. Payments use Apple's In-App Purchase (StoreKit) only.
+
+5. REGIONS
+The app works the same in all regions, with the same features and content. Only the language (English, German, French, Spanish, Japanese, Korean, Turkish) and the starting values for units, paper size and fabric width follow the device. Units, paper and width can be changed in Settings.
+
+6. REGULATED INDUSTRY OR PROTECTED MATERIAL
+Not applicable. The app is not in a regulated industry. The patterns, pictures and fabrics were made for this app. The headline font, Rokkitt, is used under the SIL Open Font License.
+
+7. IN-APP PURCHASE
+One non-consumable purchase, "Full version" (com.ceude.bagsmith.full). It unlocks PDF and SVG output and all sewing steps for all 11 patterns, permanently. The tote bag is completely free, including printing and all steps. Without paying, the other bags can be designed and viewed in 3D, with their pieces, the fabric to buy and the first two sewing steps. There is no subscription. "Restore purchase" is on the offer screen and in Settings.

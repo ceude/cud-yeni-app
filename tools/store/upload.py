@@ -1,5 +1,6 @@
-"""Puts the store pictures of the named languages into App Store Connect. upload.py <look|keywords|upload|submit> <folder with one folder per language> <language ...>
+"""Puts the store pictures of the named languages into App Store Connect. upload.py <look|keywords|upload|review|submit> <folder with one folder per language> <language ...>
 It only adds: it deletes nothing, writes no texts but the keywords (mode keywords, from release/store), and leaves a language alone that already shows other pictures.
+Mode review writes release/store/review.txt into the notes for App Review and lays the purchase into a rejected submission, without sending it.
 Only mode submit hands anything to Apple: the open version together with the one in-app purchase, and only when nothing else is in the way."""
 import hashlib, os, pathlib, re, sys, time
 import jwt, requests
@@ -7,7 +8,7 @@ APP = '6851044841'; API = 'https://api.appstoreconnect.apple.com/v1'
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 SETS = {'iphone-6.9': 'APP_IPHONE_67', 'ipad-13': 'APP_IPAD_PRO_3GEN_129'}            # Apple files 1320 x 2868 and 2064 x 2752 under these names
 WIDE = {'APP_STORE_SEARCH_RESULTS_ASSET': 'search-results.jpg', 'PRODUCT_PAGE_HEADER_ASSET': '../header.png'}
-mode, folder, *langs = sys.argv[1:]; folder = pathlib.Path(folder); assert mode in ('look', 'keywords', 'upload', 'submit')
+mode, folder, *langs = sys.argv[1:]; folder = pathlib.Path(folder); assert mode in ('look', 'keywords', 'upload', 'review', 'submit')
 body = re.sub(r'[^A-Za-z0-9+/=]', '', re.sub(r'-+\s*(BEGIN|END)[A-Z ]*-*', '', os.environ['P8'].replace('\\n', '\n')))
 KEY = '-----BEGIN PRIVATE KEY-----\n' + '\n'.join(body[i:i + 64] for i in range(0, len(body), 64)) + '\n-----END PRIVATE KEY-----\n'
 made = [0, '']; web = requests.Session(); bad = []
@@ -98,12 +99,12 @@ def contents(id):
     j = every(f'/reviewSubmissions/{id}/items?include=appStoreVersion,inAppPurchaseVersion&limit=50')
     return [next(((k, (r.get('data') or {}).get('id')) for k, r in x.get('relationships', {}).items() if r.get('data')), ('other', None)) + (x['attributes'].get('state'),) for x in j]
 
-def submit(version):
+def submit(version, send_it=True):
     b = call('GET', f"/appStoreVersions/{version['id']}/build")['data']['attributes']; assert b['processingState'] == 'VALID' and not b['expired'], b
     buy = every(f'/apps/{APP}/inAppPurchasesV2?limit=20'); assert len(buy) == 1 and buy[0]['attributes']['state'] in ('READY_TO_SUBMIT', 'DEVELOPER_ACTION_NEEDED'), [x['attributes']['state'] for x in buy]
-    kinds = {'WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES', 'CANCELING', 'COMPLETING'}; subs = every(f'/apps/{APP}/reviewSubmissions?filter[platform]=IOS&limit=50')
+    kinds = {'WAITING_FOR_REVIEW', 'IN_REVIEW', 'CANCELING', 'COMPLETING'}; subs = every(f'/apps/{APP}/reviewSubmissions?filter[platform]=IOS&limit=50')
     assert not [x for x in subs if x['attributes']['state'] in kinds], 'a submission is already on its way'
-    draft = [x for x in subs if x['attributes']['state'] == 'READY_FOR_REVIEW']; assert len(draft) < 2, 'several drafts'
+    draft = [x for x in subs if x['attributes']['state'] in ('READY_FOR_REVIEW', 'UNRESOLVED_ISSUES')]; assert len(draft) < 2, 'several drafts'
     ivs = [x for x in every(f"{API.replace('/v1', '/v2')}/inAppPurchases/{buy[0]['id']}/versions") if x['attributes']['state'] in ('PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW')]; assert len(ivs) == 1, ivs
     want = {'appStoreVersion': version['id'], 'inAppPurchaseVersion': ivs[0]['id']}
     id = draft[0]['id'] if draft else None; have = contents(id) if id else []
@@ -112,7 +113,11 @@ def submit(version):
     for k, i in want.items():
         if k not in [x[0] for x in have]: call('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': link('reviewSubmissions', id), k: link(k + 's', i)}}}); print('added', k)
     have = contents(id); print('in the draft:', have)
-    assert sorted((k, i) for k, i, _ in have) == sorted(want.items()) and all(x[2] == 'READY_FOR_REVIEW' for x in have), 'not both in the draft, nothing sent'
+    assert sorted((k, i) for k, i, _ in have) == sorted(want.items()), 'not both in the draft, nothing sent'
+    if not send_it: print('both are in, nothing sent'); return
+    for x in every(f'/reviewSubmissions/{id}/items?limit=50'):
+        if x['attributes']['state'] == 'REJECTED': call('PATCH', f"/reviewSubmissionItems/{x['id']}", {'data': {'type': 'reviewSubmissionItems', 'id': x['id'], 'attributes': {'resolved': True}}})
+    have = contents(id); assert all(x[2] == 'READY_FOR_REVIEW' for x in have), f'not ready, nothing sent: {have}'
     print('SENT:', call('PATCH', f'/reviewSubmissions/{id}', {'data': {'type': 'reviewSubmissions', 'id': id, 'attributes': {'submitted': True}}})['data']['attributes'])
     time.sleep(10); print('now:', call('GET', f'/reviewSubmissions/{id}')['data']['attributes'], contents(id), state(call('GET', f"/appStoreVersions/{version['id']}")['data']))
 
@@ -180,6 +185,10 @@ if mode == 'look':
     ask('content rights:', lambda: one(f'/apps/{APP}').get('contentRightsDeclaration'))
     ask('submissions:', lambda: [(x['attributes'], contents(x['id'])) for x in every(f'/apps/{APP}/reviewSubmissions?filter[platform]=IOS&limit=20')])
     sys.exit()
+if mode == 'review':
+    text = (pathlib.Path(__file__).parents[2] / 'release/store/review.txt').read_text().strip(); d = call('GET', f"/appStoreVersions/{open_[0]['id']}/appStoreReviewDetail")['data']
+    now = call('PATCH', f"/appStoreReviewDetails/{d['id']}", {'data': {'type': 'appStoreReviewDetails', 'id': d['id'], 'attributes': {'notes': text}}})['data']['attributes']['notes']
+    print('notes for App Review:', 'as in the file' if (now or '').strip() == text else 'DIFFERENT'); submit(open_[0], False); sys.exit()
 if mode == 'submit': submit(open_[0]); sys.exit()
 for l in langs:
     if l not in places: print(f'{l}: this language is not on the page yet'); bad.append(l); continue
